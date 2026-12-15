@@ -54,7 +54,36 @@ def reconcile(daily, orders, holdings, capital, *, intraday=False):
         raise ValueError('Daily account reconciliation failed')
 
 
-def minute_replay(summary, plans, days, bars, flags, limits, path, years, audit):
+def segments(returns):
+    result = {}
+    for label, mask in [('early',returns.index < '20220101'), ('late',returns.index >= '20220101'),
+                        ('ex2020', ~returns.index.str.startswith('2020'))]:
+        part = returns[mask]
+        result[label+'_cagr'], result[label+'_dd'] = metrics(part, len(part)/242)
+    return result
+
+
+def bond_control(key, capital, plan, days, bars, flags, limits, original, years, mode, matcher=None):
+    cash_plan = {day: {symbol: weight for symbol, weight in weights.items() if symbol != '511010.SH'}
+                 for day, weights in plan.items()}
+    book = []
+    daily, orders, _, gaps = simulate(capital, cash_plan, days, bars, flags, limits=limits,
+                                      position_log=book, window_match=matcher)
+    holdings = pd.DataFrame(book, columns=['day','symbol','qty','mark','value','stale','st'])
+    reconcile(daily, orders, holdings, capital, intraday=matcher is not None)
+    if gaps or holdings.symbol.eq('511010.SH').any():
+        raise ValueError('Invalid cash control')
+    row = dict(id=key, capital=capital, mode=mode, identical=original.equals(daily))
+    for prefix, ledger in [('bond',original), ('cash',daily)]:
+        returns = ledger.wealth.pct_change().iloc[1:]
+        row[prefix+'_cagr'], row[prefix+'_dd'] = metrics(returns, years)
+        row.update({prefix+'_'+name: value for name, value in segments(returns).items()})
+    row['gain'] = (row['bond_cagr'] > row['cash_cagr'] and row['bond_dd'] <= row['cash_dd'] and
+                   row['bond_ex2020_cagr'] > row['cash_ex2020_cagr'])
+    return row
+
+
+def minute_replay(summary, plans, days, bars, flags, limits, path, years, audit, controls):
     sessions = [day for prev, day in zip(days, days[1:]) if prev in plans['V']]
     quotes, reference, audit['minutes'] = windows(path, sessions, bars)
     rows, tickets = [], []
@@ -68,6 +97,9 @@ def minute_replay(summary, plans, days, bars, flags, limits, path, years, audit)
                 raise ValueError(f'Unexpected ETF action: {gaps}')
             holdings = pd.DataFrame(book, columns=['day','symbol','qty','mark','value','stale','st'])
             reconcile(daily, orders, holdings, base.capital, intraday=True)
+            if cap and base.id in ('V','H'):
+                controls.append(bond_control(base.id, base.capital, plans[base.id], days, bars, flags, limits,
+                                             daily, years, f'{cap}%', matcher))
             orders['volume'] = [quotes.get((order.day, order.symbol, order.requested < 0), (0,)*4)[3]
                                 for order in orders.itertuples()]
             fills = orders[orders.qty != 0]
@@ -89,10 +121,7 @@ def minute_replay(summary, plans, days, bars, flags, limits, path, years, audit)
                            ['no_reference','no_window','no_open','invalid_price']).sum()),
                        guard=int(orders.status.eq('guard').sum()), unfilled=int(orders.qty.eq(0).sum()))
             row['sensitive'] = bool(row['capacity'] or row['missing'] or abs(row['delta']) > .01) if cap == 5 else None
-            for label, mask in [('early',returns.index < '20220101'), ('late',returns.index >= '20220101'),
-                                ('ex2020', ~returns.index.str.startswith('2020'))]:
-                part = returns[mask]
-                row[label+'_cagr'], row[label+'_dd'] = metrics(part, len(part)/242)
+            row.update(segments(returns))
             rows.append(row)
     pd.DataFrame(rows).to_csv(ROOT/'intraday.csv', index=False, float_format='%.10g')
     pd.concat(tickets).to_csv(ROOT/'minute_trades.csv', index=False, float_format='%.10g')
@@ -148,6 +177,7 @@ def run(end):
                                  for symbol, count in audit['etf_gaps'].items() if count}
     totals, ledgers, tickets, details, crises, books = [], [], [], [], [], []
     audit['action_gaps'] = []
+    controls = []
     audit.update(protocol='CN04', execution='staged', limits_sha256=digest(limit_path) if limits else None,
                  limit_rows=len(limits), manifest_sha256=digest(folder / 'cn01.json'))
     for capital in (10000, 100000, 1000000):
@@ -156,6 +186,8 @@ def run(end):
             daily, orders, positions, gaps = simulate(capital, plan, days, bars, flags, limits=limits, position_log=logged)
             holdings = pd.DataFrame(logged, columns=['day','symbol','qty','mark','value','stale','st'])
             reconcile(daily, orders, holdings, capital)
+            if key in ('V','H'):
+                controls.append(bond_control(key, capital, plan, days, bars, flags, limits, daily, years, 'staged'))
             books.append(holdings.assign(id=key, capital=capital))
             stressed, _, _, stress_gaps = simulate(capital, plan, days, bars, flags, 2, limits=limits)
             delayed, _, _, delay_gaps = simulate(capital, plan, days, bars, flags, delay=2, limits=limits)
@@ -190,10 +222,7 @@ def run(end):
                        restricted_days=int(holdings.loc[holdings.st, 'day'].nunique()),
                        legacy_funded_days=int((legacy.buy_cost > legacy.opening_cash+1e-7).sum()),
                        avg_positions=daily.positions.iloc[1:].mean(), below_lot=int((orders.status=='below_lot').sum()))
-            for label, period in [('early',returns.index < '20220101'), ('late',returns.index >= '20220101'),
-                                  ('ex2020', ~returns.index.str.startswith('2020'))]:
-                segment = returns[period]
-                row[label+'_cagr'], row[label+'_dd'] = metrics(segment, len(segment)/242)
+            row.update(segments(returns))
             periods = []
             for peak, trough, confirmed in events:
                 if peak not in daily.index:
@@ -209,7 +238,11 @@ def run(end):
             tickets.append(orders.assign(id=key,capital=capital))
     summary = pd.DataFrame(totals)
     tape = folder/'cn05.parquet'
-    minute_rows = minute_replay(summary, plans, days, bars, flags, limits, tape, years, audit) if tape.exists() and limits else []
+    minute_rows = minute_replay(summary, plans, days, bars, flags, limits, tape, years, audit, controls) if tape.exists() and limits else []
+    pd.DataFrame(controls).to_csv(ROOT/'bond_control.csv', index=False, float_format='%.10g')
+    audit['bond_control'] = dict(sha256=digest(ROOT/'bond_control.csv'), paths=len(controls),
+                                 small_identical=all(row['identical'] for row in controls if row['capital']==10000),
+                                 stable_gain=all(row['gain'] for row in controls if row['capital']>10000) if minute_rows else None)
     audit['checks'] = decisions(summary)
     print(summary[['capital','id','cagr','dd','sharpe','exposure','stress_cagr','stale_days','below_lot']].round(4).to_string(index=False))
     print('F / S different:', audit['changed'], '/', audit['signals'])
@@ -233,7 +266,7 @@ def run(end):
         notes.append(f"{'、'.join(affected)} 持仓有复权与已知分配不一致的情况，未补记未知权益，见 audit.json 的 action_gaps。")
     report = dict(start=dates[0].date().isoformat(), end=dates[-1].date().isoformat(),
                   dates=dates.strftime('%Y-%m-%d').tolist(), runs=details, notes=notes, checks=audit['checks'],
-                  minutes=minute_rows)
+                  minutes=minute_rows, bonds=controls)
     template = Path(__file__).with_name('workbench.html').read_text()
     encoded = json.dumps(report, ensure_ascii=False, allow_nan=False).replace('</', '<\\/')
     (ROOT / 'index.html').write_text(template.replace('__REPORT__', encoded))
