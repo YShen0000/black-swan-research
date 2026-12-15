@@ -77,6 +77,47 @@ def decisions(summary):
     return results
 
 
+def rank_plans(original, diagnostics):
+    choices = {}
+    for day, group in diagnostics[diagnostics.eligible].groupby('signal', sort=True):
+        if original[day] and len(group) > 2:
+            choices[day] = group.set_index('symbol').momentum.sort_index()
+    rng = np.random.Generator(np.random.PCG64(20261215))
+    for name in ['J','E','P', *[f'random-{index:03}' for index in range(1,200)]]:
+        plan = original.copy()
+        if name != 'J':
+            for day, candidates in choices.items():
+                if name == 'E':
+                    selected = candidates.index
+                elif name == 'P':
+                    selected = candidates.nsmallest(2).index
+                else:
+                    selected = rng.choice(candidates.index.to_numpy(), size=2, replace=False)
+                plan[day] = dict.fromkeys(selected, sum(original[day].values())/len(selected))
+        yield name, plan
+
+
+def rank_checks(table):
+    results = []
+    for capital, group in table.groupby('capital'):
+        fixed = group.set_index('variant')
+        draws = group[group.variant.str.startswith('random-')]
+        fields = ['cagr','early_cagr','late_cagr','ex2020_cagr']
+        failed = [field for field in fields if fixed.at['J',field] <= max(
+            fixed.at['E',field], fixed.at['P',field], draws[field].median())]
+        wins = int((draws.cagr < fixed.at['J','cagr']).sum())
+        if wins/len(draws) < .9:
+            failed.append('rank')
+        if fixed.at['J','dd'] > draws.dd.median():
+            failed.append('dd')
+        metrics = fields+['dd','fees','turnover']
+        results.append(dict(capital=int(capital), wins=wins, paths=len(draws), failed=failed,
+                            fixed=fixed.loc[['J','E','P'],metrics].to_dict(orient='index'),
+                            median=draws[metrics].median().to_dict(),
+                            interval=draws.cagr.quantile([.1,.9]).tolist()))
+    return results
+
+
 def daily_panel(api, calendar):
     end = calendar[-1]
     bars = pd.concat([candles(api, list(SECTORS), f'{year}0101', min(end, f'{year}1231'), 'etf')

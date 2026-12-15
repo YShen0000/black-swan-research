@@ -12,6 +12,8 @@ from .freeze import ETFS, ROOT, SECTORS, STOCK, digest
 from .intraday import match, windows
 from .model import STRATEGIES, simulate, targets
 
+POSITION_FIELDS = ['day','symbol','qty','mark','value','stale','st']
+
 
 def metrics(returns, years):
     path = np.r_[1., (1+returns).cumprod().to_numpy()]
@@ -64,13 +66,34 @@ def segments(returns):
     return result
 
 
+def drawdown_sources(daily, holdings, orders):
+    nav = daily.wealth
+    bottom = (nav/nav.cummax()).idxmin()
+    peak = nav.loc[:bottom]
+    top = peak[peak == peak.max()].index[-1]
+    recovery = nav[(nav.index > bottom) & (nav >= nav[top])]
+    period = orders[(orders.day > top) & (orders.day <= bottom) & (orders.qty != 0)]
+    initial = holdings[holdings.day == top].set_index('symbol').value
+    final = holdings[holdings.day == bottom].set_index('symbol').value
+    principal = (period.price*period.qty).groupby(period.symbol).sum()
+    pnl = final.subtract(initial, fill_value=0.).subtract(principal, fill_value=0.)
+    pnl['FEES'] = -period.cost.sum()
+    pnl['DISTRIBUTIONS'] = daily.dividends[(nav.index > top) & (nav.index <= bottom)].sum()
+    if not np.isclose(pnl.sum(), nav[bottom]-nav[top], atol=.001, rtol=0):
+        raise ValueError('Peak-to-trough attribution does not reconcile')
+    return dict(peak=top, trough=bottom, recovered=recovery.index[0] if len(recovery) else None,
+                peak_nav=nav[top], trough_nav=nav[bottom],
+                sources=[dict(symbol=symbol, pnl=value, contribution=value/nav[top])
+                         for symbol, value in pnl.sort_values().items()])
+
+
 def bond_control(key, capital, plan, days, bars, flags, limits, original, years, mode, matcher=None):
     cash_plan = {day: {symbol: weight for symbol, weight in weights.items() if symbol != '511010.SH'}
                  for day, weights in plan.items()}
     book = []
     daily, orders, _, gaps = simulate(capital, cash_plan, days, bars, flags, limits=limits,
                                       position_log=book, window_match=matcher)
-    holdings = pd.DataFrame(book, columns=['day','symbol','qty','mark','value','stale','st'])
+    holdings = pd.DataFrame(book, columns=POSITION_FIELDS)
     reconcile(daily, orders, holdings, capital, intraday=matcher is not None)
     if gaps or holdings.symbol.eq('511010.SH').any():
         raise ValueError('Invalid cash control')
@@ -102,7 +125,7 @@ def minute_replay(summary, plans, days, bars, flags, limits, path, years, audit,
                                               position_log=book, window_match=matcher)
             if gaps:
                 raise ValueError(f'Unexpected ETF action: {gaps}')
-            holdings = pd.DataFrame(book, columns=['day','symbol','qty','mark','value','stale','st'])
+            holdings = pd.DataFrame(book, columns=POSITION_FIELDS)
             reconcile(daily, orders, holdings, base.capital, intraday=True)
             if cap and base.id in ('V','H'):
                 controls.append(bond_control(base.id, base.capital, plans[base.id], days, bars, flags, limits,
@@ -134,6 +157,31 @@ def minute_replay(summary, plans, days, bars, flags, limits, path, years, audit,
     pd.concat(tickets).to_csv(ROOT/'minute_trades.csv', index=False, float_format='%.10g')
     audit['minutes']['summary_sha256'] = digest(ROOT/'intraday.csv')
     return rows
+
+
+def rank_replay(original, diagnostics, days, bars, flags, limits, years, summary):
+    rows = []
+    fixed = summary[summary.id=='J'].set_index('capital')
+    for name, plan in sector.rank_plans(original, diagnostics):
+        for capital in fixed.index:
+            book = []
+            daily, orders, _, gaps = simulate(capital, plan, days, bars, flags, limits=limits, position_log=book)
+            holdings = pd.DataFrame(book, columns=POSITION_FIELDS)
+            reconcile(daily, orders, holdings, capital)
+            if gaps or (orders.qty%100 != 0).any() or (orders.signal >= orders.day).any():
+                raise ValueError('Rank execution violation')
+            returns = daily.wealth.pct_change().iloc[1:]
+            cagr, dd = metrics(returns, years)
+            turnover = (orders.qty.abs()*orders.price).groupby(orders.day).sum()
+            row = dict(variant=name, capital=capital, cagr=cagr, dd=dd, fees=orders.cost.sum(),
+                       trades=int(orders.qty.ne(0).sum()), turnover=(turnover/daily.wealth.shift().loc[turnover.index]).sum()/years,
+                       **segments(returns))
+            if name == 'J' and any(row[key] != fixed.at[capital,key] for key in ('cagr','dd','fees','trades')):
+                raise ValueError('Ranking reference differs from CN07')
+            rows.append(row)
+    table = pd.DataFrame(rows)
+    table.to_csv(ROOT/'ranking.csv', index=False, float_format='%.10g')
+    return dict(sha256=digest(ROOT/'ranking.csv'), checks=sector.rank_checks(table))
 
 
 def run(end):
@@ -214,7 +262,7 @@ def run(end):
         for key, plan in plans.items():
             logged = []
             daily, orders, positions, gaps = simulate(capital, plan, days, bars, flags, limits=limits, position_log=logged)
-            holdings = pd.DataFrame(logged, columns=['day','symbol','qty','mark','value','stale','st'])
+            holdings = pd.DataFrame(logged, columns=POSITION_FIELDS)
             reconcile(daily, orders, holdings, capital)
             if key in ('V','H'):
                 controls.append(bond_control(key, capital, plan, days, bars, flags, limits, daily, years, 'staged'))
@@ -262,6 +310,7 @@ def run(end):
                 periods.append(crises[-1])
             totals.append(row)
             details.append(dict(**row, logic=strategies[key][1], holdings=positions, annual=annual.to_dict(),
+                                drawdown=drawdown_sources(daily, holdings, orders),
                                 periods=periods, signal=max(plan), target=plan[max(plan)],
                                 nav=(daily.wealth/capital).round(8).tolist()))
             ledgers.append(daily.reset_index().assign(id=key,capital=capital))
@@ -276,9 +325,13 @@ def run(end):
     audit['checks'] = decisions(summary)
     if industry:
         audit['sectors']['checks'] = sector.decisions(summary)
+        audit['sectors']['ranking'] = rank_replay(plans['J'], diagnostics, days, bars, flags, limits, years, summary)
     print(summary[['capital','id','cagr','dd','sharpe','exposure','stress_cagr','stale_days','below_lot']].round(4).to_string(index=False))
     print('F / S different:', audit['changed'], '/', audit['signals'])
+    attribution = pd.json_normalize(details, ['drawdown','sources'],
+                                    ['capital','id', *[['drawdown',field] for field in ('peak','trough','recovered','peak_nav','trough_nav')]])
     for name, table in [('summary',summary), ('daily',pd.concat(ledgers)), ('trades',pd.concat(tickets)),
+                        ('drawdown',attribution),
                         ('crises',pd.DataFrame(crises)), ('scores',scores), ('targets',weights),
                         ('positions',pd.concat(books))]:
         table.to_csv(ROOT / f'{name}.csv', index=False, float_format='%.10g')

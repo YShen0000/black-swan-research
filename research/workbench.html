@@ -173,6 +173,7 @@ li::marker { color: var(--accent) }
       <div class="downloads">
         <a download href="summary.csv">策略汇总<small>summary.csv</small></a>
         <a download href="daily.csv">每日数据<small>daily.csv</small></a>
+        <a download href="drawdown.csv">回撤归因<small>drawdown.csv</small></a>
         <a download href="trades.csv">交易明细<small>trades.csv</small></a>
         <a download href="positions.csv">每日持仓<small>positions.csv</small></a>
         <a download href="targets.csv">月末目标<small>targets.csv</small></a>
@@ -211,11 +212,23 @@ li::marker { color: var(--accent) }
       <div class="logic"><b>策略逻辑</b><span id="logic"></span></div>
     </div>
   </section>
+  <section class="panel" id="loss">
+    <div class="heading row spread"><h2>最大回撤来自哪里？</h2><small id="lossPeriod"></small></div>
+    <div class="heading"><span id="lossSummary"></span></div>
+    <details id="lossDetails">
+      <summary>查看全部损益明细</summary>
+      <div class="scroll" id="lossTable"></div>
+      <div class="heading"><small>按峰值日收盘到谷底日收盘计算。标的按价差归因，分配和费用分列，合计为负的最大回撤。恢复指首次回到原峰值，不代表最长水下时间。</small></div>
+    </details>
+  </section>
   <section class="panel" id="industry" hidden>
     <div class="heading row spread"><h2>行业选择复盘</h2><label>信号日 <select id="sectorDay"></select></label></div>
     <div class="heading"><small id="breadth" aria-live="polite"></small></div>
     <div class="scroll" id="selection"></div>
     <div class="heading"><small id="industryChecks"></small></div>
+    <div class="heading row spread"><h2>涨幅前二是否优于随机选两只？</h2><small id="rankingResult"></small></div>
+    <div class="scroll" id="ranking"></div>
+    <div class="heading"><small id="rankingNote"></small></div>
   </section>
   <section class="panel" id="minutes" hidden>
     <div class="heading row spread"><h2>早盘执行压力测试</h2><small id="sensitivity"></small></div>
@@ -346,6 +359,12 @@ function render() {
     const matched = group.find(row => row.id === 'W');
     const leader = group.find(row => row.id === 'J');
     element('industryChecks').textContent = `本资金档全期 · J 年化 ${percent(leader.cagr)}，同仓位 W ${percent(matched.cagr)}。行业选择${check.selection_failed.length ? '未通过' : '通过'}分期检验；宽度开关${check.breadth_pass ? '通过' : '未通过'}；无黄金组合 K ${check.blend_failed.length ? '未通过' : '通过'}。`;
+    const ranking = report.sectors.ranking.checks.find(row => row.capital === current.capital);
+    element('rankingResult').textContent = `J 全期年化超过 ${ranking.wins}/${ranking.paths} 条随机路径 · ${ranking.failed.length ? '未通过' : '通过'}本档预设条件`;
+    const alternatives = [['J · 前二',ranking.fixed.J],['E · 等权',ranking.fixed.E],['P · 末二',ranking.fixed.P],['随机中位数',ranking.median]];
+    element('ranking').innerHTML = `<table aria-label="行业排名增量"><thead><tr><th>固定 J 时点和总仓位</th><th>年化</th><th>最大回撤</th><th>2018–21 年化</th><th>2022 起年化</th><th>去 2020 年化</th><th>年均双边换手</th><th>累计费用（元）</th></tr></thead>
+      <tbody>${alternatives.map(([label,row]) => `<tr><th>${label}</th><td>${percent(row.cagr)}</td><td>${percent(row.dd)}</td><td>${percent(row.early_cagr)}</td><td>${percent(row.late_cagr)}</td><td>${percent(row.ex2020_cagr)}</td><td>${percent(row.turnover)}</td><td>${amount(row.fees)}</td></tr>`).join('')}</tbody></table>`;
+    element('rankingNote').textContent = `全期分步成交，不随信号日切换。随机年化第 10 至 90 分位：${ranking.interval.map(percent).join(' 至 ')}。共用相同历史与风险预算，不能视为独立样本。`;
   }
   const minutes = (report.minutes || []).filter(row => row.capital === current.capital && row.id === current.id);
   const capped = minutes.find(row => row.cap_pct === 5);
@@ -382,6 +401,18 @@ function render() {
   element('stress').innerHTML = `<table><thead><tr><th>情景</th><th>年化收益</th><th>最大回撤</th></tr></thead>
     <tbody>${scenarios.map(([title, key]) => `<tr><th>${title}</th><td>${percent(current[key+'_cagr'])}</td><td>${percent(current[key+'_dd'])}</td></tr>`).join('')}</tbody></table>`;
   const dateLabel = day => day.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+  const loss = current.drawdown;
+  const sourceLabels = {FEES:'费用', DISTRIBUTIONS:'现金分配', '510300.SH':'沪深 300', '510500.SH':'中证 500',
+    '159915.SZ':'创业板', '510880.SH':'红利', '511010.SH':'国债', '518880.SH':'黄金', ...report.sectors?.symbols};
+  const sourceName = row => escapeText(sourceLabels[row.symbol] || row.symbol);
+  const points = value => `${(value*100).toFixed(2)} 个百分点`;
+  element('lossPeriod').textContent = `${dateLabel(loss.peak)} → ${dateLabel(loss.trough)} · ${loss.recovered ? dateLabel(loss.recovered)+' 恢复' : '截至期末未恢复'}`;
+  const drags = loss.sources.filter(row => row.pnl < 0).slice(0,2);
+  element('lossSummary').innerHTML = `从 ${amount(loss.peak_nav)} 元降至 ${amount(loss.trough_nav)} 元。` + (drags.length ?
+    '主要拖累：'+drags.map(row => `${sourceName(row)} ${points(row.contribution)}`).join('，')+'。' : '');
+  element('lossTable').innerHTML = `<table aria-label="最大回撤损益来源"><thead><tr><th>来源</th><th>损益（元）</th><th>占峰值净资产</th></tr></thead><tbody>
+    ${loss.sources.map(row => `<tr><th>${sourceName(row)}${sourceLabels[row.symbol] && row.symbol.includes('.') ? ' · '+escapeText(row.symbol) : ''}</th><td>${decimal(row.pnl)}</td><td>${percent(row.contribution)}</td></tr>`).join('')}
+    <tr class="active"><th>合计</th><td>${decimal(loss.trough_nav-loss.peak_nav)}</td><td>${percent(-current.dd)}</td></tr></tbody></table>`;
   element('events').innerHTML = `<table><thead><tr><th>峰值 → 谷底</th><th>${escapeText(current.id)}</th><th>基准 B</th></tr></thead>
     <tbody>${current.periods.map((event, index) => `<tr><th>${dateLabel(event.peak)} → ${dateLabel(event.trough)}</th>
     <td>${percent(event.change)}</td><td>${percent(baseline.periods[index].change)}</td></tr>`).join('')}</tbody></table>`;
@@ -541,7 +572,7 @@ if (report?.runs?.length) {
     element('sectorDay').replaceChildren(...days.map(day => new Option(day.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3'),day)));
     element('sectorDay').addEventListener('change', showSectors);
     showSectors();
-    files.querySelector('.downloads').insertAdjacentHTML('beforeend', '<a download href="sectors.csv">行业筛选<small>sectors.csv</small></a>');
+    files.querySelector('.downloads').insertAdjacentHTML('beforeend', '<a download href="sectors.csv">行业筛选<small>sectors.csv</small></a><a download href="ranking.csv">排名对照<small>ranking.csv</small></a>');
   }
   files.querySelector('.downloads').insertAdjacentHTML('beforeend', '<a download href="bond_control.csv">国债对照<small>bond_control.csv</small></a>');
   if (report.minutes?.length) {
