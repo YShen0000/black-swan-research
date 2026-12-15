@@ -263,6 +263,7 @@ def run(end):
     rankings = validation.rankings(scores)
     plans.update({key: rankings[key[0]] for key in SIZED})
     cutoffs = validation.check_signals(panel, manifest, plans, scores, events, diagnostics, participation)
+    parity = validation.forward_parity(panel, manifest['calendar'], plans)
     days = [day for day in manifest['calendar'] if day >= min(plans['B'])]
     dates = pd.to_datetime(days)
     years = (dates[-1]-dates[0]).days/365.25
@@ -468,7 +469,7 @@ def run(end):
     if (len(openings) != 3*len(POLICIES) or any(row['months'] != len(cutoffs) for row in openings)
             or not any(row['changed_up'] or row['changed_down'] for row in openings)):
         raise ValueError('Incomplete or ineffective opening perturbation checks')
-    audit['validation'] = dict(development_end=validation.DEVELOPMENT_END, months=len(cutoffs), openings=openings,
+    audit['validation'] = dict(development_end=validation.DEVELOPMENT_END, months=len(cutoffs), openings=openings, parity=parity,
                                decisions=int(cutoffs.checked.sum()), scores=int(cutoffs.eligible.sum()),
                                sha256={name:digest(ROOT/f'{name}.csv') for name in ('cutoffs','selection','omissions')})
     (ROOT / 'audit.json').write_text(json.dumps(audit, indent=2, allow_nan=False))

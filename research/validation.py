@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from . import breadth, direction, sector
+from . import breadth, direction, forward, sector
 from .freeze import ETFS, SECTORS, STOCK
 from .model import SIZED, simulate, targets
 
@@ -80,6 +80,39 @@ def check_signals(panel, manifest, plans, scores, events, diagnostics, participa
         rows.append(dict(signal=day, pool_asof=pool['asof'], last_quote=quotes.index[-1][0],
                          eligible=len(factors), confirmed=len(known), checked=sum(day in plan for plan in plans.values())))
     return pd.DataFrame(rows)
+
+
+def forward_parity(panel, calendar, plans):
+    forward.fingerprint()
+    etfs = panel.loc[panel.index.get_level_values('symbol').isin(ETFS), list(forward.FIELDS)]
+    rejected = {}
+    matched = 0
+    for signal in plans['V']:
+        index = calendar.index(signal)
+        days = calendar[index:index+3]
+        history = calendar[max(0, index-199):index+1]
+        if len(history) != 200 or len(days) != 3:
+            raise ValueError(f'Insufficient calendar for parity check: {signal}')
+        data = etfs.loc[history[0]:signal].astype(float)
+        required = pd.MultiIndex.from_product([history, sorted(ETFS)], names=data.index.names)
+        valid = data.index[(np.isfinite(data) & data.gt(0)).all(axis=1)]
+        invalid = [f'{day} {symbol}' for day, symbol in required.difference(valid)]
+        try:
+            actual = forward.allocations(data, days)
+        except ValueError:
+            if not invalid:
+                raise
+            rejected[signal] = invalid
+            continue
+        if invalid or set(actual) != set(forward.POLICIES):
+            raise ValueError(f'Invalid forward inputs or policies accepted at {signal}')
+        for key, weights in actual.items():
+            target = plans[key][signal]
+            if set(weights) != set(target) or any(not np.isclose(weight, target[symbol], rtol=0, atol=1e-12)
+                                                  for symbol, weight in weights.items()):
+                raise ValueError(f'Forward target mismatch: {key} {signal}')
+            matched += 1
+    return dict(matched=matched, rejected=rejected, invalid=sorted(set().union(*rejected.values())))
 
 
 def check_openings(plan, daily, holdings, orders, bars, flags, limits):

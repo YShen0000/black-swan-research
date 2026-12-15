@@ -226,10 +226,12 @@ li::marker { color: var(--accent) }
     <div class="heading row spread"><a href="forward.html">查看前瞻信号档案 →</a><small>CN14 · 与历史回测分开，离线刷新：python3 -m research.forward status</small></div>
     <div class="heading row spread"><h2>结果是否依赖某一年？</h2><small>CN12 · 已看过的开发集，非独立样本外</small></div>
     <div class="heading" id="omissionRange"></div>
+    <div class="heading" id="parityNote"></div>
     <details>
       <summary>查看时点核对与逐年选模</summary>
       <div class="heading"><small id="cutoffNote"></small></div>
       <div class="heading"><small id="openingNote"></small></div>
+      <div class="heading"><small id="parityDates"></small></div>
       <div class="heading"><b id="selectionResult"></b></div>
       <div class="scroll" id="folds"></div>
       <div class="heading"><small>同档所有主方案从 2018 年起累积训练，至少三年；按当时日收益夏普选第一，次年在各自原账户上比较，未拼接成可交易组合。模型本身已参考这段历史，不能据此选上线策略。</small></div>
@@ -467,6 +469,10 @@ function showValidation() {
   const worst = rows[0];
   element('omissionRange').textContent = `${current.id} · 在 ${rows.length} 个完整年度中每次剔除一年，其余年度复合年化为 ${percent(worst.cagr)} 至 ${percent(rows.at(-1).cagr)}。剔除 ${worst.excluded} 年时最低${worst.cagr <= 0 ? '，触发单年敏感警示' : ''}。不重算信号和持仓。`;
   const audit = report.validation;
+  const parity = audit.parity;
+  const rejected = Object.keys(parity.rejected).sort();
+  element('parityNote').textContent = `CN18 · 用前瞻数据要求核对历史：${audit.months - rejected.length}/${audit.months} 个月通过，${amount(parity.matched)} 组 ETF 目标一致。${rejected.length ? '部分月份不能生成信号，历史曲线不等于前瞻流程业绩。' : '此项只检查目标，不是前瞻业绩。'}`;
+  element('parityDates').textContent = rejected.length ? `缺失或无效证券日：${parity.invalid.join('、')}。被拒信号日：${rejected.join('、')}。未回填。` : '';
   element('cutoffNote').textContent = `${audit.months} 个月末仅保留当时可用的行情和当期股票池重算，${amount(audit.decisions)} 组目标或排序、${amount(audit.scores)} 行股票评分与全量结果一致。无法排除供应商事后修订或固定 ETF 存续偏差。`;
   const checked = audit.openings.filter(row => row.capital === current.capital);
   const tickets = checked.reduce((total, row) => total + row.tickets, 0);
