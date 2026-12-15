@@ -649,6 +649,36 @@
           }
         }
       }
+      function seatTable(root, rows) {
+        const names = { '510300': '沪深300', '510500': '中证500', '159915': '创业板', '510880': '红利', '511010': '国债', '518880': '黄金' }
+        root.innerHTML = `<div class="row spread"><b>CN25 · ${capital / 10000} 万元单席</b><div class="row">
+          <label>预算 <select id="seatWeight">${[30, 10, 50].map(value => `<option value="${value}">${value}%</option>`).join('')}</select></label>
+          <label>参与率 <select id="seatRate"><option value="5">5%</option><option value="1">1%</option></select></label></div></div>
+          <p>每只 108 个月。买卖分别模拟，均达预算 90% 才计入双向；取整不足含零手。</p><div id="seatGrid" class="scroll"></div>
+          <p class="hint">2018–2021 的 48 个月缺历史限价，不能验证成交。不删月份，不等于实际无法交易。过线需 103 个月。</p>`
+        const draw = () => {
+          const group = rows.filter(row => row.capital === capital && row.weight === Number($('seatWeight').value) && row.rate === Number($('seatRate').value))
+          $('seatGrid').innerHTML = `<table><thead><tr><th>产品</th><th>零手</th><th>取整不足</th><th>买入达标</th><th>卖出达标</th><th>双向达标</th></tr></thead><tbody>${group.map(row =>
+            `<tr><td>${names[row.symbol.slice(0,6)]} <small>${esc(row.symbol.slice(0,6))}</small></td>${['zero','short','buy','sell','both'].map(key => `<td>${esc(row[key])}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+        }
+        $('seatWeight').onchange = $('seatRate').onchange = draw
+        draw()
+      }
+      async function auditPanel(root, key) {
+        const [file, id] = key === 'core' ? ['seats','CN25'] : ['rv60','CN26']
+        try {
+          const report = await api(`/checks/${file}.json`)
+          if (!root.isConnected) return
+          if (file === 'seats') seatTable(root, report.rows)
+          else root.innerHTML = `<b>CN26 · 60 日已实现波动率</b><p>${esc(report.summary)}</p>
+            <div class="scroll"><table><thead><tr><th>执行年</th><th>合格 / 全池</th><th>覆盖率</th><th>风险警示</th><th>停牌</th><th>缺行</th></tr></thead>
+            <tbody>${report.years.map(row => `<tr><td>${esc(row.year)}</td><td>${esc(row.eligible)} / ${esc(row.total)}</td><td>${pct(row.coverage)}</td><td>${esc(row.st)}</td><td>${esc(row.suspended)}</td><td>${esc(row.missing)}</td></tr>`).join('')}</tbody></table></div>
+            <p class="hint">${esc(report.timing)} 未测试收益预测能力。</p>`
+          root.insertAdjacentHTML('beforeend', `<div class="row"><a href="/plans/${id}" target="_blank">事前规则 ↗</a><a href="/checks/${file}.csv" download>逐月明细 CSV ↓</a><a href="/checks/${file}.json" download>审计 JSON ↓</a></div>`)
+        } catch (reason) {
+          root.textContent = reason.message
+        }
+      }
       function branchView() {
         const branch = state.branches.find(item => item.id === branchId)
         const list = items => `<ul class="narrow">${items.map(item => `<li>${esc(item)}</li>`).join('')}</ul>`
@@ -666,6 +696,10 @@
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
           panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
             <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
+        if (['core', 'factor'].includes(branch.id)) {
+          $('stage').insertAdjacentHTML('beforeend', panel('<div id="auditBlock">核验本机明细…</div>'))
+          auditPanel($('auditBlock'), branch.id)
+        }
         $('rail').innerHTML = panel(`<h2>关联复盘 · ${branch.evidence.length}</h2><div class="list">${branch.evidence.map(id => {
           const item = state.routes.find(route => route.id === id)
           return `<button class="item" data-evidence="${id}"><small>${id} · ${esc(item.verdict)}</small>${esc(item.title)}</button>`
