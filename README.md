@@ -14,6 +14,8 @@
 
 </div>
 
+**2026-12 · A 股研究入口**：[历史复盘与转型](docs/PROJECT_REVIEW_2026-12.md) · [A 股回测、工作台与使用说明](research/README.md) · [实验约定](research/PROTOCOL.md)。以下为原始美股研究背景，并非 A 股实盘说明。
+
 ---
 
 ## 🧭 The idea
