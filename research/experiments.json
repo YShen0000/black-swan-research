@@ -211,6 +211,26 @@
       "stop_condition": "Do not expand the pool from post-hoc performance or current surviving products."
     },
     {
+      "id": "CN37",
+      "branch": "core",
+      "status": "audited",
+      "route_refs": ["CN37"],
+      "plan_file": "research/CN37-plan.md",
+      "result_file": "research/CN37.md",
+      "depends_on": ["CN33", "CN35"],
+      "data_snapshot": "CN33 ETF audit CSV from 20261215 snapshot",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-16",
+      "evaluation_window": "Product audit only; no return test",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["one-lot buy cost in CN33 audit"],
+      "primary_baseline": "CN33 fixed candidate list",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "CN37-v1 passed its fixed data, liquidity and lot-budget audit; it is a research boundary, not strategy admission.",
+      "next_action": "Use only the matching capital pool in the next forward ETF experiment.",
+      "stop_condition": "Do not add products or alter thresholds after seeing strategy returns."
+    },
+    {
       "id": "CN36",
       "branch": "risk",
       "status": "audited",
