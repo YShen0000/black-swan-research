@@ -688,12 +688,28 @@
         $('riskPeriod').onchange = draw
         draw()
       }
+      function historyTable(root, report) {
+        root.innerHTML = `<div class="row spread"><b>CN28 · 危机前可用的历史</b><label><input id="excludeCovid" type="checkbox"> 剔除疫情危机输入</label></div>
+          <p>每场取峰值前最后一次月末。共同池要求 RV60 和市场 β 均有效；其中至少有两次合格危机记录才计入可比。每场至少 40 只。</p>
+          <div id="historyGrid"></div><p class="hint">只数可比较的股票，不判断预测对错。2023 年 1 月的新峰早于上一次危机的确认日。</p>`
+        const draw = () => {
+          const stress = $('excludeCovid').checked
+          const key = stress ? 'ex_covid' : 'qualified'
+          const enough = stress ? report.without_covid_input : report.enough
+          $('historyGrid').innerHTML = `<p>${stress ? '追加压力检查 · 不使用 2020 危机作为历史特征' : '原口径 · 使用信号日已确认的历史'}：<b>${esc(enough)} 场</b>达到条件（至少 3 场）。</p>
+            <div class="scroll"><table><thead><tr><th>峰日</th><th>信号日</th><th>共同池</th><th>可比数</th><th>确认日</th></tr></thead><tbody>${report.events.map(event =>
+              `<tr class="${(event.prior?.[key] || 0) >= 40 ? 'focus' : ''}"><td>${esc(event.peak)}</td><td>${esc(event.prior?.signal ?? '—')}</td><td>${esc(event.prior?.common ?? '—')}</td><td>${esc(event.prior?.[key] ?? '—')}</td><td>${esc(event.confirmed)}</td></tr>`).join('')}</tbody></table></div>`
+        }
+        $('excludeCovid').onchange = draw
+        draw()
+      }
       async function auditPanel(root, file, id) {
         try {
           const report = await api(`/checks/${file}.json`)
           if (!root.isConnected) return
           if (file === 'seats') seatTable(root, report.rows)
           else if (file === 'risk_order') riskTable(root, report)
+          else if (file === 'swan_history') historyTable(root, report)
           else root.innerHTML = `<b>CN26 · 60 日已实现波动率</b><p>${esc(report.summary)}</p>
             <div class="scroll"><table><thead><tr><th>执行年</th><th>合格 / 全池</th><th>覆盖率</th><th>风险警示</th><th>停牌</th><th>缺行</th></tr></thead>
             <tbody>${report.years.map(row => `<tr><td>${esc(row.year)}</td><td>${esc(row.eligible)} / ${esc(row.total)}</td><td>${pct(row.coverage)}</td><td>${esc(row.st)}</td><td>${esc(row.suspended)}</td><td>${esc(row.missing)}</td></tr>`).join('')}</tbody></table></div>
@@ -720,7 +736,7 @@
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
           panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
             <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
-        const audits = { core: [['seats','CN25']], factor: [['risk_order','CN27'], ['rv60','CN26']] }
+        const audits = { core: [['seats','CN25']], factor: [['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
         for (const [file, id] of audits[branch.id] || []) {
           $('stage').insertAdjacentHTML('beforeend', panel(`<div id="audit${id}">核验本机明细…</div>`))
           auditPanel($('audit'+id), file, id)
