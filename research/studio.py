@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from . import lab, registry as experiment_registry, risk_order, rv60, swan_history, swan_increment
+from . import catalog, lab, registry as experiment_registry, risk_order, rv60, swan_history, swan_increment
 from .forward import checksum
 from .freeze import ROOT, digest
 
@@ -154,6 +154,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(dict(routes=self.server.routes, branches=self.server.branches, presets=PRESETS,
                                   models=lab.MODELS, jobs=records('job'),
                                   notes=records('note'), version=VERSION, end=lab.validation.DEVELOPMENT_END))
+        if self.path == '/api/data':
+            return self.send(catalog.inspect())
         if self.path in self.server.docs:
             return self.send(self.server.docs[self.path].read_bytes(), 'text/plain')
         check = re.fullmatch(r'/checks/([a-z0-9_]+)\.(json|csv)', self.path)
