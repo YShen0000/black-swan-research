@@ -219,7 +219,7 @@
       "result_file": "research/CN37.md",
       "depends_on": ["CN33", "CN35"],
       "data_snapshot": "CN33 ETF audit CSV from 20261215 snapshot",
-      "source_commit": "working-tree",
+      "source_commit": "56c12cd",
       "development_end": "2026-12-16",
       "evaluation_window": "Product audit only; no return test",
       "capital_profiles": ["10000", "100000", "1000000"],
