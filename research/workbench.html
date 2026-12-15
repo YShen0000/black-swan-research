@@ -211,6 +211,11 @@ li::marker { color: var(--accent) }
       <div class="logic"><b>策略逻辑</b><span id="logic"></span></div>
     </div>
   </section>
+  <section class="panel" id="minutes" hidden>
+    <div class="heading row spread"><h2>早盘执行压力测试</h2><small id="sensitivity"></small></div>
+    <div class="scroll" id="capacity"></div>
+    <div class="heading"><small id="bottleneck"></small></div>
+  </section>
   <section class="panel" id="compare">
     <div class="heading row spread"><h2>策略对比</h2><small id="scope"></small></div>
     <div class="scroll">
@@ -313,6 +318,16 @@ function render() {
       }).join('')}</tr>`).join('')}</tbody></table>` : empty('暂无年度收益');
   element('execution').textContent = `平均 ${decimal(current.avg_positions)} 只 · 不足一手 ${current.below_lot} 次`;
   element('coverage').textContent = `限价检查 ${current.vendor_limits} 次来自 FTShare，${current.estimated_limits} 次估算 · 异常 ${current.invalid_prices} 次`;
+  const minutes = (report.minutes || []).filter(row => row.capital === current.capital && row.id === current.id);
+  const capped = minutes.find(row => row.cap_pct === 5);
+  element('minutes').hidden = !capped;
+  if (capped) {
+    element('sensitivity').textContent = `CN05 · ${current.id} · 5% 档${capped.sensitive ? '执行敏感' : '未触发警示'} · 不替换主回测`;
+    element('capacity').innerHTML = `<table aria-label="分时成交对照"><thead><tr><th>成交量上限</th><th>年化收益</th><th>最大回撤</th><th>去 2020 年化</th><th>最高参与率</th><th>限量次数</th><th>行情受阻</th><th>未成交</th></tr></thead>
+      <tbody>${minutes.map(row => `<tr class="${row === capped ? 'active' : ''}"><th>${row.cap_pct === 'uncapped' ? '不限量 · 仅诊断' : row.cap_pct+'%'}</th>
+      <td>${percent(row.cagr)}</td><td>${percent(row.dd)}</td><td>${percent(row.ex2020_cagr)}</td><td>${percent(row.peak_share)}</td><td>${row.capacity}</td><td>${row.missing}</td><td>${row.unfilled}</td></tr>`).join('')}</tbody></table>`;
+    element('bottleneck').textContent = `次日 09:31–35 卖、09:36–40 买，按五分钟成交均价模拟。5% 档有 ${capped.below_lot} 次不足一手（国债 ${capped.bond_lots}），${capped.capacity} 次限量（国债 ${capped.bond_capacity}）。限量含部分成交，未成交含不足一手，不能相加。`;
+  }
   const executions = [
     ['旧版 · 同开盘',current.legacy_cagr,current.legacy_dd,`买入超过前日现金 ${current.legacy_funded_days} 天`],
     ['分步 · 估算限价',current.staged_cagr,current.staged_dd,'先卖后买，买入不预支回款'],
@@ -483,6 +498,9 @@ try {
   document.querySelector('main').innerHTML = empty('尚未载入有效的回测报告');
 }
 if (report?.runs?.length) {
+  if (report.minutes?.length) {
+    files.querySelector('.downloads').insertAdjacentHTML('beforeend', '<a download href="intraday.csv">分时汇总<small>intraday.csv</small></a><a download href="minute_trades.csv">分时成交<small>minute_trades.csv</small></a>');
+  }
   element('period').textContent = `${report.start} 至 ${report.end} · ${amount(report.dates.length)} 个观测日`;
   const capitals = [...new Set(report.runs.map(run => run.capital))].sort((first, second) => first - second);
   capital.replaceChildren(...capitals.map(value => new Option(capitalLabel(value), value)));

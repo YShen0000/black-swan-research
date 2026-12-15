@@ -133,11 +133,13 @@ def fee(day, symbol, amount, selling, multiplier):
 
 
 def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=None, same_open=False,
-             initial_holdings=None, position_log=None):
+             initial_holdings=None, position_log=None, window_match=None):
     if not np.isfinite(capital) or capital < 0 or delay < 1 or not days or days != sorted(set(days)):
         raise ValueError('Invalid starting cash, calendar or execution lag')
     cash = float(capital)
     holdings, marks, pending = dict(initial_holdings or {}), {}, {}
+    if window_match and (same_open or multiplier != 1 or not set(holdings).union(*plan.values()) <= set(ETFS)):
+        raise ValueError('Minute execution requires ETF-only accounts and base fees')
     if any(not isinstance(qty, int) or qty <= 0 or symbol not in bars[days[0]] for symbol, qty in holdings.items()):
         raise ValueError('Invalid starting position')
     if any(symbol not in ETFS and not STOCK.fullmatch(symbol) for symbol in set(holdings).union(*plan.values())):
@@ -180,10 +182,11 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
             bar = quotes.get(symbol)
             if bar and bar.split and (not same_open or symbol in holdings):
                 pending[symbol] = (int(target*(1+bar.split)/100)*100, signal)
-        stage_buys = not same_open and previous in plan and any(
+        stage_buys = not same_open and not window_match and previous in plan and any(
             target < holdings.get(symbol, 0) for symbol, (target, _) in pending.items())
         deferred = 0
         spent = 0.
+        buying_power = available
         ordered = sorted(pending, key=lambda symbol: (pending[symbol][0] >= holdings.get(symbol, 0), symbol))
         for symbol in ordered:
             target, signal = pending.pop(symbol)
@@ -219,11 +222,14 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
                     reason = 'invalid_price'
                 elif bounds is not None and not lower <= bar.open <= upper:
                     reason = 'invalid_price'
-                elif (selling and bar.open <= lower) or (not selling and bar.open >= upper):
+                elif not window_match and ((selling and bar.open <= lower) or (not selling and bar.open >= upper)):
                     reason = 'limit'
             price = bar.open if bar else 0.
             quantity = 0 if reason else requested
-            if quantity > 0:
+            if window_match and not reason:
+                quantity, price, reason, reserved = window_match(day, symbol, requested, lower, upper, buying_power)
+                buying_power -= reserved
+            elif quantity > 0:
                 budget = cash if same_open else min(cash, available-spent)
                 quantity = min(quantity, int(budget/price/100)*100)
                 while quantity >= minimum and quantity*price + fee(day, symbol, quantity*price, False, multiplier) > budget:
@@ -238,16 +244,20 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
                 cash -= quantity*price + charge
                 if quantity > 0:
                     spent += quantity*price + charge
+                elif window_match:
+                    buying_power -= quantity*price + charge
                 if (quantity % 100 and have+quantity != 0) or have+quantity < 0 or cash < -1e-7:
                     raise ValueError('Account constraint violation')
                 if have+quantity:
                     holdings[symbol] = have+quantity
                 else:
                     holdings.pop(symbol)
-            elif selling and reason != 'min_size':
+            elif selling and not window_match and reason != 'min_size':
                 pending[symbol] = (target, signal)
             trades.append((signal, day, symbol, requested, quantity, price, charge, reason or 'filled', source))
-        if not same_open and spent > available + 1e-7:
+        if window_match and (buying_power < -1e-7 or cash < dividends-1e-7):
+            raise ValueError('Intraday funding violation')
+        if not same_open and not window_match and spent > available + 1e-7:
             raise ValueError('Opening buys depend on same-day proceeds')
         marks.update({symbol: bar.close for symbol, bar in quotes.items() if not bar.suspended})
         wealth = cash + sum(qty*marks[symbol] for symbol, qty in holdings.items())

@@ -1,12 +1,14 @@
 """Offline replay and local dashboard generation from a frozen FTShare panel."""
 import argparse
 import json
+from functools import partial
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from .freeze import ETFS, ROOT, STOCK, digest
+from .intraday import match, windows
 from .model import STRATEGIES, simulate, targets
 
 
@@ -34,19 +36,68 @@ def decisions(summary):
     return comparison
 
 
-def reconcile(daily, orders, holdings, capital):
+def reconcile(daily, orders, holdings, capital, *, intraday=False):
     fills = orders[orders.qty != 0]
     transfers = (fills.qty*fills.price + fills.cost).groupby(fills.day).sum().reindex(daily.index, fill_value=0.)
     buys = fills[fills.qty > 0]
     costs = (buys.qty*buys.price + buys.cost).groupby(buys.day).sum().reindex(daily.index, fill_value=0.)
     values = holdings.groupby('day').value.sum().reindex(daily.index, fill_value=0.)
     cash = capital + (daily.dividends-transfers).cumsum()
+    budget = cash.shift(1, fill_value=capital)
+    if intraday:
+        budget += costs-transfers
     if (not np.allclose(cash, daily.cash, atol=.001, rtol=0) or
             not np.allclose(cash+values, daily.wealth, atol=.001, rtol=0) or
             not np.allclose(costs, daily.buy_cost, atol=.001, rtol=0) or
-            (costs > cash.shift(1, fill_value=capital)+1e-7).any() or
+            (costs > budget+1e-7).any() or
             holdings.duplicated(['day','symbol']).any() or (holdings.qty <= 0).any()):
         raise ValueError('Daily account reconciliation failed')
+
+
+def minute_replay(summary, plans, days, bars, flags, limits, path, years, audit):
+    sessions = [day for prev, day in zip(days, days[1:]) if prev in plans['V']]
+    quotes, reference, audit['minutes'] = windows(path, sessions, bars)
+    rows, tickets = [], []
+    for base in summary[summary.id.isin(['V','H','R'])].itertuples():
+        for cap in (None, 5, 1):
+            matcher = partial(match, quotes=quotes, reference=reference, participation=cap)
+            book = []
+            daily, orders, _, gaps = simulate(base.capital, plans[base.id], days, bars, flags, limits=limits,
+                                              position_log=book, window_match=matcher)
+            if gaps:
+                raise ValueError(f'Unexpected ETF action: {gaps}')
+            holdings = pd.DataFrame(book, columns=['day','symbol','qty','mark','value','stale','st'])
+            reconcile(daily, orders, holdings, base.capital, intraday=True)
+            orders['volume'] = [quotes.get((order.day, order.symbol, order.requested < 0), (0,)*4)[3]
+                                for order in orders.itertuples()]
+            fills = orders[orders.qty != 0]
+            shares = fills.qty.abs()/fills.volume
+            if ((fills.qty%100 != 0).any() or (fills.day <= fills.signal).any() or (fills.volume <= 0).any()
+                    or (cap and (shares > cap/100).any())):
+                raise ValueError('Invalid window fill')
+            labels = dict(capital=base.capital, id=base.id, cap_pct=cap or 'uncapped')
+            tickets.append(orders.assign(**labels))
+            returns = daily.wealth.pct_change().iloc[1:]
+            cagr, dd = metrics(returns, years)
+            constrained = orders[orders.status.eq('capacity')]
+            lots = orders[orders.status.eq('below_lot')]
+            row = dict(**labels, cagr=cagr, dd=dd, delta=cagr-base.cagr, trades=len(fills), fees=orders.cost.sum(),
+                       exposure=(1-daily.cash/daily.wealth).iloc[1:].mean(), peak_share=shares.max(),
+                       capacity=len(constrained), bond_capacity=int(constrained.symbol.eq('511010.SH').sum()),
+                       below_lot=len(lots), bond_lots=int(lots.symbol.eq('511010.SH').sum()),
+                       missing=int(orders.status.isin(
+                           ['no_reference','no_window','no_open','invalid_price']).sum()),
+                       guard=int(orders.status.eq('guard').sum()), unfilled=int(orders.qty.eq(0).sum()))
+            row['sensitive'] = bool(row['capacity'] or row['missing'] or abs(row['delta']) > .01) if cap == 5 else None
+            for label, mask in [('early',returns.index < '20220101'), ('late',returns.index >= '20220101'),
+                                ('ex2020', ~returns.index.str.startswith('2020'))]:
+                part = returns[mask]
+                row[label+'_cagr'], row[label+'_dd'] = metrics(part, len(part)/242)
+            rows.append(row)
+    pd.DataFrame(rows).to_csv(ROOT/'intraday.csv', index=False, float_format='%.10g')
+    pd.concat(tickets).to_csv(ROOT/'minute_trades.csv', index=False, float_format='%.10g')
+    audit['minutes']['summary_sha256'] = digest(ROOT/'intraday.csv')
+    return rows
 
 
 def run(end):
@@ -157,6 +208,8 @@ def run(end):
             ledgers.append(daily.reset_index().assign(id=key,capital=capital))
             tickets.append(orders.assign(id=key,capital=capital))
     summary = pd.DataFrame(totals)
+    tape = folder/'cn05.parquet'
+    minute_rows = minute_replay(summary, plans, days, bars, flags, limits, tape, years, audit) if tape.exists() and limits else []
     audit['checks'] = decisions(summary)
     print(summary[['capital','id','cagr','dd','sharpe','exposure','stress_cagr','stale_days','below_lot']].round(4).to_string(index=False))
     print('F / S different:', audit['changed'], '/', audit['signals'])
@@ -179,7 +232,8 @@ def run(end):
         affected = sorted({issue['id'] for issue in audit['action_gaps']})
         notes.append(f"{'、'.join(affected)} 持仓有复权与已知分配不一致的情况，未补记未知权益，见 audit.json 的 action_gaps。")
     report = dict(start=dates[0].date().isoformat(), end=dates[-1].date().isoformat(),
-                  dates=dates.strftime('%Y-%m-%d').tolist(), runs=details, notes=notes, checks=audit['checks'])
+                  dates=dates.strftime('%Y-%m-%d').tolist(), runs=details, notes=notes, checks=audit['checks'],
+                  minutes=minute_rows)
     template = Path(__file__).with_name('workbench.html').read_text()
     encoded = json.dumps(report, ensure_ascii=False, allow_nan=False).replace('</', '<\\/')
     (ROOT / 'index.html').write_text(template.replace('__REPORT__', encoded))
