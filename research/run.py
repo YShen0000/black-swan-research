@@ -9,6 +9,7 @@ import pandas as pd
 
 from . import breadth, direction, sector, sessions, styles, validation
 from .freeze import ETFS, FUNDS, ROOT, SECTORS, STOCK, digest
+from .forward import POLICIES
 from .intraday import match, windows
 from .model import SIZED, STRATEGIES, min_shares, simulate, sized_target, targets
 
@@ -297,7 +298,7 @@ def run(end):
     audit['missing_etf_days'] = {symbol: sorted(set(manifest['calendar'])-set(panel.xs(symbol, level='symbol').index))
                                  for symbol, count in audit['etf_gaps'].items() if count}
     totals, ledgers, tickets, details, crises, books = [], [], [], [], [], []
-    fund_years, session_days, session_sources = [], [], []
+    fund_years, session_days, session_sources, openings = [], [], [], []
     distributions = panel.loc[panel.index.get_level_values('symbol').isin(FUNDS), 'dividend'].unstack()
     lots = []
     sized_rows = []
@@ -322,6 +323,9 @@ def run(end):
             daily, orders, positions, gaps = replay(limits=limits, position_log=logged)
             holdings = pd.DataFrame(logged, columns=POSITION_FIELDS)
             reconcile(daily, orders, holdings, capital)
+            if key in POLICIES:
+                checked = validation.check_openings(plan, daily, holdings, orders, bars, flags, limits)
+                openings.append(dict(id=key, capital=capital, **checked))
             if key not in SIZED and set().union(*plan.values()) <= FUNDS:
                 sources = styles.annual_sources(daily, holdings, orders, distributions)
                 if not sources.empty:
@@ -461,7 +465,10 @@ def run(end):
         table.to_csv(ROOT / f'{name}.csv', index=False, float_format='%.10g')
     audit['targets_sha256'] = digest(ROOT / 'targets.csv')
     audit['summary_sha256'] = digest(ROOT / 'summary.csv')
-    audit['validation'] = dict(development_end=validation.DEVELOPMENT_END, months=len(cutoffs),
+    if (len(openings) != 3*len(POLICIES) or any(row['months'] != len(cutoffs) for row in openings)
+            or not any(row['changed_up'] or row['changed_down'] for row in openings)):
+        raise ValueError('Incomplete or ineffective opening perturbation checks')
+    audit['validation'] = dict(development_end=validation.DEVELOPMENT_END, months=len(cutoffs), openings=openings,
                                decisions=int(cutoffs.checked.sum()), scores=int(cutoffs.eligible.sum()),
                                sha256={name:digest(ROOT/f'{name}.csv') for name in ('cutoffs','selection','omissions')})
     (ROOT / 'audit.json').write_text(json.dumps(audit, indent=2, allow_nan=False))

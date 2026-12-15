@@ -229,6 +229,7 @@ li::marker { color: var(--accent) }
     <details>
       <summary>查看时点核对与逐年选模</summary>
       <div class="heading"><small id="cutoffNote"></small></div>
+      <div class="heading"><small id="openingNote"></small></div>
       <div class="heading"><b id="selectionResult"></b></div>
       <div class="scroll" id="folds"></div>
       <div class="heading"><small>同档所有主方案从 2018 年起累积训练，至少三年；按当时日收益夏普选第一，次年在各自原账户上比较，未拼接成可交易组合。模型本身已参考这段历史，不能据此选上线策略。</small></div>
@@ -467,6 +468,10 @@ function showValidation() {
   element('omissionRange').textContent = `${current.id} · 在 ${rows.length} 个完整年度中每次剔除一年，其余年度复合年化为 ${percent(worst.cagr)} 至 ${percent(rows.at(-1).cagr)}。剔除 ${worst.excluded} 年时最低${worst.cagr <= 0 ? '，触发单年敏感警示' : ''}。不重算信号和持仓。`;
   const audit = report.validation;
   element('cutoffNote').textContent = `${audit.months} 个月末仅保留当时可用的行情和当期股票池重算，${amount(audit.decisions)} 组目标或排序、${amount(audit.scores)} 行股票评分与全量结果一致。无法排除供应商事后修订或固定 ETF 存续偏差。`;
+  const checked = audit.openings.filter(row => row.capital === current.capital);
+  const tickets = checked.reduce((total, row) => total + row.tickets, 0);
+  const changes = checked.reduce((total, row) => total + row.changed_up + row.changed_down, 0);
+  element('openingNote').textContent = `CN17 · 当前资金档仅核验 ${checked.map(row => row.id).join('、')}，共 ${amount(tickets)} 条委托记录。分别改动调仓后两个开盘价（±3%），成交量变化 ${amount(changes)} 次，盘前计划未变。改动当日高低收和量额未影响当次开盘成交。这不是样本外验证。`;
   const folds = report.folds.filter(row => row.capital === current.capital);
   element('selectionResult').textContent = `按历史夏普选出的方案，次年有 ${folds.filter(row => row.gain > row.median).length}/${folds.length} 年超过同档策略中位数`;
   element('folds').innerHTML = `<table aria-label="逐年选模诊断"><thead><tr><th>检验年</th><th>入选</th><th>该年收益</th><th>全组中位数</th><th>收益排名</th><th>该年回撤</th><th>训练末日</th><th>训练夏普</th></tr></thead>

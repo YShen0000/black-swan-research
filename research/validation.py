@@ -4,7 +4,7 @@ import pandas as pd
 
 from . import breadth, direction, sector
 from .freeze import ETFS, SECTORS, STOCK
-from .model import SIZED, targets
+from .model import SIZED, simulate, targets
 
 DEVELOPMENT_END = '20261215'
 
@@ -80,6 +80,68 @@ def check_signals(panel, manifest, plans, scores, events, diagnostics, participa
         rows.append(dict(signal=day, pool_asof=pool['asof'], last_quote=quotes.index[-1][0],
                          eligible=len(factors), confirmed=len(known), checked=sum(day in plan for plan in plans.values())))
     return pd.DataFrame(rows)
+
+
+def check_openings(plan, daily, holdings, orders, bars, flags, limits):
+    books, tickets = {}, {}
+    for row in holdings.itertuples():
+        books.setdefault(row.day, {})[row.symbol] = int(row.qty)
+    for row in orders.itertuples(index=False):
+        tickets.setdefault(row.day, []).append(row)
+    stats = dict(months=0, tickets=0, submitted=0, changed_up=0, changed_down=0)
+    for signal, weights in plan.items():
+        start = daily.index.get_loc(signal)
+        days = list(daily.index[start:start+3])
+        if len(days) != 3 or daily.at[signal, 'stale']:
+            raise ValueError(f'Cannot reconstruct two openings from {signal}')
+        quotes = {day: {symbol: bars[day][symbol] for symbol in ETFS if symbol in bars[day]} for day in days}
+        expected = [row for day in days[1:] for row in tickets.get(day, [])]
+
+        def replay(data):
+            ledger, trades, _, _ = simulate(daily.at[signal, 'cash'], {signal: weights}, days, data, flags,
+                                            limits=limits, initial_holdings=books.get(signal))
+            return ledger, list(trades.itertuples(index=False))
+
+        base, original = replay(quotes)
+        if original != expected or not np.allclose(base[['cash','wealth']], daily.loc[days, ['cash','wealth']],
+                                                   rtol=0, atol=1e-7):
+            raise ValueError(f'Isolated replay differs from main path at {signal}')
+        stats['months'] += 1
+        stats['tickets'] += len(original)
+        stats['submitted'] += sum(row.buy_submitted > 0 for row in original)
+        for day in days[1:]:
+            for case, scale in [('late', 1.), ('up', 1.03), ('down', .97)]:
+                if case == 'late':
+                    changed = {symbol: bar._replace(close=round(bar.close*1.04, 3), high=bar.high*1.05,
+                                                    low=bar.low*.95, volume=0., turnover=0.)
+                               for symbol, bar in quotes[day].items()}
+                else:
+                    changed = {symbol: bar._replace(open=round(bar.open*scale, 3))
+                               for symbol, bar in quotes[day].items()}
+                path, altered = replay({**quotes, day: changed})
+                if ([row for row in altered if row.day < day] != [row for row in original if row.day < day]
+                        or not path.loc[path.index < day].equals(base.loc[base.index < day])):
+                    raise ValueError(f'Future {case} affected an earlier session: {day}')
+                before = [row for row in original if row.day == day]
+                after = [row for row in altered if row.day == day]
+                if case == 'late':
+                    if before != after:
+                        raise ValueError(f'Post-open data affected opening fills: {day}')
+                    continue
+                if len(before) != len(after):
+                    raise ValueError(f'Opening perturbation changed ticket count: {day}')
+                for first, second in zip(before, after):
+                    if commitment(first) != commitment(second):
+                        raise ValueError(f'Opening price affected reservation: {day} {first.symbol}')
+                    stats['changed_'+case] += int(first.qty != second.qty)
+    if stats['tickets'] != len(orders):
+        raise ValueError('Unverified order outside the first two sessions')
+    return stats
+
+
+def commitment(order):
+    return (order.signal, order.day, order.symbol, order.requested, order.buy_submitted,
+            order.buy_ceiling, order.buy_reserved)
 
 
 def selection(ledger):
