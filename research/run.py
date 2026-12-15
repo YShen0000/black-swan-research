@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import sector
-from .freeze import ETFS, ROOT, SECTORS, STOCK, digest
+from . import sector, styles
+from .freeze import ETFS, FUNDS, ROOT, SECTORS, STOCK, digest
 from .intraday import match, windows
 from .model import SIZED, STRATEGIES, min_shares, simulate, sized_target, targets
 
@@ -130,12 +130,12 @@ def bond_control(key, capital, plan, days, bars, flags, limits, original, years,
 def minute_replay(summary, plans, days, bars, flags, limits, path, years, audit, controls):
     sessions = [day for prev, day in zip(days, days[1:]) if prev in plans['V']]
     quotes, reference, audit['minutes'] = windows(path, sessions, bars)
-    keys = ['V','H','R']
+    keys = ['V','H','R','G','X',*styles.STRATEGIES]
     if 'sectors' in audit:
         extra, marks, audit['sectors']['minutes'] = windows(path.parent/'sectors'/'cn05.parquet', sessions, bars, SECTORS)
         quotes.update(extra)
         reference.update(marks)
-        keys.extend(['G', *sector.STRATEGIES])
+        keys.extend(sector.STRATEGIES)
     rows, tickets = [], []
     for base in summary[summary.id.isin(keys)].itertuples():
         for cap in (None, 5, 1):
@@ -281,6 +281,8 @@ def run(end):
     audit['missing_etf_days'] = {symbol: sorted(set(manifest['calendar'])-set(panel.xs(symbol, level='symbol').index))
                                  for symbol, count in audit['etf_gaps'].items() if count}
     totals, ledgers, tickets, details, crises, books = [], [], [], [], [], []
+    fund_years = []
+    distributions = panel.loc[panel.index.get_level_values('symbol').isin(FUNDS), 'dividend'].unstack()
     lots = []
     sized_rows = []
     by_date = scores.set_index(['day','symbol'])
@@ -304,6 +306,10 @@ def run(end):
             daily, orders, positions, gaps = replay(limits=limits, position_log=logged)
             holdings = pd.DataFrame(logged, columns=POSITION_FIELDS)
             reconcile(daily, orders, holdings, capital)
+            if key not in SIZED and set().union(*plan.values()) <= FUNDS:
+                sources = styles.annual_sources(daily, holdings, orders, distributions)
+                if not sources.empty:
+                    fund_years.append(sources.assign(id=key, capital=capital))
             if key in ('Q','Y','U'):
                 for day, allocation in plan.items():
                     for symbol, weight in allocation.items():
@@ -386,6 +392,10 @@ def run(end):
                                  small_identical=all(row['identical'] for row in controls if row['capital']==10000),
                                  stable_gain=all(row['gain'] for row in controls if row['capital']>10000) if minute_rows else None)
     audit['checks'] = decisions(summary)
+    by_fund = pd.concat(fund_years, ignore_index=True)
+    by_fund.to_csv(ROOT/'asset_years.csv', index=False, float_format='%.10g')
+    audit['styles'] = styles.checks(summary, minute_rows)
+    audit['styles']['sources_sha256'] = digest(ROOT/'asset_years.csv')
     lot_table = pd.DataFrame(lots)
     lot_table.to_csv(ROOT/'lots.csv', index=False, float_format='%.10g')
     audit['dividends'].update(checks=dividend_checks(summary), lots_sha256=digest(ROOT/'lots.csv'))
@@ -431,6 +441,7 @@ def run(end):
     report = dict(start=dates[0].date().isoformat(), end=dates[-1].date().isoformat(),
                   dates=dates.strftime('%Y-%m-%d').tolist(), runs=details, notes=notes, checks=audit['checks'],
                   minutes=minute_rows, bonds=controls, sectors=audit.get('sectors'),
+                  styles=audit['styles'], sources=json.loads(by_fund.to_json(orient='records')),
                   sizing=audit['sized'], sized=json.loads(sized[sized.scenario=='base'].to_json(orient='records')),
                   dividends=audit['dividends'], lots=json.loads(lot_table.to_json(orient='records')))
     if industry:

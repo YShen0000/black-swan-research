@@ -2,6 +2,7 @@
 import numpy as np
 import pandas as pd
 
+from . import styles
 from .freeze import ETFS, FUNDS, STOCK
 
 BENCH = '510300.SH'
@@ -29,6 +30,7 @@ STRATEGIES = {
     'Y': ('六成股息', '月末选过去 240 个交易日已除息股息率最高的五只股票，各 12%。不预测未来分红。'),
     'U': ('六成股息低波', '高股息与低波动各占一半排名，前五只各 12%。股息按送转调整，零记录按零计。'),
     'X': ('六成红利 ETF', '每月将 60% 资金配置到红利 ETF 510880，其余留现金。'),
+    **styles.STRATEGIES,
 }
 
 
@@ -55,8 +57,7 @@ def risk_budget(window, symbols, slot):
     sample = window[list(symbols)].tail(61).pct_change(fill_method=None).dropna()
     if len(sample) < 50:
         return {}
-    risk = (sample.sum(axis=1)*slot).std()*np.sqrt(242)
-    scale = min(1., .1/risk) if risk > 0 else 1.
+    scale = styles.scale(sample.sum(axis=1)*slot)
     return dict.fromkeys(symbols, slot*scale)
 
 
@@ -109,6 +110,8 @@ def targets(data, manifest):
         if pool['asof'] > day:
             raise ValueError('Future membership')
         for key, allocation in rotation(prices, day).items():
+            plans[key][day] = allocation
+        for key, allocation in styles.allocate(prices, day, plans['V'][day]).items():
             plans[key][day] = allocation
         plans['A'][day] = {BENCH: .5, '511010.SH': .3, '518880.SH': .2}
         plans['C'][day] = {BENCH: .6}

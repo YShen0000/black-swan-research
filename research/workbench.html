@@ -181,6 +181,7 @@ li::marker { color: var(--accent) }
         <a download href="scores.csv">选股分数<small>scores.csv</small></a>
         <a download href="lots.csv">整手预算<small>lots.csv</small></a>
         <a download href="sized_targets.csv">补位目标<small>sized_targets.csv</small></a>
+        <a download href="asset_years.csv">ETF 年度损益<small>asset_years.csv</small></a>
         <a download href="audit.json">审计记录<small>audit.json</small></a>
       </div>
     </details>
@@ -222,6 +223,16 @@ li::marker { color: var(--accent) }
       <div class="scroll" id="lossTable"></div>
       <div class="heading"><small>按峰值日收盘到谷底日收盘计算。标的按价差归因，分配和费用分列，合计为负的最大回撤。恢复指首次回到原峰值，不代表最长水下时间。</small></div>
     </details>
+  </section>
+  <section class="panel" id="sources" hidden>
+    <div class="heading row spread"><h2>哪些 ETF 贡献了收益？</h2><label>统计区间 <select id="sourceYear"></select></label></div>
+    <div class="scroll" id="sourceTable"></div>
+    <div class="heading"><small>分步成交模拟。净损益 = 市值变化 − 净买入 + 现金分配 − 费用。贡献按期初账户资产计算，不是年化收益。最后一年截至样本末日。</small></div>
+  </section>
+  <section class="panel" id="styles" hidden>
+    <div class="heading row spread"><h2 id="styleTitle"></h2><small>CN11 · 同一初始资金</small></div>
+    <div class="scroll" id="styleTable"></div>
+    <div class="heading"><small id="styleVerdict"></small></div>
   </section>
   <section class="panel" id="dividends" hidden>
     <div class="heading"><h2>六成目标，实际买了多少？</h2></div>
@@ -357,6 +368,46 @@ function showLots() {
     <tbody>${rows.map(row => `<tr><th>${escapeText(row.symbol)}</th><td>${percent(row.yield240)}</td><td>${percent(row.vol)}</td><td>${amount(row.budget)}</td><td>${amount(row.minimum)}</td><td>${row.affordable ? '是' : '否'}</td></tr>`).join('')}</tbody></table>`;
 }
 
+function showSources(rows, sourceName) {
+  element('sources').hidden = !rows.length;
+  if (!rows.length) return;
+  const select = element('sourceYear');
+  const saved = select.value;
+  const years = [...new Set(rows.map(row => row.year))].sort().reverse();
+  select.replaceChildren(new Option('全期', ''), ...years.map(year => new Option(year, year)));
+  if (years.includes(saved)) select.value = saved;
+  select.onchange = () => {
+    const period = rows.filter(row => !select.value || row.year === select.value);
+    const sum = (items, key) => items.reduce((total, row) => total + row[key], 0);
+    const body = (label, items) => `<tr><th>${label}</th><td>${amount(sum(items,'pnl'))}</td><td>${percent(select.value ? sum(items,'contribution') : sum(items,'pnl') / current.capital)}</td>${['change','purchases','distributions','fees'].map(key => `<td>${amount(sum(items,key))}</td>`).join('')}</tr>`;
+    const symbols = [...new Set(period.map(row => row.symbol))];
+    element('sourceTable').innerHTML = `<table aria-label="ETF 损益归因（元）"><thead><tr><th>标的（元）</th><th>净损益</th><th>贡献</th><th>市值变化</th><th>净买入</th><th>现金分配</th><th>费用</th></tr></thead>
+      <tbody>${symbols.map(symbol => body(sourceName({symbol}), period.filter(row => row.symbol === symbol))).join('')}${body('合计', period)}</tbody></table>`;
+  };
+  select.onchange();
+}
+
+function showStyles(tests) {
+  const gold = ['V','VC','G'];
+  const pair = ['PE','PI','PV','PR','X','V'];
+  const control = gold.includes(current.id);
+  element('styles').hidden = !control && !pair.includes(current.id);
+  if (element('styles').hidden) return;
+  const peers = (control ? gold : pair).map(key => group.find(row => row.id === key));
+  element('styleTitle').textContent = control ? '黄金留现金，还是重新选？' : '双风格配比和降仓对照';
+  element('styleTable').innerHTML = `<table aria-label="CN11 组合对照"><thead><tr><th>策略</th><th>年化</th><th>回撤</th><th>2018–21 年化</th><th>2022 起年化</th><th>去 2020 年化</th><th>平均实仓</th></tr></thead>
+    <tbody>${peers.map(row => `<tr class="${row === current ? 'active' : ''}"><th>${row.id} · ${escapeText(row.name)}</th>${['cagr','dd','early_cagr','late_cagr','ex2020_cagr','exposure'].map(key => `<td>${percent(row[key])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  if (control) {
+    element('styleVerdict').textContent = 'VC 保留 V 的信号和其他权重，黄金留现金；G 删除黄金再选并重算仓位。账户差还包含资金、取整和交易时点变化，不等于黄金净损益。';
+    return;
+  }
+  const gate = report.styles.gates.find(row => row.capital === current.capital);
+  const failed = Object.entries(gate.failed).filter(([,keys]) => keys.length).map(([name,keys]) =>
+    `${name === 'risk' ? '风险或行情检查' : '对 '+name}：${keys.map(key => tests[key] || key).join('、')}`);
+  const verdict = key => report.styles.components[key] ? '通过' : '未通过';
+  element('styleVerdict').textContent = `三档一致性：倒波动配比${verdict('inverse')}，波动降仓${verdict('scale')}。PR 本档${gate.passed ? '通过' : '未通过：'+failed.join('；')}。`;
+}
+
 function render() {
   current = group.find(run => run.id === strategy.value);
   element('name').textContent = current.name;
@@ -449,6 +500,8 @@ function render() {
   const sourceLabels = {FEES:'费用', DISTRIBUTIONS:'现金分配', '510300.SH':'沪深 300', '510500.SH':'中证 500',
     '159915.SZ':'创业板', '510880.SH':'红利', '511010.SH':'国债', '518880.SH':'黄金', ...report.sectors?.symbols};
   const sourceName = row => escapeText(sourceLabels[row.symbol] || row.symbol);
+  showSources(report.sources.filter(row => row.id === current.id && row.capital === current.capital), sourceName);
+  showStyles({...tests, minutes_5:'早盘 5%', minutes_1:'早盘 1%'});
   const points = value => `${(value*100).toFixed(2)} 个百分点`;
   element('lossPeriod').textContent = `${dateLabel(loss.peak)} → ${dateLabel(loss.trough)} · ${loss.recovered ? dateLabel(loss.recovered)+' 恢复' : '截至期末未恢复'}`;
   const drags = loss.sources.filter(row => row.pnl < 0).slice(0,2);
