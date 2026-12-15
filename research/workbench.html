@@ -175,6 +175,8 @@ li::marker { color: var(--accent) }
         <a download href="summary.csv">策略汇总<small>summary.csv</small></a>
         <a download href="daily.csv">每日数据<small>daily.csv</small></a>
         <a download href="drawdown.csv">回撤归因<small>drawdown.csv</small></a>
+        <a download href="sessions.csv">隔夜与日内损益<small>sessions.csv</small></a>
+        <a download href="session_assets.csv">回撤期分时归因<small>session_assets.csv</small></a>
         <a download href="trades.csv">交易明细<small>trades.csv</small></a>
         <a download href="positions.csv">每日持仓<small>positions.csv</small></a>
         <a download href="targets.csv">月末目标<small>targets.csv</small></a>
@@ -256,6 +258,23 @@ li::marker { color: var(--accent) }
       <summary>查看全部损益明细</summary>
       <div class="scroll" id="lossTable"></div>
       <div class="heading"><small>按峰值日收盘到谷底日收盘计算。标的按价差归因，分配和费用分列，合计为负的最大回撤。恢复指首次回到原峰值，不代表最长水下时间。</small></div>
+    </details>
+  </section>
+  <section class="panel" id="sessions">
+    <div class="heading row spread"><h2>损失主要发生在开盘前还是开盘后？</h2><small>CN16 · 主回放实际模拟持仓</small></div>
+    <div class="heading" id="sessionSummary"></div>
+    <div class="scroll" id="sessionTable"></div>
+    <div class="heading"><small>累计贡献以期初或峰值资产为分母，不是年化。尾部按费后日收益选最差 5% 的交易日，列示相对各日前收净资产的平均贡献。现金分配计入隔夜；跨停牌、缺价和权益异常单列待分。各列按未四舍五入数加总。</small></div>
+    <details>
+      <summary>查看最大回撤期逐标的损益（元）</summary>
+      <div class="scroll" id="sessionAssets"></div>
+      <div class="heading"><small>每只标的的合计已含分配和该标的交易费用。上方原归因将它们单列，不能重复相加。</small></div>
+    </details>
+    <details>
+      <summary>查看尾部分期与最差五天</summary>
+      <div class="scroll" id="tailTable"></div>
+      <div class="heading"><small>各分期独立重选最差 5%；待分日列为含待分标的的账户日数。以下五天按全期费后日收益从低到高排列。</small></div>
+      <div class="scroll" id="worstDays"></div>
     </details>
   </section>
   <section class="panel" id="sources" hidden>
@@ -454,6 +473,27 @@ function showValidation() {
     <tbody>${folds.map(row => `<tr><th>${row.year}</th><td>${escapeText(row.id)}</td><td>${percent(row.gain)}</td><td>${percent(row.median)}</td><td>${row.rank}/${row.count}</td><td>${percent(row.dd)}</td><td>${row.trained_through}</td><td>${decimal(row.train_sharpe)}</td></tr>`).join('')}</tbody></table>`;
 }
 
+function showSessions(sourceName) {
+  const {periods, worst} = current.sessions;
+  const labels = {full:'全期累计',drawdown:'最大回撤期累计',tail:'全期尾部日均',early:'2018–21',late:'2022 起',ex2020:'去 2020',ex_worst:'去最差一天',clean:'去待分日'};
+  const columns = ['overnight','intraday','fees','unresolved','net'];
+  const contribution = value => `${(100 * value).toFixed(3)}%`;
+  const totals = row => columns.map(key => `<td>${contribution(row[key])}</td>`).join('');
+  const head = '<th>隔夜</th><th>日内</th><th>费用</th><th>待分</th><th>合计</th>';
+  const table = (name, keys) => `<table aria-label="${name}"><thead><tr><th>区间</th><th>天数</th><th>待分日</th>${head}</tr></thead>
+    <tbody>${keys.map(key => `<tr><th>${labels[key]}</th><td>${periods[key].days}</td><td>${periods[key].flagged}</td>${totals(periods[key])}</tr>`).join('')}</tbody></table>`;
+  const loss = periods.drawdown;
+  const tail = periods.tail;
+  const verdict = current.id === 'V' && report.sessions.verdict === 'mixed' ? '三档资金和各区间没有一致的主损失时段。' : '';
+  element('sessionSummary').textContent = `${current.id} 最大回撤期累计：隔夜 ${contribution(loss.overnight)}，日内 ${contribution(loss.intraday)}。最差 ${tail.days} 天日均：隔夜 ${contribution(tail.overnight)}，日内 ${contribution(tail.intraday)}。${verdict}这是事后拆分，不代表能避开的损失。`;
+  element('sessionTable').innerHTML = table('隔夜与日内归因', ['full','drawdown','tail']);
+  element('sessionAssets').innerHTML = `<table aria-label="回撤期逐标的损益（元）"><thead><tr><th>标的</th>${head}</tr></thead>
+    <tbody>${current.session_sources.map(row => `<tr><th>${sourceName(row)} · ${escapeText(row.symbol)}</th>${columns.map(key => `<td>${decimal(row[key])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  element('tailTable').innerHTML = table('最差 5% 日均贡献', ['early','late','ex2020','ex_worst','clean']);
+  element('worstDays').innerHTML = `<table aria-label="账户最差五天"><thead><tr><th>交易日</th>${head}</tr></thead>
+    <tbody>${worst.map(row => `<tr><th>${row.day}</th>${totals(row)}</tr>`).join('')}</tbody></table>`;
+}
+
 function showBreadth() {
   const panel = element('stockBreadth');
   panel.hidden = !['BT','IT','BV','IV'].includes(current.id);
@@ -581,6 +621,7 @@ function render() {
   const sourceLabels = {FEES:'费用', DISTRIBUTIONS:'现金分配', '510300.SH':'沪深 300', '510500.SH':'中证 500',
     '159915.SZ':'创业板', '510880.SH':'红利', '511010.SH':'国债', '518880.SH':'黄金', ...report.sectors?.symbols};
   const sourceName = row => escapeText(sourceLabels[row.symbol] || row.symbol);
+  showSessions(sourceName);
   showSources(report.sources.filter(row => row.id === current.id && row.capital === current.capital), sourceName);
   showStyles({...tests, minutes_5:'早盘 5%', minutes_1:'早盘 1%'});
   const points = value => `${(value*100).toFixed(2)} 个百分点`;

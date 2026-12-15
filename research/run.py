@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import breadth, direction, sector, styles, validation
+from . import breadth, direction, sector, sessions, styles, validation
 from .freeze import ETFS, FUNDS, ROOT, SECTORS, STOCK, digest
 from .intraday import match, windows
 from .model import SIZED, STRATEGIES, min_shares, simulate, sized_target, targets
@@ -297,7 +297,7 @@ def run(end):
     audit['missing_etf_days'] = {symbol: sorted(set(manifest['calendar'])-set(panel.xs(symbol, level='symbol').index))
                                  for symbol, count in audit['etf_gaps'].items() if count}
     totals, ledgers, tickets, details, crises, books = [], [], [], [], [], []
-    fund_years = []
+    fund_years, session_days, session_sources = [], [], []
     distributions = panel.loc[panel.index.get_level_values('symbol').isin(FUNDS), 'dividend'].unstack()
     lots = []
     sized_rows = []
@@ -397,8 +397,13 @@ def run(end):
                                    change=daily.at[trough,'wealth']/daily.at[peak,'wealth']-1))
                 periods.append(crises[-1])
             totals.append(row)
+            loss = drawdown_sources(daily, holdings, orders)
+            attribution_days, breakdown = sessions.decompose(daily, holdings, orders, bars, gaps, loss)
+            session_days.append(attribution_days.reset_index().assign(id=key, capital=capital))
+            session_sources.append(breakdown.assign(id=key, capital=capital, peak=loss['peak'], trough=loss['trough']))
             details.append(dict(**row, logic=strategies[key][1], holdings=positions, annual=annual.to_dict(),
-                                drawdown=drawdown_sources(daily, holdings, orders),
+                                drawdown=loss, sessions=sessions.summarize(attribution_days, loss),
+                                session_sources=breakdown.to_dict('records'),
                                 periods=periods, signal=max(plan), target=last_target,
                                 nav=(daily.wealth/capital).round(8).tolist()))
             ledgers.append(daily.reset_index().assign(id=key,capital=capital))
@@ -442,6 +447,12 @@ def run(end):
     audit['breadth'] = breadth.checks(warning_table, summary, omissions, minute_rows)
     warning_table.to_csv(ROOT/'breadth.csv', index=False, float_format='%.10g')
     audit['breadth']['sha256'] = digest(ROOT/'breadth.csv')
+    session_table = pd.concat(session_days, ignore_index=True)
+    session_table.to_csv(ROOT/'sessions.csv', index=False, float_format='%.12g')
+    pd.concat(session_sources, ignore_index=True).to_csv(ROOT/'session_assets.csv', index=False, float_format='%.12g')
+    audit['sessions'] = dict(verdict=sessions.verdict(details), days=len(session_table),
+                             flagged=int(session_table.uncertain.gt(0).sum()), sha256=digest(ROOT/'sessions.csv'),
+                             assets_sha256=digest(ROOT/'session_assets.csv'))
     for name, table in [('summary',summary), ('daily',ledger), ('trades',pd.concat(tickets)),
                         ('cutoffs',cutoffs), ('selection',folds), ('omissions',omissions),
                         ('drawdown',attribution),
@@ -470,7 +481,7 @@ def run(end):
         notes.append(f"{'、'.join(affected)} 持仓有复权与已知分配不一致的情况，未补记未知权益，见 audit.json 的 action_gaps。")
     report = dict(start=dates[0].date().isoformat(), end=dates[-1].date().isoformat(),
                   dates=dates.strftime('%Y-%m-%d').tolist(), runs=details, notes=notes, checks=audit['checks'],
-                  minutes=minute_rows, bonds=controls, sectors=audit.get('sectors'),
+                  minutes=minute_rows, bonds=controls, sectors=audit.get('sectors'), sessions=audit['sessions'],
                   styles=audit['styles'], direction=audit['direction'], sources=json.loads(by_fund.to_json(orient='records')),
                   breadth=audit['breadth'], warnings=json.loads(warning_table.to_json(orient='records')),
                   validation=audit['validation'], folds=folds.to_dict('records'), omissions=omissions.to_dict('records'),
