@@ -9,6 +9,8 @@ from tempfile import NamedTemporaryFile
 from threading import Lock
 from uuid import uuid4
 
+import pandas as pd
+
 from . import lab
 from .forward import checksum
 from .freeze import ROOT, digest
@@ -22,7 +24,7 @@ ARCHIVE = {'index.html', 'forward.html', 'audit.json', *re.findall(r'href="([a-z
            (HERE/'workbench.html').read_text())}
 VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), *HERE.glob('CN*-plan.md'),
                                                        HERE/'CN14.lock.json']})
-PRESETS = {'CN21': ['DS', 'BR', 'RV', 'ML'], 'CN22': ['ML', 'FIX'], 'CN21MIX': ['DS', 'ML'],
+PRESETS = {'CN21': ['DS', 'BR', 'RV', 'ML'], 'CN22': ['ML', 'FIX'], 'CN23': ['DS'], 'CN21MIX': ['DS', 'ML'],
            **{'CN21'+key: [key] for key in ('DS', 'BR', 'RV', 'ML')}}
 
 
@@ -69,11 +71,15 @@ def execute(job):
         save(path, job)
 
     try:
-        result, trades = lab.experiment(job['selected'], job['blend'], progress)
+        cash_log = []
+        result, trades = lab.experiment(job['selected'], job['blend'], progress, cash_log=cash_log)
         data = STORE/f"{job['id']}.json"
         trades.to_csv(data.with_suffix('.csv'), index=False)
+        cash = data.with_suffix('.cash.csv')
+        pd.concat(cash_log, ignore_index=True).to_csv(cash, index=False, na_rep='0', float_format='%.12g')
         save(data, result)
-        job.update(status='done', progress='已完成', result_hash=digest(data), trades_hash=digest(data.with_suffix('.csv')))
+        job.update(status='done', progress='已完成', result_hash=digest(data), cash_hash=digest(cash),
+                   trades_hash=digest(data.with_suffix('.csv')))
     except Exception as error:
         job.update(status='failed', progress=f'{type(error).__name__}: {error}')
     job.update(finished=stamp())
@@ -128,14 +134,14 @@ class Handler(BaseHTTPRequestHandler):
                                   notes=records('note'), version=VERSION, end=lab.validation.DEVELOPMENT_END))
         if self.path in self.server.docs:
             return self.send(self.server.docs[self.path].read_bytes(), 'text/plain')
-        match = re.fullmatch(r'/runs/([a-f0-9]{32})\.(json|csv)', self.path)
+        match = re.fullmatch(r'/runs/([a-f0-9]{32})\.(json|csv|cash\.csv)', self.path)
         if match:
             key, suffix = match.groups()
             path = STORE/f'{key}.{suffix}'
             meta = STORE/f'job-{key}.json'
             if meta.exists():
                 job = json.loads(meta.read_text())
-                expected = job.get('result_hash' if suffix == 'json' else 'trades_hash')
+                expected = job.get({'json':'result_hash', 'csv':'trades_hash', 'cash.csv':'cash_hash'}[suffix])
                 if job['status'] == 'done' and path.exists() and digest(path) == expected:
                     return self.send(path.read_bytes(), 'application/json' if suffix == 'json' else 'text/csv')
                 return self.send({'error': '结果未完成或指纹不一致'}, code=409)
@@ -182,7 +188,7 @@ def main():
         server.branches = json.loads((HERE/'branches.json').read_text())
         validate_branches(server.branches, server.routes)
         server.docs = {'/protocol': HERE/'CN21-plan.md', '/learning': HERE/'CN22-plan.md',
-                       '/framework': HERE/'FRAMEWORK.md'}
+                       '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md'}
         for node in server.routes:
             source = (HERE.parent/node['source']).resolve()
             if not source.is_relative_to(HERE.parent) or source.suffix != '.md' or not source.is_file():

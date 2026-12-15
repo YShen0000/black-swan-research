@@ -978,6 +978,7 @@
           <div class="scroll"><table id="accounts"><thead><tr><th>本金</th><th>日均实仓</th><th>日均现金</th><th>累计费用 ¥</th><th>费后年化</th><th>最大回撤</th></tr></thead>
           <tbody>${accounts.map(row => `<tr class="${row.capital === capital ? 'focus' : ''}"><td>${row.capital / 10000} 万</td><td>${pct(row.exposure)}</td><td>${pct(1-row.exposure)}</td><td>${money(row.fees)}</td><td>${pct(row.cagr)}</td><td>${pct(row.dd)}</td></tr>`).join('')}</tbody></table></div>
           <small>三档独立撮合，同一段历史。现金包含主动留现及买不到的部分，不能直接视为避险能力。</small>`))
+        if (result.cash) cashPanel(job)
         if (result.sources) {
           const extra = document.createElement('div')
           extra.className = 'panel'
@@ -993,6 +994,23 @@
         }
         inspector(job)
         plot()
+      }
+      function cashPanel(job) {
+        const fields = {initial:'首次等待', policy:'规则留现', missing:'数据缺窗', below_lot:'目标不足一手',
+          rounding:'非零整手尾差', odd:'零股差', waiting:'卖后待买', budget:'盘前预算不足', blocked:'交易受阻',
+          execution:'成交价差', dividends:'分配入账', fees:'交易费用', denominator:'净值分母变化'}
+        const rows = result.rows.filter(row => row.key === focus && row.scenario === scenario)
+        const paths = rows.map(row => result.cash[`${focus}_${row.capital}_${scenario}`])
+        const symbols = [...new Set(paths.flatMap(path => Object.keys(path.below)))].sort()
+        const line = (name, values) => `<tr><td>${esc(name)}</td>${values.map(value => `<td>${(100*value).toFixed(3)}</td>`).join('')}</tr>`
+        $('stage').insertAdjacentHTML('beforeend', panel(`<div class="row spread bar"><b>日均现金拆解 · ${focus} · ${labels[scenario]}</b>
+          <a href="/cash" target="_blank">口径 ↗</a><a download href="/runs/${job.id}.cash.csv">逐日现金账 ↓</a></div>
+          <small>${paths[0].days} 个收益日 · 各列单位为本金档内的日均占比（百分点）</small>
+          <div class="scroll"><table id="cashTable"><thead><tr><th>项目</th>${rows.map(row=>`<th>${row.capital/10000} 万</th>`).join('')}</tr></thead>
+          <tbody>${Object.entries(fields).map(([key,name])=>line(name,paths.map(path=>path.components[key]))).join('')}
+          ${line('日均现金合计',rows.map(row=>1-row.exposure))}</tbody></table></div>
+          ${symbols.length ? `<details open><summary>其中：目标不足一手（已计入，不再相加）</summary><div class="scroll"><table><thead><tr><th>产品</th>${rows.map(row=>`<th>${row.capital/10000} 万</th>`).join('')}</tr></thead><tbody>${symbols.map(symbol=>line(symbol,paths.map(path=>path.below[symbol] || 0))).join('')}</tbody></table></div></details>` : ''}
+          <small>未成交卖单为负。各项按本轮起点净值折算，分母变化调至当日净值。不是收益归因。三档单日对账误差均小于 0.001 元。</small>`))
       }
       function attribution() {
         const paths = {ML:'FIX',FIX:'ML',MLC:'FIXC',FIXC:'MLC'}

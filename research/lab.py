@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 
 from . import forward, validation
+from .cash import cash_bridge
 from .freeze import ROOT, ETFS, digest
 from .model import simulate
 from .paper import prices
@@ -192,7 +193,7 @@ def learning_checks(rows, annual):
     return results
 
 
-def experiment(selected, blend, progress=print):
+def experiment(selected, blend, progress=print, *, cash_log=None):
     progress('核对 CN14 源码锁与四个数据指纹')
     calendar, panel, bars, flags, limits = load()
     keys = ['V', 'EQ6', *selected]
@@ -201,7 +202,7 @@ def experiment(selected, blend, progress=print):
     days = calendar[calendar.index(min(plans['V'])):]
     years = (pd.Timestamp(days[-1])-pd.Timestamp(days[0])).days/365.25
     rows, curves, tickets = [], {}, []
-    sources, annual = {}, {}
+    sources, annual, cash = {}, {}, {}
     distributions = panel.dividend.unstack()
     for key, plan in plans.items():
         for capital in CAPITALS:
@@ -232,6 +233,9 @@ def experiment(selected, blend, progress=print):
                 sources[path] = attribution.to_dict('records')
                 cagr, dd = metrics(returns, years)
                 labels = dict(key=key, capital=capital, scenario=scenario)
+                cash[path], breakdown = cash_bridge(plan, rejected, delay, daily, orders, holdings, bars)
+                if cash_log is not None:
+                    cash_log.append(breakdown.assign(**labels))
                 rows.append(dict(**labels, cagr=cagr, dd=dd, stale_days=len(stale), trades=int(orders.qty.ne(0).sum()),
                                  exposure=(1-daily.cash/daily.wealth).iloc[1:].mean(), fees=orders.cost.sum(),
                                  terminal=daily.wealth.iloc[-1], **segments(returns)))
@@ -240,4 +244,4 @@ def experiment(selected, blend, progress=print):
     failures = {key: verdict(rows, key) for key in selected}
     paired = learning_checks(rows, annual) if GOLD_CASH.keys() <= plans.keys() else []
     return dict(rows=rows, days=days, curves=curves, rejected=rejected, failures=failures,
-                sources=sources, paired=paired, plans=plans), pd.concat(tickets, ignore_index=True)
+                sources=sources, paired=paired, plans=plans, cash=cash), pd.concat(tickets, ignore_index=True)
