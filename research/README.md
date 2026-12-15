@@ -4,7 +4,7 @@
 
 ## 研究实验室
 
-先读[分支架构、数据要求与复盘模板](FRAMEWORK.md)。[分支清单](branches.json)回答接下来研究什么、还缺什么；[历史导图](routes.json)回答试过什么、为什么保留或否决；[实验注册表](experiments.json)记录每个关键节点的状态、依赖、数据版本、资金档、成本情景和公共 Gate。分支不等于可交易策略。
+先读[分支架构、数据要求与复盘模板](FRAMEWORK.md)。[分支清单](branches.json)回答接下来研究什么、还缺什么；[历史导图](routes.json)回答试过什么、为什么保留或否决；[实验注册表](experiments.json)记录每个关键节点的状态、依赖、数据版本、资金档、成本情景和公共 Gate；股票因子从[FACTOR_DATA.md](FACTOR_DATA.md)的点时面板入口开始。分支不等于可交易策略。
 
 从仓库根目录运行 `python3 -m research.studio`，打开 [本机工作台](http://127.0.0.1:8876/)。仅监听本机；关闭服务后可以用同一命令恢复。`/api/data` 可只读检查当前 FTShare 快照的文件、哈希、覆盖日期和 manifest；`/api/sources` 可检查相邻 `strat-factorResearch` 的 FTShare 文件、因子注册表和质量报告；命令行等价检查是 `python3 -m research.catalog` 与 `python3 -m research.sources`。旧 `output/index.html` 的「研究实验室」也通往该入口。历史复盘页和前瞻档案仍可独立查看。**这不是实盘系统**：不需要账户、密钥或券商权限，不自动更新数据，不写前瞻档案。
 
