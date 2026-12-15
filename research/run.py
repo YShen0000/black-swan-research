@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import direction, sector, styles, validation
+from . import breadth, direction, sector, styles, validation
 from .freeze import ETFS, FUNDS, ROOT, SECTORS, STOCK, digest
 from .intraday import match, windows
 from .model import SIZED, STRATEGIES, min_shares, simulate, sized_target, targets
@@ -139,7 +139,7 @@ def bond_control(key, capital, plan, days, bars, flags, limits, original, years,
 def minute_replay(summary, plans, days, bars, flags, limits, path, years, audit, controls):
     sessions = [day for prev, day in zip(days, days[1:]) if prev in plans['V']]
     quotes, reference, audit['minutes'] = windows(path, sessions, bars)
-    keys = ['V','H','R','G','X',*styles.STRATEGIES,*direction.STRATEGIES]
+    keys = ['V','H','R','G','X',*styles.STRATEGIES,*direction.STRATEGIES,*breadth.STRATEGIES]
     if 'sectors' in audit:
         extra, marks, audit['sectors']['minutes'] = windows(path.parent/'sectors'/'cn05.parquet', sessions, bars, SECTORS)
         quotes.update(extra)
@@ -247,6 +247,9 @@ def run(end):
     if conversion in panel.index:
         panel.loc[conversion, ['split','dividend']] = [panel.at[conversion, 'adj_factor']-1, 0.]
     plans, scores, events = targets(panel, manifest)
+    overlays, participation = breadth.targets(panel, manifest, plans)
+    plans.update(overlays)
+    strategies.update(breadth.STRATEGIES)
     diagnostics = None
     if industry:
         extra_plans, diagnostics = sector.targets(panel[panel.index.get_level_values('symbol').isin(SECTORS)],
@@ -258,7 +261,7 @@ def run(end):
     strategies.update(SIZED)
     rankings = validation.rankings(scores)
     plans.update({key: rankings[key[0]] for key in SIZED})
-    cutoffs = validation.check_signals(panel, manifest, plans, scores, events, diagnostics)
+    cutoffs = validation.check_signals(panel, manifest, plans, scores, events, diagnostics, participation)
     days = [day for day in manifest['calendar'] if day >= min(plans['B'])]
     dates = pd.to_datetime(days)
     years = (dates[-1]-dates[0]).days/365.25
@@ -435,6 +438,10 @@ def run(end):
     ledger = pd.concat(ledgers, ignore_index=True)
     folds, omissions = validation.selection(ledger)
     audit['direction'] = direction.checks(summary, ledger, omissions, minute_rows)
+    warning_table = breadth.outcomes(participation, panel, manifest['calendar'])
+    audit['breadth'] = breadth.checks(warning_table, summary, omissions, minute_rows)
+    warning_table.to_csv(ROOT/'breadth.csv', index=False, float_format='%.10g')
+    audit['breadth']['sha256'] = digest(ROOT/'breadth.csv')
     for name, table in [('summary',summary), ('daily',ledger), ('trades',pd.concat(tickets)),
                         ('cutoffs',cutoffs), ('selection',folds), ('omissions',omissions),
                         ('drawdown',attribution),
@@ -465,6 +472,7 @@ def run(end):
                   dates=dates.strftime('%Y-%m-%d').tolist(), runs=details, notes=notes, checks=audit['checks'],
                   minutes=minute_rows, bonds=controls, sectors=audit.get('sectors'),
                   styles=audit['styles'], direction=audit['direction'], sources=json.loads(by_fund.to_json(orient='records')),
+                  breadth=audit['breadth'], warnings=json.loads(warning_table.to_json(orient='records')),
                   validation=audit['validation'], folds=folds.to_dict('records'), omissions=omissions.to_dict('records'),
                   sizing=audit['sized'], sized=json.loads(sized[sized.scenario=='base'].to_json(orient='records')),
                   dividends=audit['dividends'], lots=json.loads(lot_table.to_json(orient='records')))

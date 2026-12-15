@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from . import direction, sector
+from . import breadth, direction, sector
 from .freeze import ETFS, SECTORS, STOCK
 from .model import SIZED, targets
 
@@ -28,7 +28,7 @@ def rankings(scores):
                      for day, group in scores.groupby('day')} for factor in ('Q', 'U')}
 
 
-def check_signals(panel, manifest, plans, scores, events, diagnostics):
+def check_signals(panel, manifest, plans, scores, events, diagnostics, participation):
     calendar = manifest['calendar']
     dates = [day for day, following in zip(calendar, calendar[1:])
              if day[:6] != following[:6] and following >= '20180101']
@@ -44,7 +44,12 @@ def check_signals(panel, manifest, plans, scores, events, diagnostics):
         allowed = set(pool['stocks']).union(ETFS)
         quotes = subset[subset.index.get_level_values('symbol').isin(allowed)].copy()
         quotes.index = quotes.index.remove_unused_levels()
-        local, factors, confirmed = targets(quotes, {'calendar': history, 'pools': {year: pool}}, signal=day)
+        snapshot = {'calendar': history, 'pools': {year: pool}}
+        local, factors, confirmed = targets(quotes, snapshot, signal=day)
+        overlays, observed = breadth.targets(quotes, snapshot, local)
+        local.update(overlays)
+        pd.testing.assert_frame_equal(participation[participation.signal == day].reset_index(drop=True),
+                                      observed, check_exact=True, obj=f'Breadth {day}')
         known = [event for event in events if event[2] <= day]
         if confirmed != known or not factors.known.eq(min(5, len(known))).all():
             raise ValueError(f'Event confirmation mismatch at {day}')

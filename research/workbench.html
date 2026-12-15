@@ -184,6 +184,7 @@ li::marker { color: var(--accent) }
         <a download href="sized_targets.csv">补位目标<small>sized_targets.csv</small></a>
         <a download href="asset_years.csv">ETF 年度损益<small>asset_years.csv</small></a>
         <a download href="cutoffs.csv">月末截断<small>cutoffs.csv</small></a>
+        <a download href="breadth.csv">个股广度与次月风险<small>breadth.csv</small></a>
         <a download href="selection.csv">逐年选模<small>selection.csv</small></a>
         <a download href="omissions.csv">逐年剔除<small>omissions.csv</small></a>
         <a download href="audit.json">审计记录<small>audit.json</small></a>
@@ -230,6 +231,17 @@ li::marker { color: var(--accent) }
       <div class="scroll" id="folds"></div>
       <div class="heading"><small>同档所有主方案从 2018 年起累积训练，至少三年；按当时日收益夏普选第一，次年在各自原账户上比较，未拼接成可交易组合。模型本身已参考这段历史，不能据此选上线策略。</small></div>
     </details>
+  </section>
+  <section class="panel" id="stockBreadth" hidden>
+    <div class="heading row spread"><h2>个股能比指数更早预警吗？</h2><small>CN15 · 预警按月计，不随账户资金变化</small></div>
+    <div class="heading" id="breadthVerdict"></div>
+    <div class="scroll" id="warningStats"></div>
+    <details>
+      <summary>查看信号分歧月份</summary>
+      <div class="heading"><small>个股列为站上 200 日线的股票数 / 有效数。V 的权益为开关生效前目标，零权益时分歧不会改变 BV 或 IV 的目标。末月未结束不判结果。</small></div>
+      <div class="scroll" id="disagreements"></div>
+    </details>
+    <div class="heading"><small>风险月：次月至少一次沪深 300 ETF 复权收盘较信号日下跌 5% 或更多。不是账户最大回撤。个股来自年度流动性前 80 池，不代表全市场。覆盖不足 60 只的月份不计入预警比较。</small></div>
   </section>
   <section class="panel" id="direction" hidden>
     <div class="heading row spread"><h2>买强还是买弱？</h2><small>CN13 · 同池、六成目标仓位，实际仓位有差异</small></div>
@@ -442,6 +454,23 @@ function showValidation() {
     <tbody>${folds.map(row => `<tr><th>${row.year}</th><td>${escapeText(row.id)}</td><td>${percent(row.gain)}</td><td>${percent(row.median)}</td><td>${row.rank}/${row.count}</td><td>${percent(row.dd)}</td><td>${row.trained_through}</td><td>${decimal(row.train_sharpe)}</td></tr>`).join('')}</tbody></table>`;
 }
 
+function showBreadth() {
+  const panel = element('stockBreadth');
+  panel.hidden = !['BT','IT','BV','IV'].includes(current.id);
+  if (panel.hidden) return;
+  const check = report.breadth;
+  const full = check.periods.full;
+  const names = {full:'全期',early:'2018–21',late:'2022 起',ex2020:'去 2020'};
+  const pairs = report.warnings.filter(row => row.eligible >= 60 && row.broad !== row.trend);
+  const matched = group.find(row => row.id === (current.id.endsWith('T') ? 'IT' : 'IV'));
+  const overlay = group.find(row => row.id === (current.id.endsWith('T') ? 'BT' : 'BV'));
+  element('breadthVerdict').textContent = `${full.events} 个风险月，个股命中 ${full.broad.hits} 个，指数命中 ${full.trend.hits} 个。当前资金档：${overlay.id} 回撤 ${percent(overlay.dd)}，${matched.id} 回撤 ${percent(matched.dd)}。BV 全部条件${check.accepted ? '通过' : '未通过'}。`;
+  element('warningStats').innerHTML = `<table aria-label="个股与指数预警"><thead><tr><th>时段</th><th>风险月 / 可比月</th><th>个股命中</th><th>个股漏报</th><th>个股误报</th><th>指数命中</th><th>指数漏报</th><th>指数误报</th></tr></thead>
+    <tbody>${Object.entries(check.periods).map(([key,row]) => `<tr><th>${names[key]}</th><td>${row.events} / ${row.months}</td>${[row.broad,row.trend].map(stat => `<td>${stat.hits}</td><td>${stat.misses}</td><td>${stat.false}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  element('disagreements').innerHTML = `<table aria-label="分歧月份"><thead><tr><th>信号日</th><th>个股</th><th>预警方</th><th>V 的权益</th><th>观察至</th><th>次月最低相对收益</th><th>结果</th></tr></thead>
+    <tbody>${pairs.map(row => `<tr><th>${row.signal}</th><td>${row.above} / ${row.eligible}</td><td>${row.broad ? '指数' : '个股'}</td><td>${percent(row.equity)}</td><td>${row.until || '—'}</td><td>${percent(row.low_return)}</td><td>${row.risk == null ? '未判定' : row.risk ? '命中' : '误报'}</td></tr>`).join('')}</tbody></table>`;
+}
+
 function showDirection() {
   const keys = ['EQ','R20','E20','E120','R120'];
   element('direction').hidden = !keys.includes(current.id);
@@ -459,6 +488,7 @@ function showDirection() {
 function render() {
   current = group.find(run => run.id === strategy.value);
   showValidation();
+  showBreadth();
   showDirection();
   element('name').textContent = current.name;
   element('code').textContent = current.id === 'B' ? 'B · 基准' : current.id;
