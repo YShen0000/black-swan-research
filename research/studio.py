@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from . import lab, risk_order, rv60, swan_history, swan_increment
+from . import lab, registry as experiment_registry, risk_order, rv60, swan_history, swan_increment
 from .forward import checksum
 from .freeze import ROOT, digest
 
@@ -230,6 +230,8 @@ def main():
         server.routes = json.loads((HERE/'routes.json').read_text())
         server.branches = json.loads((HERE/'branches.json').read_text())
         validate_branches(server.branches, server.routes)
+        experiment_registry.check(routes=server.routes, branches=server.branches)
+        server.experiments = experiment_registry.load()['experiments']
         server.docs = {'/protocol': HERE/'CN21-plan.md', '/learning': HERE/'CN22-plan.md',
                        '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md',
                        '/plans/CN25': HERE/'CN25-plan.md', '/plans/CN26': HERE/'CN26-plan.md',
