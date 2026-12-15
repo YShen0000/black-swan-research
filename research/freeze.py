@@ -190,7 +190,12 @@ def freeze(end, external, catalog, halts_only=False):
     for field in ['cash_dividend_ratio','bonus_issue_ratio','bonus_issue_from_capital_reserves_ratio']:
         splits[field] = pd.to_numeric(splits[field]).fillna(0.)
     splits['split'] = splits.bonus_issue_ratio + splits.bonus_issue_from_capital_reserves_ratio
-    splits = splits[splits.day.notna()].groupby(['symbol','day'])[['split','cash_dividend_ratio']].max()
+    dated = splits[splits.day.notna()].copy()
+    duplicate = dated.groupby(['symbol', 'day']).size()
+    if duplicate.gt(1).any():
+        examples = [f'{symbol}/{day}' for symbol, day in duplicate[duplicate.gt(1)].head(5).index]
+        raise ValueError('Unresolved dividend identity; duplicate symbol/day rows: ' + ', '.join(examples))
+    splits = dated.set_index(['symbol', 'day'])[['split', 'cash_dividend_ratio']]
     actions = factors.merge(splits, how='left', on=['symbol','day']).fillna(0.)
     actions = pd.merge_asof(actions.assign(when=pd.to_datetime(actions.day)).sort_values('when').drop(columns='day'),
                             panel[['symbol','day']].assign(when=pd.to_datetime(panel.day)).sort_values('when'),

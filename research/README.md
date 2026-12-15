@@ -149,6 +149,7 @@ python3 -m research.paper --asof 20261215 --frozen
 - `limits --sized` 在基础限价和既有 CN09 增量载入后，先回放生成三档账户的补位目标，再运行一次 `python3 -m research.limits --end 20261215 --sized`，补齐主情景、双倍费、晚一天的新增证券年。最后重跑 `research.run`，实际缺失的限价仍标记估算。已有 `cn10/limits.parquet` 不重复下载。
 - `intraday` 在完成带限价的主回测后按需执行一次 `python3 -m research.intraday --download --end 20261215`，用 FTShare 冻结调仓早盘分钟线，不覆盖既有快照。重跑 `research.run` 自动加入 CN05。选择 V、H 或 R 可查看早盘执行压力测试，下载 `intraday.csv` 和 `minute_trades.csv`。无该日期分钟快照时不展示这项测试。`paper` 采用 CN12，不使用窗口均价。
 - `sector` 在 CN05 快照完成后按需运行 `python3 -m research.sector --download --end 20261215`。在原快照的 `sectors/` 子目录追加七只 ETF，不修改原行情；新的未知复权事件需审核后才能冻结。重跑 `python3 -m research.run --end 20261215` 后，CN07 自动加入同一工作台和各张表，G 也加入分时对照。无行业清单时仍运行原研究。行业历史仅复盘，不向 `paper` 输出交易建议。
+- 新建股票快照时，`research.freeze` 对同证券同除权日重复分红记录 fail-closed；在 CN30 补证前不会静默取最大值或求和。既有冻结快照不被回写，红利个股研究保持暂停。
 
 ## 旧版数据与执行审计（CN01–03）
 
