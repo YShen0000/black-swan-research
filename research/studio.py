@@ -134,7 +134,7 @@ class Handler(BaseHTTPRequestHandler):
                                   notes=records('note'), version=VERSION, end=lab.validation.DEVELOPMENT_END))
         if self.path in self.server.docs:
             return self.send(self.server.docs[self.path].read_bytes(), 'text/plain')
-        check = re.fullmatch(r'/checks/(seats|rv60)\.(json|csv)', self.path)
+        check = re.fullmatch(r'/checks/(seats|rv60|risk_order)\.(json|csv)', self.path)
         if check:
             name, suffix = check.groups()
             report, detail = ROOT/f'{name}.json', ROOT/f'{name}.csv'
@@ -204,7 +204,8 @@ def main():
         validate_branches(server.branches, server.routes)
         server.docs = {'/protocol': HERE/'CN21-plan.md', '/learning': HERE/'CN22-plan.md',
                        '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md',
-                       '/plans/CN25': HERE/'CN25-plan.md', '/plans/CN26': HERE/'CN26-plan.md'}
+                       '/plans/CN25': HERE/'CN25-plan.md', '/plans/CN26': HERE/'CN26-plan.md',
+                       '/plans/CN27': HERE/'CN27-plan.md'}
         for node in server.routes:
             source = (HERE.parent/node['source']).resolve()
             if not source.is_relative_to(HERE.parent) or source.suffix != '.md' or not source.is_file():

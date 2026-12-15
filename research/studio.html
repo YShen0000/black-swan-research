@@ -664,12 +664,36 @@
         $('seatWeight').onchange = $('seatRate').onchange = draw
         draw()
       }
-      async function auditPanel(root, key) {
-        const [file, id] = key === 'core' ? ['seats','CN25'] : ['rv60','CN26']
+      function riskTable(root, report) {
+        if (report.limited) {
+          root.innerHTML = '<p>CN27 · 标签覆盖未达门槛，不评价风险排序。</p>'
+          return
+        }
+        const names = { full: '全期', early: '2018–2021', late: '2022 起', above: '510300 高于 200 日均线', other: '其余市场状态' }
+        const sections = Object.keys(report.sections).sort((left, right) => Number(!names[left]) - Number(!names[right]))
+        root.innerHTML = `<div class="row spread"><b>CN27 · 下月风险排序</b><select id="riskPeriod" aria-label="风险核查区间">${sections.map(key => `<option value="${esc(key)}">${esc(names[key] || key.replace('without', '去掉 '))}</option>`).join('')}</select></div>
+          <p>信号日先分组，从下一交易日收盘开始观察。统计个股风险的月均值，不是组合回撤或预期收益。</p>
+          <div id="riskGrid"></div><p class="hint">因子拒绝、标签缺失和未成熟记录均保留。分组后不补位，不按未来可用性重选。</p>`
+        const draw = () => {
+          const key = $('riskPeriod').value
+          const row = report.sections[key]
+          const matches = month => ({ full: true, early: month.year < 2022, late: month.year >= 2022,
+            above: month.state === 'above', other: month.state === 'other' }[key] ??
+            (key.startsWith('without') ? month.year !== Number(key.slice(7)) : month.year === Number(key)))
+          const exceptions = report.months.filter(month => matches(month) && month.drawdown1 >= month.drawdown5)
+          $('riskGrid').innerHTML = `<p>平均秩相关 <b>${row.corr.toFixed(3)}</b> · 正相关 ${row.positive}/${row.months} 月 · 低波组跌幅更小 ${row.less_loss}/${row.months} 月</p>
+            <div class="scroll"><table><thead><tr><th>信号组</th><th>下月日波动</th><th>月内最大跌幅</th></tr></thead><tbody>${row.vol.map((value, index) => `<tr><td>${['1 低波','2','3','4','5 高波'][index]}</td><td>${pct(value)}</td><td>${pct(row.drawdown[index])}</td></tr>`).join('')}</tbody></table></div>
+            <p>低波组没有少跌的月份（低波 / 高波）：${exceptions.map(month => `<br>${esc(month.day.slice(0,4))}-${esc(month.day.slice(4,6))}　${pct(month.drawdown1)} / ${pct(month.drawdown5)}`).join('') || '无'}</p>`
+        }
+        $('riskPeriod').onchange = draw
+        draw()
+      }
+      async function auditPanel(root, file, id) {
         try {
           const report = await api(`/checks/${file}.json`)
           if (!root.isConnected) return
           if (file === 'seats') seatTable(root, report.rows)
+          else if (file === 'risk_order') riskTable(root, report)
           else root.innerHTML = `<b>CN26 · 60 日已实现波动率</b><p>${esc(report.summary)}</p>
             <div class="scroll"><table><thead><tr><th>执行年</th><th>合格 / 全池</th><th>覆盖率</th><th>风险警示</th><th>停牌</th><th>缺行</th></tr></thead>
             <tbody>${report.years.map(row => `<tr><td>${esc(row.year)}</td><td>${esc(row.eligible)} / ${esc(row.total)}</td><td>${pct(row.coverage)}</td><td>${esc(row.st)}</td><td>${esc(row.suspended)}</td><td>${esc(row.missing)}</td></tr>`).join('')}</tbody></table></div>
@@ -696,9 +720,10 @@
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
           panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
             <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
-        if (['core', 'factor'].includes(branch.id)) {
-          $('stage').insertAdjacentHTML('beforeend', panel('<div id="auditBlock">核验本机明细…</div>'))
-          auditPanel($('auditBlock'), branch.id)
+        const audits = { core: [['seats','CN25']], factor: [['risk_order','CN27'], ['rv60','CN26']] }
+        for (const [file, id] of audits[branch.id] || []) {
+          $('stage').insertAdjacentHTML('beforeend', panel(`<div id="audit${id}">核验本机明细…</div>`))
+          auditPanel($('audit'+id), file, id)
         }
         $('rail').innerHTML = panel(`<h2>关联复盘 · ${branch.evidence.length}</h2><div class="list">${branch.evidence.map(id => {
           const item = state.routes.find(route => route.id === id)
