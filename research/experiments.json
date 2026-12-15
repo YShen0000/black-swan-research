@@ -13,7 +13,7 @@
       "result_file": "research/CN14.md",
       "depends_on": [],
       "data_snapshot": "CN14 locked ETF snapshot and source hashes",
-      "source_commit": "4043ed2",
+      "source_commit": "working-tree",
       "development_end": "2026-12-15",
       "evaluation_window": "2018-01-01 through 2026-12-15",
       "capital_profiles": [
@@ -225,7 +225,7 @@
         "CN35"
       ],
       "data_snapshot": "CN14 locked 20261215 ETF snapshot",
-      "source_commit": "working-tree",
+      "source_commit": "4043ed2",
       "development_end": "2026-12-16",
       "evaluation_window": "2018-01-01 through 2026-12-15",
       "capital_profiles": [
