@@ -10,7 +10,7 @@ import pandas as pd
 from . import sector
 from .freeze import ETFS, ROOT, SECTORS, STOCK, digest
 from .intraday import match, windows
-from .model import STRATEGIES, simulate, targets
+from .model import SIZED, STRATEGIES, min_shares, simulate, sized_target, targets
 
 POSITION_FIELDS = ['day','symbol','qty','mark','value','stale','st']
 
@@ -39,14 +39,17 @@ def decisions(summary):
     return comparison
 
 
-def dividend_checks(summary):
+def dividend_checks(summary, sized=False):
     checks = []
     for capital, group in summary.groupby('capital'):
         rows = group.set_index('id')
-        for key, control in [('U','Q'), ('U','X'), ('X','C')]:
+        pairs = ([('UA','QA'), ('UA','U'), ('UA','X'), ('UX','U'), ('UX','X')] if sized else
+                 [('U','Q'), ('U','X'), ('X','C')])
+        for key, control in pairs:
             candidate, base = rows.loc[key], rows.loc[control]
+            strict = not sized or control == 'QA'
             failed = [field for field in ('cagr','early_cagr','late_cagr','ex2020_cagr','stress_cagr','delay_cagr')
-                      if candidate[field] <= base[field]]
+                      if candidate[field] < base[field] or (strict and candidate[field] == base[field])]
             if candidate.dd > base.dd:
                 failed.append('dd')
             if control == 'X':
@@ -178,6 +181,7 @@ def minute_replay(summary, plans, days, bars, flags, limits, path, years, audit,
 
 def rank_replay(original, diagnostics, days, bars, flags, limits, years, summary):
     rows = []
+    bars = {day: {symbol: quotes[symbol] for symbol in SECTORS if symbol in quotes} for day, quotes in bars.items()}
     fixed = summary[summary.id=='J'].set_index('capital')
     for name, plan in sector.rank_plans(original, diagnostics):
         for capital in fixed.index:
@@ -238,6 +242,10 @@ def run(end):
     weights = pd.DataFrame([dict(signal=day, id=key, symbol=symbol, weight=weight)
                             for key, plan in plans.items() for day, allocation in plan.items()
                             for symbol, weight in {**allocation, 'CASH': 1-sum(allocation.values())}.items()])
+    strategies.update(SIZED)
+    rankings = {factor: {day: tuple(group.dropna(subset=[factor]).sort_values([factor, 'symbol']).symbol)
+                         for day, group in scores.groupby('day')} for factor in ('Q','U')}
+    plans.update({key: rankings[key[0]] for key in SIZED})
     days = [day for day in manifest['calendar'] if day >= min(plans['B'])]
     dates = pd.to_datetime(days)
     years = (dates[-1]-dates[0]).days/365.25
@@ -249,13 +257,16 @@ def run(end):
     flags = {day: set(codes) for day, codes in manifest['st'].items()}
     limit_path = folder / 'limits.parquet'
     supplement = folder/'cn09'/'limits.parquet'
+    sized_limits = folder/'cn10'/'limits.parquet'
     limits = {}
     if limit_path.exists():
         boundary = pd.read_parquet(limit_path)
-        if supplement.exists():
-            extra_limits = pd.read_parquet(supplement)
+        for path in (supplement, sized_limits):
+            if not path.exists():
+                continue
+            extra_limits = pd.read_parquet(path)
             if not extra_limits.symbol.str.fullmatch(STOCK).all():
-                raise ValueError('Unexpected instrument in CN09 limits')
+                raise ValueError(f'Unexpected instrument in {path}')
             boundary = pd.concat([boundary, extra_limits], ignore_index=True)
         if industry:
             boundary = pd.concat([boundary, sector_limits], ignore_index=True)
@@ -271,6 +282,7 @@ def run(end):
                                  for symbol, count in audit['etf_gaps'].items() if count}
     totals, ledgers, tickets, details, crises, books = [], [], [], [], [], []
     lots = []
+    sized_rows = []
     by_date = scores.set_index(['day','symbol'])
     audit['action_gaps'] = []
     controls = []
@@ -288,14 +300,15 @@ def run(end):
     for capital in (10000, 100000, 1000000):
         for key, plan in plans.items():
             logged = []
-            daily, orders, positions, gaps = simulate(capital, plan, days, bars, flags, limits=limits, position_log=logged)
+            replay = partial(simulate, capital, plan, days, bars, flags, sizing=key if key in SIZED else None)
+            daily, orders, positions, gaps = replay(limits=limits, position_log=logged)
             holdings = pd.DataFrame(logged, columns=POSITION_FIELDS)
             reconcile(daily, orders, holdings, capital)
             if key in ('Q','Y','U'):
                 for day, allocation in plan.items():
                     for symbol, weight in allocation.items():
                         price = bars[day][symbol].close
-                        minimum = price * (200 if symbol.startswith('688') else 100)
+                        minimum = price * min_shares(symbol)
                         budget = daily.at[day,'wealth'] * weight
                         lots.append(dict(capital=capital, id=key, day=day, symbol=symbol, budget=budget,
                                          minimum=minimum, affordable=budget >= minimum,
@@ -303,10 +316,24 @@ def run(end):
             if key in ('V','H'):
                 controls.append(bond_control(key, capital, plan, days, bars, flags, limits, daily, years, 'staged'))
             books.append(holdings.assign(id=key, capital=capital))
-            stressed, _, _, stress_gaps = simulate(capital, plan, days, bars, flags, 2, limits=limits)
-            delayed, _, _, delay_gaps = simulate(capital, plan, days, bars, flags, delay=2, limits=limits)
-            legacy, _, _, _ = simulate(capital, plan, days, bars, flags, same_open=True)
-            staged = simulate(capital, plan, days, bars, flags)[0] if limits else daily
+            stressed, _, _, stress_gaps = replay(2, limits=limits)
+            delayed, _, _, delay_gaps = replay(delay=2, limits=limits)
+            legacy, _, _, _ = replay(same_open=True)
+            staged = replay()[0] if limits else daily
+            last_target = plan[max(plan)]
+            if key in SIZED:
+                for scenario, ledger in [('base',daily), ('stress',stressed), ('delay',delayed)]:
+                    for day, ranking in plan.items():
+                        wealth = ledger.at[day, 'wealth']
+                        allocation = sized_target(key, ranking, wealth, bars[day], flags[day])
+                        if scenario == 'base':
+                            last_target = allocation
+                        for symbol, weight in {**allocation, 'CASH': 1-sum(allocation.values())}.items():
+                            rank = ranking.index(symbol)+1 if symbol in ranking else None
+                            minimum = bars[day][symbol].close * min_shares(symbol) if symbol != 'CASH' else None
+                            sized_rows.append(dict(capital=capital, id=key, scenario=scenario, signal=day,
+                                                   symbol=symbol, rank=rank, weight=weight, budget=weight*wealth,
+                                                   minimum=minimum))
             for scenario, issues in [('base',gaps), ('stress',stress_gaps), ('delay',delay_gaps)]:
                 audit['action_gaps'].extend(dict(**issue, capital=capital, id=key, scenario=scenario) for issue in issues)
             returns = daily.wealth.pct_change().iloc[1:]
@@ -347,7 +374,7 @@ def run(end):
             totals.append(row)
             details.append(dict(**row, logic=strategies[key][1], holdings=positions, annual=annual.to_dict(),
                                 drawdown=drawdown_sources(daily, holdings, orders),
-                                periods=periods, signal=max(plan), target=plan[max(plan)],
+                                periods=periods, signal=max(plan), target=last_target,
                                 nav=(daily.wealth/capital).round(8).tolist()))
             ledgers.append(daily.reset_index().assign(id=key,capital=capital))
             tickets.append(orders.assign(id=key,capital=capital))
@@ -362,6 +389,16 @@ def run(end):
     lot_table = pd.DataFrame(lots)
     lot_table.to_csv(ROOT/'lots.csv', index=False, float_format='%.10g')
     audit['dividends'].update(checks=dividend_checks(summary), lots_sha256=digest(ROOT/'lots.csv'))
+    sized = pd.DataFrame(sized_rows)
+    sized.to_csv(ROOT/'sized_targets.csv', index=False, float_format='%.10g')
+    small = summary[summary.capital == 10000].set_index('id').exposure
+    checks = dividend_checks(summary, sized=True)
+    deployed = {key: bool(small[key] >= .45 and small[key] > small[key[0]]) for key in SIZED}
+    candidates = [key for key in ('UA','UX') if deployed[key] and not any(
+        row['failed'] for row in checks if row['id'] == key and row['control'] in ('U','X'))]
+    audit['sized'] = dict(checks=checks, deployed=deployed, candidates=candidates,
+                          targets_sha256=digest(ROOT/'sized_targets.csv'),
+                          limits_sha256=digest(sized_limits) if limits and sized_limits.exists() else None)
     if industry:
         audit['sectors']['checks'] = sector.decisions(summary)
         audit['sectors']['ranking'] = rank_replay(plans['J'], diagnostics, days, bars, flags, limits, years, summary)
@@ -387,12 +424,14 @@ def run(end):
              '费用含最低佣金 5 元和模拟滑点。停牌按最后收盘估值，除权日近似入账。15% 回撤是观察线，不是承诺。']
     if industry:
         notes.append(f"CN07 另含 7 只行业 ETF，缺 {sum(audit['sectors']['gaps'].values())} 个有效证券日。固定存续样本，不代表全行业。")
+    notes.append('CN10 补位按各自账户净值独立选股，QA、UA、UX 的目标在 sized_targets.csv；其他方案见 targets.csv。')
     if audit['action_gaps']:
         affected = sorted({issue['id'] for issue in audit['action_gaps']})
         notes.append(f"{'、'.join(affected)} 持仓有复权与已知分配不一致的情况，未补记未知权益，见 audit.json 的 action_gaps。")
     report = dict(start=dates[0].date().isoformat(), end=dates[-1].date().isoformat(),
                   dates=dates.strftime('%Y-%m-%d').tolist(), runs=details, notes=notes, checks=audit['checks'],
                   minutes=minute_rows, bonds=controls, sectors=audit.get('sectors'),
+                  sizing=audit['sized'], sized=json.loads(sized[sized.scenario=='base'].to_json(orient='records')),
                   dividends=audit['dividends'], lots=json.loads(lot_table.to_json(orient='records')))
     if industry:
         report['history'] = json.loads(diagnostics.to_json(orient='records'))

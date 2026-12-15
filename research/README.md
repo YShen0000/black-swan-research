@@ -10,6 +10,7 @@
 - [CN07 · 行业选择与市场宽度](CN07.md)：七只行业 ETF 组合在相同目标仓位下优于沪深 300，但宽度开关、无黄金混合方案没有通过。工作台选择 I、J、W、K 后可按月回看七个行业的候选和目标，下载 `sectors.csv`。
 - [CN08 · 排名对照与最大回撤归因](CN08.md)：行业前二全期超过多数随机路径，但回撤较大，去 2020 年和后段落后于末二。已有 CN07 快照时运行 `research.run` 自动附加 606 条路径，行业面板展示分档对照，明细见 `ranking.csv`。所有主方案均可展开「最大回撤来自哪里？」核对峰谷、恢复日期、各标的损益及费用，下载 `drawdown.csv`。
 - [CN09 · 现金分红与低波选股](CN09.md)：加入历史股息率未提高全期收益。1 万元组合六成目标仅实现 16.76% 平均仓位。选择 Q、Y、U 查看逐月整手预算，X、C 查看红利与宽基 ETF 对照。旧快照增补限价见报告，下载 `lots.csv` 可查每个目标席位。
+- [CN10 · 按账户净值顺延或 ETF 补位](CN10.md)：1 万元股息低波顺延后平均实仓达 48.33%，回撤也升至 22.70%。ETF 补位没有胜过直接配置六成红利 ETF。选择 QA、UA、UX 按月检查原排名和补位预算；资金相关目标单独下载 `sized_targets.csv`。
 - [事先记录的比较标准](PROTOCOL.md)；[本地工作台与模拟预览用法](#如何使用)。不连接券商，不在 FTShare V6 的运行目录写数据。
 
 ## CN01–03 历史结论（同开盘旧口径）
@@ -75,6 +76,7 @@ python3 -m research.paper --asof 20261215
 - `freeze` 仅在要重新建样本时运行。`python3 -m research.freeze --end 20261215 --external <本地FTShare目录> --catalog <本地market.sqlite3>`，日期换成已收盘交易日。相同日期不覆盖，缺少补充停牌文件的旧快照可用 `--halts-only`。新日期会重建多年行情，不建议日常运行。仓库不分发本地数据库、缓存、账户或明细；仅克隆仓库没有离线行情。
 
 - `limits` 首次建快照时先跑 `research.run` 生成目标，再运行 `python3 -m research.limits --end 20261215`，最后重跑 `research.run`。按 ETF 与股票所需证券年取数，断点复用 `limits/`，不改原行情。已有 `limits.parquet` 时回放完全离线；无文件时工作台标明只用估算限价，不算完整 CN04。
+- `limits --sized` 在基础限价和既有 CN09 增量载入后，先回放生成三档账户的补位目标，再运行一次 `python3 -m research.limits --end 20261215 --sized`，补齐主情景、双倍费、晚一天的新增证券年。最后重跑 `research.run`，实际缺失的限价仍标记估算。已有 `cn10/limits.parquet` 不重复下载。
 - `intraday` 在完成带限价的 CN04 后按需执行一次 `python3 -m research.intraday --download --end 20261215`，用 FTShare 冻结调仓早盘分钟线，不覆盖既有快照。重跑 `research.run` 自动加入 CN05。选择 V、H 或 R 可查看早盘执行压力测试，下载 `intraday.csv` 和 `minute_trades.csv`。无该日期分钟快照时不展示这项测试。`paper` 仍为 CN04 分步预演。
 - `sector` 在 CN05 快照完成后按需运行 `python3 -m research.sector --download --end 20261215`。在原快照的 `sectors/` 子目录追加七只 ETF，不修改原行情；新的未知复权事件需审核后才能冻结。重跑 `python3 -m research.run --end 20261215` 后，CN07 自动加入同一工作台和各张表，G 也加入分时对照。无行业清单时仍运行原研究。行业历史仅复盘，不向 `paper` 输出交易建议。
 

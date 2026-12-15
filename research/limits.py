@@ -7,24 +7,32 @@ import pandas as pd
 from .freeze import ETFS, FUNDS, ROOT, STOCK, digest
 
 
-def freeze_limits(end, supplement=False):
+def freeze_limits(end, supplement=False, sized=False):
     folder = ROOT / 'cache' / end
     days = json.loads((folder / 'cn01.json').read_text())['calendar']
-    if days[-1] != end or json.loads((ROOT / 'audit.json').read_text())['end'] != end:
+    audit = json.loads((ROOT / 'audit.json').read_text())
+    if days[-1] != end or audit['end'] != end:
         raise ValueError('Run the offline replay for the same end date first')
-    targets = pd.read_csv(ROOT / 'targets.csv', dtype={'signal': str})
+    path = ROOT / ('sized_targets.csv' if sized else 'targets.csv')
+    if digest(path) != (audit['sized']['targets_sha256'] if sized else audit['targets_sha256']):
+        raise ValueError('Target file does not match replay')
+    targets = pd.read_csv(path, dtype={'signal': str})
     sessions = dict(zip(days, days[1:]))
-    pairs = {(symbol, year) for year in range(2018, int(end[:4])+1) for symbol in ETFS}
+    pairs = set() if sized else {(symbol, year) for year in range(2018, int(end[:4])+1) for symbol in ETFS}
     for row in targets.itertuples():
         if STOCK.fullmatch(row.symbol):
             year = int(sessions[row.signal][:4])
             pairs.add((row.symbol, year))
             if sessions[row.signal][4:6] == '12' and year < int(end[:4]):
                 pairs.add((row.symbol, year+1))
-    if supplement:
-        old = pd.read_parquet(folder / 'limits.parquet')
-        pairs.difference_update(zip(old.symbol, old.day.str[:4].astype(int)))
-        folder = folder / 'cn09'
+    if supplement or sized:
+        sources = [folder / 'limits.parquet']
+        if sized and (folder/'cn09'/'limits.parquet').exists():
+            sources.append(folder/'cn09'/'limits.parquet')
+        for source in sources:
+            old = pd.read_parquet(source)
+            pairs.difference_update(zip(old.symbol, old.day.str[:4].astype(int)))
+        folder = folder / ('cn10' if sized else 'cn09')
         folder.mkdir(exist_ok=True)
     if pairs:
         download_limits(folder, days, pairs)
@@ -71,6 +79,8 @@ def download_limits(folder, days, pairs):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--end', default='20261215')
-    parser.add_argument('--supplement', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--supplement', action='store_true')
+    mode.add_argument('--sized', action='store_true')
     args = parser.parse_args()
-    freeze_limits(args.end, args.supplement)
+    freeze_limits(args.end, args.supplement, args.sized)

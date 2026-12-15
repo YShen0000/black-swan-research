@@ -5,6 +5,11 @@ import pandas as pd
 from .freeze import ETFS, FUNDS, STOCK
 
 BENCH = '510300.SH'
+SIZED = {
+    'QA': ('低波顺延', '按低波排名顺延至买得起的五只，各 12%。每月按本账户收盘净资产判断。'),
+    'UA': ('股息低波顺延', '按股息低波排名顺延至买得起的五只，各 12%。不足五只留现金。'),
+    'UX': ('红利 ETF 补位', '股息低波前五中，最低建仓市值超过净资产 12% 的席位合并买入 510880。'),
+}
 STRATEGIES = {
     'B': ('沪深 300 持有', '起始日一次买入 510300，分红留现金。'),
     'A': ('股债金配置', '每月恢复沪深 300、国债、黄金 50% / 30% / 20%，买不起的部分留现金。'),
@@ -158,12 +163,36 @@ def fee(day, symbol, amount, selling, multiplier):
     return round((max(5., amount*.00025) + amount*(stamp+transfer+.0005))*multiplier, 2)
 
 
+def min_shares(symbol):
+    return 200 if symbol.startswith('688') else 100
+
+
+def sized_target(policy, ranking, wealth, quotes, warnings):
+    budget = wealth * .12
+    selected = {}
+    for rank, symbol in enumerate(ranking, 1):
+        if len(selected) == 5 or (policy == 'UX' and rank > 5):
+            break
+        minimum = quotes[symbol].close * min_shares(symbol)
+        if minimum <= budget:
+            selected[symbol] = .12
+    dividend = quotes.get('510880.SH')
+    if (policy == 'UX' and len(selected) < 5 and dividend and not dividend.suspended
+            and not dividend.st and '510880' not in warnings and 0 < dividend.close < np.inf):
+        missing = min(5, len(ranking)) - len(selected)
+        if missing:
+            selected['510880.SH'] = missing * .12
+    return selected
+
+
 def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=None, same_open=False,
-             initial_holdings=None, position_log=None, window_match=None):
+             initial_holdings=None, position_log=None, window_match=None, sizing=None):
     if not np.isfinite(capital) or capital < 0 or delay < 1 or not days or days != sorted(set(days)):
         raise ValueError('Invalid starting cash, calendar or execution lag')
     cash = float(capital)
     holdings, marks, pending = dict(initial_holdings or {}), {}, {}
+    if sizing is not None and sizing not in SIZED:
+        raise ValueError('Unknown sizing policy')
     if window_match and (same_open or multiplier != 1 or not set(holdings).union(*plan.values()) <= FUNDS):
         raise ValueError('Minute execution requires ETF-only accounts and base fees')
     if any(not isinstance(qty, int) or qty <= 0 or symbol not in bars[days[0]] for symbol, qty in holdings.items()):
@@ -172,6 +201,7 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
         raise ValueError('Outside permitted universe')
     limits = limits or {}
     ledger, trades, discrepancies = [], [], []
+    decisions = {} if sizing else plan
     for index, day in enumerate(days):
         quotes = bars[day]
         available = cash
@@ -180,8 +210,8 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
             nav += sum(qty*marks[symbol] for symbol, qty in holdings.items())
         dividends = 0.
         previous = days[index-delay] if index >= delay else None
-        if previous in plan:
-            weights = plan[previous]
+        if previous in decisions:
+            weights = decisions[previous]
             if not all(np.isfinite(weight) and weight >= 0 for weight in weights.values()) or sum(weights.values()) > 1.0000001:
                 raise ValueError('Invalid allocation')
             pending = {}
@@ -228,7 +258,7 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
                 deferred += 1
                 continue
             bar = quotes.get(symbol)
-            minimum = 200 if symbol.startswith('688') else 100
+            minimum = min_shares(symbol)
             reason = ''
             source = 'n/a'
             if symbol[:6] in flags[day]:
@@ -287,6 +317,8 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
             raise ValueError('Opening buys depend on same-day proceeds')
         marks.update({symbol: bar.close for symbol, bar in quotes.items() if not bar.suspended})
         wealth = cash + sum(qty*marks[symbol] for symbol, qty in holdings.items())
+        if sizing and day in plan:
+            decisions[day] = sized_target(sizing, plan[day], wealth, quotes, flags[day])
         stale = sum(symbol not in quotes or quotes[symbol].suspended for symbol in holdings)
         if position_log is not None:
             for symbol, qty in holdings.items():
