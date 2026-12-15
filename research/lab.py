@@ -176,8 +176,7 @@ def experiment(selected, blend, progress=print):
                 rows.append(dict(**labels, cagr=cagr, dd=dd, stale_days=len(stale), trades=int(orders.qty.ne(0).sum()),
                                  exposure=(1-daily.cash/daily.wealth).iloc[1:].mean(), fees=orders.cost.sum(),
                                  terminal=daily.wealth.iloc[-1], **segments(returns)))
-                if scenario == 'base':
-                    curves[f'{key}_{capital}'] = (daily.wealth/capital).round(8).tolist()
+                curves[f'{key}_{capital}_{scenario}'] = (daily.wealth/capital).round(8).tolist()
                 tickets.append(orders.assign(**labels))
     failures = {key: verdict(rows, key) for key in selected}
     return dict(rows=rows, days=days, curves=curves, rejected=rejected, failures=failures,

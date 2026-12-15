@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>黑天鹅 · 研究实验室</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f6f7;
+        color: #192f39;
+        font:
+          14px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      a,
+      select {
+        cursor: pointer;
+      }
+      a {
+        color: #006e67;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      button,
+      select,
+      input,
+      textarea {
+        background: white;
+        border: 1px solid #ccd8dc;
+        border-radius: 6px;
+        padding: 7px 11px;
+        min-width: 0;
+      }
+      input[type='checkbox'] {
+        accent-color: #007c70;
+      }
+      button:hover,
+      button.active {
+        background: #e1f2ef;
+        border-color: #42958a;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: wait;
+      }
+      button.primary {
+        background: #007a6d;
+        color: white;
+        border-color: #007a6d;
+        font-weight: 600;
+      }
+      button.primary:hover {
+        background: #006559;
+      }
+      header,
+      .row,
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .spread {
+        justify-content: space-between;
+      }
+      header {
+        background: #122f39;
+        color: white;
+        padding: 12px 2.2vw;
+        gap: 24px;
+      }
+      header strong {
+        font-size: 17px;
+      }
+      header a,
+      header small {
+        color: #bdd6d7;
+      }
+      header button {
+        border: none;
+        background: transparent;
+        color: #c2d8d9;
+      }
+      header button:hover,
+      header button.active {
+        background: #2e5059;
+        color: white;
+      }
+      .dot {
+        color: #6be1bb;
+      }
+      main {
+        max-width: 1780px;
+        margin: auto;
+        padding: 18px 2.2vw;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 245px minmax(0, 1fr) 285px;
+        gap: 14px;
+        align-items: start;
+      }
+      .panel {
+        background: white;
+        border: 1px solid #dce4e7;
+        border-radius: 10px;
+        padding: 17px;
+        min-width: 0;
+      }
+      .panel + .panel {
+        margin-top: 12px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0 0 10px;
+      }
+      h1 {
+        font-size: 20px;
+        letter-spacing: 0.25px;
+      }
+      h2 {
+        font-size: 16px;
+      }
+      h3 {
+        font-size: 14px;
+      }
+      small,
+      .muted {
+        color: #59717b;
+        font-size: 12px;
+      }
+      small {
+        display: block;
+      }
+      .bar {
+        margin: 0 0 14px;
+      }
+      .full {
+        width: 100%;
+      }
+      .list {
+        max-height: 66vh;
+        overflow: auto;
+      }
+      .item {
+        display: block;
+        text-align: left;
+        width: 100%;
+        border-color: transparent;
+        padding: 10px;
+        margin-top: 4px;
+        overflow-wrap: anywhere;
+      }
+      .item b {
+        display: block;
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid #e1e8ea;
+        margin: 14px 0;
+      }
+      .tag {
+        display: inline-block;
+        border-radius: 4px;
+        font-size: 12px;
+        color: #306478;
+        background: #e9f2f6;
+        padding: 2px 6px;
+      }
+      .否决,
+      .failed,
+      .risk {
+        background: #fcece8;
+        color: #a33f28;
+      }
+      .观察,
+      .受限,
+      .queued {
+        background: #fff1d6;
+        color: #8b5d0a;
+      }
+      .保留,
+      .done,
+      .running {
+        background: #dcf4ec;
+        color: #006657;
+      }
+      .note {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        margin: 10px 0;
+        background: #f4f7f8;
+        padding: 10px;
+        border-radius: 5px;
+      }
+      textarea {
+        width: 100%;
+        resize: vertical;
+        min-height: 80px;
+      }
+      .scroll {
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+        font-size: 13px;
+        text-align: right;
+        width: 100%;
+        white-space: nowrap;
+      }
+      td,
+      th {
+        padding: 9px 8px;
+        border-bottom: 1px solid #e4ebed;
+      }
+      th {
+        font-weight: 500;
+        color: #58727b;
+        background: #f4f7f9;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+        position: sticky;
+        left: 0;
+        background: white;
+      }
+      tr.focus td {
+        background: #eaf7f4;
+      }
+      td button {
+        padding: 2px 5px;
+        border: 0;
+        background: transparent;
+        font-weight: 650;
+      }
+      svg {
+        width: 100%;
+        display: block;
+      }
+      svg text {
+        font:
+          12px -apple-system,
+          sans-serif;
+        fill: #5e747e;
+      }
+      .chip {
+        font-size: 12px;
+        padding: 4px 7px;
+      }
+      #plot {
+        margin-top: 10px;
+      }
+      #status {
+        color: #a33f28;
+      }
+      #status:not(:empty) {
+        padding: 12px;
+        background: #fff0ed;
+      }
+      details {
+        margin: 12px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .branch {
+        margin: 0 0 6px 12px;
+        border-left: 2px solid #bbd8d4;
+        padding: 5px 0 12px 22px;
+        position: relative;
+      }
+      .branch:before,
+      .leaf:before {
+        content: '';
+        position: absolute;
+        left: -2px;
+        top: 22px;
+        width: 21px;
+        border-top: 2px solid #bbd8d4;
+      }
+      .leaf {
+        margin-left: 12px;
+        border-left: 1px solid #bbd8d4;
+        position: relative;
+        padding: 3px 0 3px 20px;
+      }
+      .leaf button {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        width: 100%;
+        text-align: left;
+      }
+      .leaf .tag {
+        margin-left: auto;
+        flex-shrink: 0;
+      }
+      .leaf b {
+        font-size: 12px;
+        color: #637782;
+      }
+      .branch h3 {
+        background: #eaf3f4;
+        border-radius: 5px;
+        display: inline-block;
+        padding: 6px 10px;
+        margin: 0;
+      }
+      .tree {
+        max-height: 75vh;
+        overflow: auto;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .method {
+        padding: 12px;
+        background: #f4f8f9;
+        border-radius: 7px;
+      }
+      .method input[type='number'] {
+        width: 70px;
+        padding: 4px;
+      }
+      .method small {
+        min-height: 36px;
+      }
+      .method label {
+        cursor: pointer;
+      }
+      .hint {
+        padding: 9px 12px;
+        background: #fff6e4;
+        color: #795413;
+        border-radius: 5px;
+        font-size: 12px;
+        margin: 12px 0;
+      }
+      .count {
+        font-size: 25px;
+        font-weight: 650;
+      }
+      .narrow {
+        max-height: 230px;
+        overflow: auto;
+        font-size: 12px;
+        padding-left: 20px;
+      }
+      #rail {
+        overflow-wrap: anywhere;
+      }
+      progress {
+        width: 100%;
+        accent-color: #007a6d;
+      }
+      #stage {
+        min-width: 0;
+      }
+      .legend {
+        margin-top: 8px;
+        gap: 6px;
+      }
+      .legend label {
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .num {
+        font-family: ui-monospace, monospace;
+      }
+      code {
+        overflow-wrap: anywhere;
+      }
+      a:focus-visible,
+      button:focus-visible {
+        outline: 3px solid #d99330;
+      }
+      @media (max-width: 1150px) {
+        .layout {
+          grid-template-columns: 200px minmax(0, 1fr);
+        }
+        #rail {
+          grid-column: 2;
+        }
+        .list {
+          max-height: 48vh;
+        }
+      }
+      @media (max-width: 740px) {
+        header {
+          padding: 12px;
+          gap: 8px;
+        }
+        header nav {
+          order: 3;
+          width: 100%;
+          gap: 3px;
+        }
+        header small {
+          display: none;
+        }
+        main {
+          padding: 10px;
+        }
+        .layout {
+          display: flex;
+          flex-direction: column;
+        }
+        .layout > * {
+          width: 100%;
+        }
+        #stage {
+          order: 1;
+        }
+        #rail {
+          order: 2;
+        }
+        #side {
+          order: 3;
+        }
+        .cols {
+          grid-template-columns: 1fr;
+        }
+        .panel {
+          padding: 12px;
+        }
+        .tree {
+          max-height: 46vh;
+        }
+        .leaf button {
+          padding: 7px;
+          gap: 5px;
+        }
+        .branch {
+          margin-left: 2px;
+          padding-left: 12px;
+        }
+        .leaf {
+          margin-left: 2px;
+          padding-left: 12px;
+        }
+        .branch:before,
+        .leaf:before {
+          width: 12px;
+        }
+        .bar h1 {
+          font-size: 17px;
+        }
+        .row {
+          gap: 6px;
+        }
+        header a {
+          font-size: 12px;
+        }
+        .tag {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>◒ &nbsp;黑天鹅研究</strong>
+      <nav id="tabs">
+        <button data-view="lab">实验室</button><button data-view="map">研究导图</button
+        ><button data-view="new">＋ 新建实验</button>
+      </nav>
+      <a href="/archive/index.html" target="_blank">历史回测 ↗</a
+      ><a href="/archive/forward.html" target="_blank">前瞻档案 ↗</a
+      ><small style="margin-left: auto"><span class="dot">●</span> 本机模拟 · 不连接券商</small>
+    </header>
+    <main>
+      <div id="status" role="alert"></div>
+      <div class="row spread bar">
+        <h1 id="title">载入研究记录…</h1>
+        <div class="muted">FTShare 冻结开发集 &nbsp; 2018 — 2026.12.15 &nbsp; · &nbsp; 不是独立样本外</div>
+      </div>
+      <div class="layout">
+        <aside id="side"></aside>
+        <section id="stage"></section>
+        <aside id="rail"></aside>
+      </div>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        esc = (value) =>
+          String(value).replace(
+            /[&<>"']/g,
+            (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char],
+          ),
+        pct = (value) => (value * 100).toFixed(2) + '%',
+        tag = (value) => `<span class="tag ${esc(value)}">${esc(value)}</span>`,
+        panel = (html) => `<div class="panel">${html}</div>`,
+        money = (value) => value.toLocaleString('zh-CN', { maximumFractionDigits: 2 }),
+        when = (value) => value.slice(5, 16).replace('T', ' ')
+      const labels = {
+          done: '已完成',
+          running: '运行中',
+          queued: '排队中',
+          failed: '未完成',
+          base: '正常',
+          stress: '双倍费用',
+          delay: '延迟一天',
+        },
+        colors = {
+          V: '#007d70',
+          EQ6: '#798b98',
+          DS: '#2963b4',
+          BR: '#ae6c12',
+          RV: '#c44256',
+          ML: '#7d4bad',
+          MIX: '#152d38',
+        }
+      const descriptions = {
+        V: '正动量且高于均线的前两只，按波动缩仓。',
+        EQ6: '六只各占 1/6，不预测方向。',
+        DS: '按过去 60 日下行风险的倒数配置。',
+        BR: '突破此前 60 日收盘高点时占 1/6。',
+        RV: '均线上方，买近 20 日下跌最多的两只。',
+        ML: '每月仅用已实现标签训练，持预测相对收益为正的前两只。',
+      }
+      let state,
+        view = 'lab',
+        node = 'CN21',
+        jobId = '',
+        result,
+        capital = 10000,
+        scenario = 'base',
+        focus = 'V',
+        hidden = new Set(),
+        drawdown = false,
+        family = '',
+        query = '',
+        verdict = '',
+        timer,
+        epoch = 0
+      const current = () => state.jobs.find((job) => job.id === jobId),
+        route = () => state.routes.find((item) => item.id === node),
+        names = (key) => (key === 'MIX' ? '自定组合' : state.models[key])
+      function error(reason) {
+        $('status').textContent = reason.message || String(reason)
+      }
+      async function api(path, payload) {
+        const response = await fetch(
+          path,
+          payload
+            ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }
+            : {},
+        )
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}))
+          throw Error(data.error || '请求失败：' + response.status)
+        }
+        return response.json()
+      }
+      function show(next, copy) {
+        view = next
+        $('stage').oninput = null
+        clearTimeout(timer)
+        epoch++
+        $('status').textContent = ''
+        document
+          .querySelectorAll('[data-view]')
+          .forEach((button) => button.classList.toggle('active', button.dataset.view === view))
+        $('title').textContent = { lab: '实验记录', map: '研究路线与取舍', new: '设计一次对照实验' }[view]
+        if (view === 'map') mapView()
+        else if (view === 'new') design(copy)
+        else historyView().catch(error)
+      }
+      function notes(parent) {
+        return panel(
+          `<h2>研究笔记</h2><textarea id="memo" maxlength="1200" placeholder="写下假设、失败解释或下一项检验…"></textarea><div class="row spread"><small>仅存本机</small><button id="keep">追加记录</button></div><div id="notes">${notesList(parent)}</div>`,
+        )
+      }
+      function notesList(parent) {
+        return state.notes
+          .filter((item) => item.parent === parent)
+          .map((item) => `<div class="note"><small>${when(item.created)}</small>${esc(item.body)}</div>`)
+          .join('')
+      }
+      const drafts = new Map()
+      function bindNotes(parent) {
+        $('memo').value = drafts.get(parent) || ''
+        $('memo').oninput = event => drafts.set(parent, event.target.value)
+        $('keep').onclick = async () => {
+          const button = $('keep')
+          try {
+            button.disabled = true
+            const item = await api('/api/note', { parent, body: $('memo').value })
+            drafts.delete(parent)
+            state.notes.unshift(item)
+            if (button !== $('keep')) return
+            $('memo').value = ''
+            $('notes').innerHTML = notesList(parent)
+            $('status').textContent = ''
+          } catch (reason) {
+            error(reason)
+          } finally {
+            button.disabled = false
+          }
+        }
+      }
+      function mapView() {
+        const groups = [...new Set(state.routes.map((item) => item.family))]
+        $('side').innerHTML = panel(
+          `<h2>路线筛选</h2><input class="full" id="search" type="search" placeholder="编号、方法、证据" value="${esc(query)}"><hr>${['', ...groups].map((group) => `<button class="item ${family === group ? 'active' : ''}" data-group="${esc(group)}">${esc(group || '所有流派')} · ${state.routes.filter((item) => !group || group === item.family).length}</button>`).join('')}<hr><select class="full" id="filter">${['', '保留', '观察', '否决', '审计', '受限'].map((key) => `<option value="${key}" ${key === verdict ? 'selected' : ''}>${key || '全部判断'}</option>`).join('')}</select>`,
+        )
+        $('stage').innerHTML = panel(
+          '<div class="row spread"><h2>策略研究</h2><small id="total"></small></div><div id="tree" class="tree"></div>',
+        )
+        $('search').oninput = (event) => {
+          query = event.target.value
+          tree()
+        }
+        $('filter').onchange = (event) => {
+          verdict = event.target.value
+          tree()
+        }
+        document.querySelectorAll('[data-group]').forEach(
+          (button) =>
+            (button.onclick = () => {
+              family = button.dataset.group
+              mapView()
+            }),
+        )
+        tree()
+      }
+      function tree() {
+        const rows = state.routes.filter(
+          (item) =>
+            (!family || family === item.family) &&
+            (!verdict || item.verdict === verdict) &&
+            JSON.stringify(item).toLowerCase().includes(query.trim().toLowerCase()),
+        )
+        $('total').textContent = `${rows.length} / ${state.routes.length} 个节点`
+        $('tree').innerHTML =
+          [...new Set(rows.map((item) => item.family))]
+            .map(
+              (group) =>
+                `<div class="branch"><h3>${esc(group)}</h3>${rows
+                  .filter((item) => item.family === group)
+                  .map(
+                    (item) =>
+                      `<div class="leaf"><button data-node="${item.id}"><b>${item.id}</b>${esc(item.title)}${tag(item.verdict)}</button></div>`,
+                  )
+                  .join('')}</div>`,
+            )
+            .join('') || '未匹配到节点。'
+        document
+          .querySelectorAll('[data-node]')
+          .forEach((button) => (button.onclick = () => inspect(button.dataset.node)))
+        if (rows.length) inspect(rows.some((item) => item.id === node) ? node : rows[0].id)
+        else $('rail').innerHTML = ''
+      }
+      function inspect(id) {
+        node = id
+        const item = route()
+        document
+          .querySelectorAll('[data-node]')
+          .forEach((button) => button.classList.toggle('active', button.dataset.node === id))
+        const selected = document.querySelector('[data-node].active')
+        if (selected) selected.scrollIntoView({ block: 'nearest' })
+        $('rail').innerHTML =
+          panel(
+            `<div class="row spread bar"><b>${id}</b>${tag(item.verdict)}</div><h2>${esc(item.title)}</h2><p>${esc(item.finding)}</p><div class="row">${item.methods.map(tag).join('')}</div><hr><div class="row spread"><a href="/docs/${id}" target="_blank">查看原始复盘 ↗</a><button id="fork">派生实验</button></div>${state.jobs
+              .filter((job) => job.parent === node)
+              .map(jobButton)
+              .join('')}`,
+          ) + notes(node)
+        $('fork').onclick = () => show('new')
+        bindJobs()
+        bindNotes(node)
+      }
+      function design(copy) {
+        const method = node.slice(4)
+        if (!copy && node.startsWith('CN21') && ['DS', 'BR', 'RV', 'ML', 'MIX'].includes(method)) {
+          copy = {
+            parent: node,
+            title: route().title + ' · 同口径复验',
+            selected: method === 'MIX' ? ['DS', 'ML'] : [method],
+            blend: method === 'MIX' ? { DS: 50, ML: 50 } : {},
+          }
+        }
+        if (copy) node = copy.parent
+        $('side').innerHTML = panel(
+          `<h2>从 ${node} 出发</h2><p>${esc(route().finding)}</p><button id="parent">更换来源节点</button>`,
+        )
+        $('parent').onclick = () => show('map')
+        $('stage').innerHTML = panel(
+          `<h2>研究问题</h2><input class="full" id="hypothesis" maxlength="100" placeholder="例如：低下行风险能否改善学习组合的回撤？" value="${esc(copy ? copy.title : '四条路线与两个对照的同口径复验')}"><hr><div class="row spread bar"><b>方法与配比</b><label><input type="checkbox" id="blend" ${copy && Object.keys(copy.blend).length ? 'checked' : ''}> 加测自定组合</label></div><div class="cols">${Object.entries(
+            state.models,
+          )
+            .map(
+              ([key, name]) =>
+                `<div class="method"><div class="row spread"><label><input type="checkbox" id="pick${key}" ${['V', 'EQ6'].includes(key) ? 'checked disabled' : !copy || copy.selected.includes(key) ? 'checked' : ''}> <b>${key} · ${name}</b></label><span class="part"><input type="number" min="0" max="100" id="share${key}" aria-label="${key} 配比" value="${copy ? copy.blend[key] || 0 : 0}"> %</span></div><small>${descriptions[key]}</small></div>`,
+            )
+            .join(
+              '',
+            )}</div><div class="hint">只复用已实现的六只 ETF 模型；来源节点是研究线索，不会执行旧版或任意代码。混合策略先合并目标再逐手撮合，只记探索。</div><div class="row spread"><span id="count"></span><button class="primary" id="start">加入运行队列 →</button></div>`,
+        )
+        $('rail').innerHTML = panel(
+          '<h2>固定检验条件</h2><p>1 万 / 10 万 / 100 万</p><p>正常 / 双倍费用 / 延迟一天</p><p>月末收盘决策，盘前锁定买量。200 日缺窗退出，不使用未来行情补齐。</p><hr><p>每轮自动带上 V 和 EQ6。所有策略都使用已看过的开发集，不自动替换前瞻组合。</p><a href="/protocol" target="_blank">阅读 CN21 规则 ↗</a>',
+        )
+        const config = () => {
+          const selected = [],
+            blend = {}
+          for (const key of Object.keys(state.models)) {
+            const box = $('pick' + key),
+              share = $('share' + key)
+            if (box.checked && !box.disabled) selected.push(key)
+            share.parentElement.hidden = !$('blend').checked
+            share.disabled = !box.checked
+            if ($('blend').checked && box.checked && share.valueAsNumber) blend[key] = share.valueAsNumber
+          }
+          const total = Object.values(blend).reduce((sum, value) => sum + value, 0)
+          $('count').textContent =
+            `${(selected.length + 2 + Number($('blend').checked)) * 9} 条账户路径` +
+            ($('blend').checked ? ` · 配比 ${total} / 100%` : '')
+          $('start').disabled =
+            !selected.length || ($('blend').checked && (total !== 100 || Object.keys(blend).length < 2))
+          return { selected, blend, title: $('hypothesis').value, parent: node }
+        }
+        $('stage').oninput = config
+        config()
+        $('start').onclick = async () => {
+          try {
+            const payload = config()
+            $('start').disabled = true
+            const job = await api('/api/run', payload)
+            state.jobs.unshift(job)
+            openJob(job.id)
+          } catch (reason) {
+            error(reason)
+            config()
+          }
+        }
+      }
+      function jobButton(job) {
+        return `<button class="item ${job.id === jobId ? 'active' : ''}" data-job="${job.id}"><small>${when(job.created)} · ${job.parent} · ${labels[job.status]}</small><b>${esc(job.title)}</b><small>${job.selected.join(' / ')}${Object.keys(job.blend).length ? ' + MIX' : ''}</small></button>`
+      }
+      function bindJobs() {
+        document
+          .querySelectorAll('[data-job]')
+          .forEach((button) => (button.onclick = () => openJob(button.dataset.job)))
+      }
+      function openJob(id) {
+        jobId = id
+        hidden.clear()
+        focus = 'V'
+        show('lab')
+      }
+      async function historyView() {
+        const token = epoch
+        $('stage').oninput = null
+        const latest = await api('/api/state')
+        if (token !== epoch) return
+        state = latest
+        jobId = current() ? jobId : state.jobs[0]?.id
+        const job = current()
+        $('side').innerHTML = panel(
+          `<div class="row spread"><h2>运行队列 · ${state.jobs.length}</h2><button id="refresh" class="chip">刷新</button></div><div class="list">${state.jobs.map(jobButton).join('')}</div><hr><button class="full primary" id="create">＋ 新建实验</button>`,
+        )
+        $('refresh').onclick = () => show('lab')
+        $('create').onclick = () => show('new')
+        bindJobs()
+        $('rail').innerHTML = ''
+        if (!job) {
+          $('stage').innerHTML = panel('尚无本机实验。新建实验或从研究导图出发。')
+          return
+        }
+        node = job.parent
+        $('stage').innerHTML = panel(
+          `<h2>${esc(job.title)}</h2><p>${esc(job.progress)}</p>${['queued', 'running'].includes(job.status) ? '<progress></progress>' : ''}`,
+        )
+        if (job.status === 'done') {
+          const loaded = await api('/runs/' + job.id + '.json')
+          if (token !== epoch) return
+          result = loaded
+          compare()
+        } else if (job.status === 'failed') {
+          inspector(job)
+        }
+        if (state.jobs.some((item) => ['queued', 'running'].includes(item.status)))
+          timer = setTimeout(() => {
+            if (token === epoch && job.status !== 'done') historyView().catch(error)
+            else if (token === epoch) refreshQueue().catch(error)
+          }, 950)
+      }
+      async function refreshQueue() {
+        const next = await api('/api/state')
+        if (view !== 'lab' || !document.querySelector('.list')) return
+        state = next
+        document.querySelector('.list').innerHTML = state.jobs.map(jobButton).join('')
+        bindJobs()
+        if (state.jobs.some((item) => ['queued', 'running'].includes(item.status)))
+          timer = setTimeout(() => refreshQueue().catch(error), 1200)
+      }
+      function inspector(job) {
+        const failed = result?.failures[focus]
+        const mix = Object.entries(job.blend)
+          .map(([key, value]) => key + ' ' + value + '%')
+          .join(' + ')
+        $('rail').innerHTML =
+          (job.status === 'done'
+            ? panel(
+                `<div class="row spread bar"><b>${focus} · ${names(focus)}</b>${tag(failed ? (failed.length ? '否决' : '观察') : focus === 'MIX' ? '探索' : '对照')}</div><p>${esc(focus === 'MIX' ? mix : descriptions[focus])}</p>${failed?.length ? `<details open><summary>${failed.length} 项不满足 · 所有资金档</summary><ul class="narrow">${failed.map((message) => `<li>${esc(message.replace('base', '正常').replace('stress', '双费').replace('delay', '延迟'))}</li>`).join('')}</ul></details>` : ''}<a href="/protocol" target="_blank">判定规则 ↗</a>`,
+              )
+            : '') +
+          panel(
+            `<h2>实验留痕</h2><p>${esc(job.created.slice(0, 19).replace('T', ' '))} · ${job.parent}</p><small>版本 ${job.version.slice(0, 10)} ${job.version === state.version ? '' : '· 与当前版本不同'}<br>快照 ${job.snapshot['cn01.parquet'].slice(0, 10)}</small>${mix ? `<p>组合：${esc(mix)}</p>` : ''}<hr><div class="row spread"><button id="copy">复制配置</button><button id="origin">查来源</button></div>${job.status === 'done' ? `<hr><div class="row spread"><a download href="/runs/${job.id}.json">完整结果 ↓</a><a download href="/runs/${job.id}.csv">模拟委托 ↓</a></div>` : ''}`,
+          ) +
+          notes(job.id)
+        $('origin').onclick = () => {
+          query = family = verdict = ''
+          show('map')
+        }
+        $('copy').onclick = () => show('new', job)
+        bindNotes(job.id)
+      }
+      function compare() {
+        const job = current(),
+          rows = result.rows.filter((row) => row.capital === capital && row.scenario === scenario)
+        $('stage').innerHTML = panel(
+          `<div class="row spread"><h2>${esc(job.title)}</h2>${tag('开发集')}</div><div class="row spread bar"><div class="row">${[10000, 100000, 1000000].map((value) => `<button class="${capital === value ? 'active' : ''}" data-cap="${value}">${value / 10000} 万</button>`).join('')}</div><select id="scenario" aria-label="执行情景">${['base', 'stress', 'delay'].map((key) => `<option value="${key}" ${key === scenario ? 'selected' : ''}>${labels[key]}</option>`).join('')}</select></div><div class="scroll"><table><thead><tr>${['方法', '年化', '最大回撤', '去2020', '前期', '后期', '实仓', '费用 ¥', '成交'].map((label) => `<th>${label}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr class="${focus === row.key ? 'focus' : ''}"><td><button data-key="${row.key}" style="color:${colors[row.key]}">${row.key} ${names(row.key)}</button></td><td>${pct(row.cagr)}</td><td class="${row.dd > 0.15 ? 'risk' : ''}">${pct(row.dd)}</td><td>${pct(row.ex2020_cagr)}</td><td>${pct(row.early_cagr)}</td><td>${pct(row.late_cagr)}</td><td>${pct(row.exposure)}</td><td>${money(row.fees)}</td><td>${row.trades}</td></tr>`).join('')}</tbody></table></div><small>点击方法查取舍。前期 2018–21 / 后期 2022 起；去 2020 仅删收益日。回撤超过 15% 标色。</small><div class="hint">${result.rejected.length} 次缺窗转现金，不等于原历史回测的宽松口径。${focus} 本情景沿用旧价估值 ${rows.find((row) => row.key === focus).stale_days} 天。</div><div class="row spread"><b>${labels[scenario]} · ${capital / 10000} 万账户</b><button id="metric" class="chip">${drawdown ? '看净值' : '看回撤'}</button></div><div class="row legend">${rows.map((row) => `<label style="color:${colors[row.key]}"><input type="checkbox" data-curve="${row.key}" ${hidden.has(row.key) ? '' : 'checked'}>${row.key}</label>`).join('')}</div><div id="plot"></div><small id="cursor">移动到曲线查看每日数据</small><hr><div class="row spread"><b>${focus} · 历史目标（非实际持仓）</b><select id="month">${Object.keys(
+            result.plans[focus],
+          )
+            .reverse()
+            .map((day) => `<option>${day}</option>`)
+            .join('')}</select></div><div id="weights" class="note"></div>`,
+        )
+        document.querySelectorAll('[data-cap]').forEach(
+          (button) =>
+            (button.onclick = () => {
+              capital = Number(button.dataset.cap)
+              compare()
+            }),
+        )
+        document.querySelectorAll('[data-key]').forEach(
+          (button) =>
+            (button.onclick = () => {
+              focus = button.dataset.key
+              compare()
+            }),
+        )
+        $('scenario').onchange = (event) => {
+          scenario = event.target.value
+          compare()
+        }
+        $('metric').onclick = () => {
+          drawdown = !drawdown
+          compare()
+        }
+        document.querySelectorAll('[data-curve]').forEach(
+          (box) =>
+            (box.onchange = () => {
+              if (box.checked) hidden.delete(box.dataset.curve)
+              else hidden.add(box.dataset.curve)
+              plot()
+            }),
+        )
+        $('month').onchange = () => {
+          const day = $('month').value,
+            weights = result.plans[focus][day]
+          $('weights').textContent =
+            (result.rejected.includes(day) ? '缺窗退出 · ' : '') +
+            Object.entries(weights)
+              .map(([key, value]) => `${key} ${pct(value)} · `)
+              .join('') +
+            '现金 ' +
+            pct(Math.max(0, 1 - Object.values(weights).reduce((sum, value) => sum + value, 0)))
+        }
+        $('month').onchange()
+        inspector(job)
+        plot()
+      }
+      function plot() {
+        const days = result.days,
+          series = {}
+        let low = drawdown ? -0.15 : 1,
+          high = drawdown ? 0 : 1
+        for (const key of Object.keys(result.plans)) {
+          if (hidden.has(key)) continue
+          let peak = 1
+          const values = result.curves[key + '_' + capital + '_' + scenario].map((value) => {
+            peak = Math.max(value, peak)
+            return drawdown ? value / peak - 1 : value
+          })
+          series[key] = values
+          low = Math.min(low, ...values)
+          high = Math.max(high, ...values)
+        }
+        const width = Math.max(300, $('plot').clientWidth),
+          left = 46,
+          span = width - left - 12,
+          xpos = (index) => left + (span * index) / (days.length - 1),
+          ypos = (value) => 12 + (194 * (high - value)) / Math.max(0.001, high - low),
+          format = (value) => (drawdown ? (value * 100).toFixed(1) + '%' : value.toFixed(2))
+        let html = ''
+        for (let tick = 0; tick <= 4; tick++) {
+          const value = low + ((high - low) * tick) / 4,
+            height = ypos(value)
+          html += `<path d="M${left} ${height}h${span}" stroke="#e1e8ea"/><text x="0" y="${height + 4}">${format(value)}</text>`
+        }
+        for (let year = 2018; year <= 2026; year += width < 500 ? 3 : 2) {
+          const index = days.findIndex((day) => day.startsWith(year))
+          html += `<text x="${xpos(index)}" y="228">${year}</text>`
+        }
+        if (drawdown) html += `<path d="M${left} ${ypos(-0.15)}h${span}" stroke="#c3493d" stroke-dasharray="4 4"/>`
+        for (const [key, values] of Object.entries(series))
+          html += `<polyline fill="none" stroke="${colors[key]}" stroke-width="${key === focus ? 2.4 : 1.25}" points="${values.map((value, index) => xpos(index).toFixed(1) + ',' + ypos(value).toFixed(1)).join(' ')}"/>`
+        $('plot').innerHTML = Object.keys(series).length
+          ? `<svg viewBox="0 0 ${width} 238">${html}<path id="guide" stroke="#536d76"/></svg>`
+          : '请至少勾选一条曲线'
+        $('plot').onpointermove = (event) => {
+          if (!$('guide')) return
+          const point = ((event.clientX - $('plot').getBoundingClientRect().left) / $('plot').clientWidth) * width
+          const index = Math.round(Math.max(0, Math.min(1, (point - left) / span)) * (days.length - 1))
+          $('guide').setAttribute('d', `M${xpos(index)} 12v194`)
+          $('cursor').textContent =
+            days[index] +
+            ' · ' +
+            Object.entries(series)
+              .map(([key, values]) => key + ' ' + format(values[index]))
+              .join('  ')
+        }
+      }
+      document
+        .querySelectorAll('[data-view]')
+        .forEach((button) => (button.onclick = () => show(button.dataset.view)))
+      api('/api/state')
+        .then((data) => {
+          state = data
+          show('lab')
+        })
+        .catch(error)
+    </script>
+  </body>
+</html>
