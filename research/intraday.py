@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from .freeze import ETFS, ROOT, digest
-from .model import fee
+from .model import reserve_buy
 
 
 def freeze(folder, sessions, symbols=ETFS):
@@ -65,7 +65,7 @@ def windows(path, sessions, bars, symbols=ETFS):
                        | ~tape.open.between(tape.low, tape.high) | ~tape.close.between(tape.low, tape.high)
                        | (tape.volume < 0) | (tape.turnover < 0) | ((tape.volume == 0) & (tape.turnover != 0)))
     result = {}
-    audit = dict(rows=len(tape), price_conflicts=int(bad_price.sum()), empty=0, invalid=0)
+    audit = dict(rows=len(tape), price_conflicts=int(bad_price.sum()), empty=0, invalid=0, daily_range_conflicts=0)
     for (day, symbol, selling), group in tape.groupby(['day','symbol',tape.minute <= 5]):
         bar = bars[day].get(symbol)
         volume = int(group.volume.sum())
@@ -73,7 +73,9 @@ def windows(path, sessions, bars, symbols=ETFS):
         if len(group) == 5 and not volume:
             audit['empty'] += 1
             continue
-        if len(group) != 5 or not bar or group.invalid.any() or low < bar.low-.0005 or high > bar.high+.0005:
+        if bar and (low < bar.low-.0005 or high > bar.high+.0005):
+            audit['daily_range_conflicts'] += 1
+        if len(group) != 5 or group.invalid.any():
             audit['invalid'] += 1
             continue
         price = group.turnover.sum()/volume
@@ -95,13 +97,7 @@ def match(day, symbol, requested, lower, upper, budget, quotes, reference, parti
         mark = reference.get((day, symbol))
         if not mark or not lower <= mark <= upper:
             return 0, 0., 'no_reference', 0.
-        ceiling = min(upper, np.floor(mark*1010+1e-8)/1000)
-        quantity = min(quantity, int(budget/ceiling/100)*100)
-        while quantity:
-            reserved = quantity*ceiling + fee(day, symbol, quantity*ceiling, False, 1)
-            if reserved <= budget:
-                break
-            quantity -= 100
+        quantity, ceiling, reserved = reserve_buy(day, symbol, quantity, mark, upper, budget, 1)
         if not quantity:
             return 0, 0., 'cash', 0.
     if window is None:
@@ -122,8 +118,8 @@ def match(day, symbol, requested, lower, upper, budget, quotes, reference, parti
 def main(end):
     folder = ROOT / 'cache' / end
     audit = json.loads((ROOT / 'audit.json').read_text())
-    if audit['end'] != end or audit['protocol'] != 'CN04' or not audit['limits_sha256']:
-        raise ValueError('Run CN04 with limits first')
+    if audit['end'] != end or audit['protocol'] not in ('CN04','CN12') or not audit['limits_sha256']:
+        raise ValueError('Run the primary replay with limits first')
     for path, key in [(folder/'cn01.json', 'manifest'), (folder/'limits.parquet','limits'),
                       (ROOT/'summary.csv','summary'), (ROOT/'targets.csv','targets')]:
         if digest(path) != audit[key+'_sha256']:

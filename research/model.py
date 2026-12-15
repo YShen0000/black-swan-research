@@ -88,7 +88,7 @@ def trailing_yield(data, calendar):
     return (total / shares.unstack() / close).where(observed)
 
 
-def targets(data, manifest):
+def targets(data, manifest, *, signal=None):
     calendar = pd.Index(manifest['calendar'])
     prices = data.close * data.adj_factor.groupby(level='symbol').cumprod()
     prices = prices.unstack().reindex(calendar)
@@ -103,7 +103,13 @@ def targets(data, manifest):
     plans = {key: {} for key in STRATEGIES}
     selections = []
     dates = [day for day, following in zip(calendar, calendar[1:]) if day[:6] != following[:6] and following >= '20180101']
+    if signal is not None:
+        if signal != calendar[-1]:
+            raise ValueError('Single signal must end at the data cutoff')
+        dates.append(signal)
     plans['B'][dates[0]] = {BENCH: 1.}
+    if signal is not None:
+        dates = [signal]
     for day in dates:
         year = str(int(day[:4]) + int(day[4:6] == '12'))
         pool = manifest['pools'][year]
@@ -161,6 +167,7 @@ def limit_prices(day, symbol, reference):
 
 
 def fee(day, symbol, amount, selling, multiplier):
+    amount = float(amount)
     stamp = (.001 if day < '20230828' else .0005) if selling and symbol not in FUNDS else 0.
     transfer = (0.00002 if day < '20220429' else 0.00001) if symbol not in FUNDS else 0.
     return round((max(5., amount*.00025) + amount*(stamp+transfer+.0005))*multiplier, 2)
@@ -168,6 +175,21 @@ def fee(day, symbol, amount, selling, multiplier):
 
 def min_shares(symbol):
     return 200 if symbol.startswith('688') else 100
+
+
+def reserve_buy(day, symbol, requested, reference, upper, budget, multiplier):
+    tick = 1000 if symbol in FUNDS else 100
+    ceiling = float(min(upper, np.floor(reference * 1.01 * tick + 1e-8) / tick))
+    if not 0 < ceiling < np.inf:
+        raise ValueError(f'Invalid pre-open limit: {day} {symbol}')
+    quantity = min(requested, int(budget / ceiling / 100) * 100)
+    while quantity >= min_shares(symbol):
+        principal = quantity * ceiling
+        reserved = principal + fee(day, symbol, principal, False, multiplier)
+        if reserved <= budget:
+            return quantity, ceiling, reserved
+        quantity -= 100
+    return 0, ceiling, 0.
 
 
 def sized_target(policy, ranking, wealth, quotes, warnings):
@@ -189,7 +211,7 @@ def sized_target(policy, ranking, wealth, quotes, warnings):
 
 
 def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=None, same_open=False,
-             initial_holdings=None, position_log=None, window_match=None, sizing=None):
+             initial_holdings=None, position_log=None, window_match=None, sizing=None, cn04=False):
     if not np.isfinite(capital) or capital < 0 or delay < 1 or not days or days != sorted(set(days)):
         raise ValueError('Invalid starting cash, calendar or execution lag')
     cash = float(capital)
@@ -205,6 +227,7 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
     limits = limits or {}
     ledger, trades, discrepancies = [], [], []
     decisions = {} if sizing else plan
+    preopen = not (window_match or same_open or cn04)
     for index, day in enumerate(days):
         quotes = bars[day]
         available = cash
@@ -222,7 +245,7 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
                 weight = weights.get(symbol, 0.)
                 target = int(nav*weight / marks[symbol] / 100) * 100 if weight else 0
                 if weight and target == 0 and symbol not in holdings:
-                    trades.append((previous, day, symbol, 0, 0, 0., 0., 'below_lot', 'n/a'))
+                    trades.append((previous, day, symbol, 0, 0, 0., 0., 'below_lot', 'n/a', 0, 0., 0.))
                 if holdings.get(symbol, 0) != target:
                     pending[symbol] = (target, previous)
         for symbol, qty in holdings.items() if index else ():
@@ -264,6 +287,17 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
             minimum = min_shares(symbol)
             reason = ''
             source = 'n/a'
+            submitted, ceiling, reservation = 0, 0., 0.
+            bounds = limits.get((day, symbol))
+            reference = marks[symbol] / bar.adj_factor if bar else marks[symbol]
+            if bounds is None:
+                lower, upper = limit_prices(day, symbol, reference)
+            else:
+                lower, upper = (round(value, 3 if symbol in FUNDS else 2) for value in bounds)
+            if preopen and not selling and requested >= minimum and 0 < lower < upper < np.inf:
+                submitted, ceiling, reservation = reserve_buy(day, symbol, requested, reference, upper,
+                                                               buying_power, multiplier)
+                buying_power -= reservation
             if symbol[:6] in flags[day]:
                 reason = 'st'
             elif not bar or bar.suspended:
@@ -271,12 +305,7 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
             elif abs(requested) < minimum and not (selling and target == 0):
                 reason = 'min_size'
             else:
-                bounds = limits.get((day, symbol))
                 source = 'ftshare' if bounds is not None else 'estimated'
-                if bounds is None:
-                    lower, upper = limit_prices(day, symbol, marks[symbol]/bar.adj_factor)
-                else:
-                    lower, upper = (round(value, 3 if symbol in FUNDS else 2) for value in bounds)
                 if not 0 < lower < upper or not np.isfinite(upper) or not 0 < bar.open < np.inf:
                     reason = 'invalid_price'
                 elif bounds is not None and not lower <= bar.open <= upper:
@@ -289,19 +318,24 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
                 quantity, price, reason, reserved = window_match(day, symbol, requested, lower, upper, buying_power)
                 buying_power -= reserved
             elif quantity > 0:
-                budget = cash if same_open else min(cash, available-spent)
-                quantity = min(quantity, int(budget/price/100)*100)
-                while quantity >= minimum and quantity*price + fee(day, symbol, quantity*price, False, multiplier) > budget:
-                    quantity -= 100
-                if quantity < minimum:
-                    quantity, reason = 0, 'cash'
-                elif quantity < requested:
+                if preopen:
+                    quantity = submitted
+                    if quantity and price > ceiling:
+                        quantity, reason = 0, 'guard'
+                else:
+                    budget = cash if same_open else min(cash, available-spent)
+                    quantity, _, _ = reserve_buy(day, symbol, quantity, price, price, budget, multiplier)
+                if not quantity and not reason:
+                    reason = 'cash'
+                elif quantity and quantity < requested:
                     reason = 'partial'
             charge = 0.
             if quantity:
                 charge = fee(day, symbol, abs(quantity)*price, selling, multiplier)
                 cash -= quantity*price + charge
                 if quantity > 0:
+                    if preopen and quantity*price + charge > reservation + 1e-7:
+                        raise ValueError('Buy exceeded pre-open reservation')
                     spent += quantity*price + charge
                 elif window_match:
                     buying_power -= quantity*price + charge
@@ -313,7 +347,8 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
                     holdings.pop(symbol)
             elif selling and not window_match and reason != 'min_size':
                 pending[symbol] = (target, signal)
-            trades.append((signal, day, symbol, requested, quantity, price, charge, reason or 'filled', source))
+            trades.append((signal, day, symbol, requested, quantity, price, charge, reason or 'filled', source,
+                           submitted, ceiling, reservation))
         if window_match and (buying_power < -1e-7 or cash < dividends-1e-7):
             raise ValueError('Intraday funding violation')
         if not same_open and not window_match and spent > available + 1e-7:
@@ -330,5 +365,8 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
         ledger.append((day, wealth, cash, len(holdings), stale, available, spent, deferred, dividends))
     final = [dict(symbol=symbol, qty=qty, weight=qty*marks[symbol]/wealth) for symbol, qty in holdings.items()]
     daily = pd.DataFrame(ledger, columns=['day','wealth','cash','positions','stale','opening_cash','buy_cost','deferred','dividends']).set_index('day')
-    orders = pd.DataFrame(trades, columns=['signal','day','symbol','requested','qty','price','cost','status','limit_source'])
+    orders = pd.DataFrame(trades, columns=['signal','day','symbol','requested','qty','price','cost','status','limit_source',
+                                          'buy_submitted','buy_ceiling','buy_reserved'])
+    if not preopen:
+        orders = orders.drop(columns=['buy_submitted','buy_ceiling','buy_reserved'])
     return daily, orders, final, discrepancies

@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import sector, styles
+from . import sector, styles, validation
 from .freeze import ETFS, FUNDS, ROOT, SECTORS, STOCK, digest
 from .intraday import match, windows
 from .model import SIZED, STRATEGIES, min_shares, simulate, sized_target, targets
@@ -69,6 +69,11 @@ def reconcile(daily, orders, holdings, capital, *, intraday=False):
     budget = cash.shift(1, fill_value=capital)
     if intraday:
         budget += costs-transfers
+    if 'buy_reserved' in orders:
+        reserved = orders.groupby('day').buy_reserved.sum().reindex(daily.index, fill_value=0.)
+        if ((reserved > budget+1e-7).any() or (buys.buy_submitted != buys.qty).any() or
+                (buys.price > buys.buy_ceiling).any() or (orders.signal >= orders.day).any()):
+            raise ValueError('Pre-open reservations do not reconcile')
     if (not np.allclose(cash, daily.cash, atol=.001, rtol=0) or
             not np.allclose(cash+values, daily.wealth, atol=.001, rtol=0) or
             not np.allclose(costs, daily.buy_cost, atol=.001, rtol=0) or
@@ -206,8 +211,11 @@ def rank_replay(original, diagnostics, days, bars, flags, limits, years, summary
 
 
 def run(end):
+    if end > validation.DEVELOPMENT_END:
+        raise ValueError('Forward data is reserved; do not reselect models on it')
     folder = ROOT / 'cache' / end
     manifest = json.loads((folder / 'cn01.json').read_text())
+    validation.check_snapshot(manifest, end)
     source = folder / 'cn01.parquet'
     if digest(source) != manifest['sha256'] or manifest['end'] != end:
         raise ValueError('Snapshot integrity check failed')
@@ -235,6 +243,7 @@ def run(end):
     if conversion in panel.index:
         panel.loc[conversion, ['split','dividend']] = [panel.at[conversion, 'adj_factor']-1, 0.]
     plans, scores, events = targets(panel, manifest)
+    diagnostics = None
     if industry:
         extra_plans, diagnostics = sector.targets(panel[panel.index.get_level_values('symbol').isin(SECTORS)],
                                                   manifest['calendar'], plans['G'])
@@ -243,9 +252,9 @@ def run(end):
                             for key, plan in plans.items() for day, allocation in plan.items()
                             for symbol, weight in {**allocation, 'CASH': 1-sum(allocation.values())}.items()])
     strategies.update(SIZED)
-    rankings = {factor: {day: tuple(group.dropna(subset=[factor]).sort_values([factor, 'symbol']).symbol)
-                         for day, group in scores.groupby('day')} for factor in ('Q','U')}
+    rankings = validation.rankings(scores)
     plans.update({key: rankings[key[0]] for key in SIZED})
+    cutoffs = validation.check_signals(panel, manifest, plans, scores, events, diagnostics)
     days = [day for day in manifest['calendar'] if day >= min(plans['B'])]
     dates = pd.to_datetime(days)
     years = (dates[-1]-dates[0]).days/365.25
@@ -288,7 +297,7 @@ def run(end):
     by_date = scores.set_index(['day','symbol'])
     audit['action_gaps'] = []
     controls = []
-    audit.update(protocol='CN04', execution='staged', limits_sha256=digest(limit_path) if limits else None,
+    audit.update(protocol='CN12', execution='preopen', limits_sha256=digest(limit_path) if limits else None,
                  limit_rows=len(limits)-len(sector_limits) if industry else len(limits),
                  manifest_sha256=digest(folder / 'cn01.json'))
     audit['dividends'] = dict(eligible=int(scores.yield240.count()), zero=int(scores.yield240.eq(0).sum()),
@@ -325,6 +334,7 @@ def run(end):
             stressed, _, _, stress_gaps = replay(2, limits=limits)
             delayed, _, _, delay_gaps = replay(delay=2, limits=limits)
             legacy, _, _, _ = replay(same_open=True)
+            old = replay(limits=limits, cn04=True)[0]
             staged = replay()[0] if limits else daily
             last_target = plan[max(plan)]
             if key in SIZED:
@@ -347,6 +357,7 @@ def run(end):
             stress_cagr, stress_dd = metrics(stressed.wealth.pct_change().iloc[1:], years)
             delay_cagr, delay_dd = metrics(delayed.wealth.pct_change().iloc[1:], years)
             legacy_cagr, legacy_dd = metrics(legacy.wealth.pct_change().iloc[1:], years)
+            cn04_cagr, cn04_dd = metrics(old.wealth.pct_change().iloc[1:], years)
             staged_cagr, staged_dd = metrics(staged.wealth.pct_change().iloc[1:], years)
             annual = (1+returns).groupby(returns.index.str[:4]).prod()-1
             filled = orders[orders.qty != 0]
@@ -362,6 +373,7 @@ def run(end):
                        stress_cagr=stress_cagr, stress_dd=stress_dd, stale_days=int((daily.stale>0).sum()),
                        delay_cagr=delay_cagr, delay_dd=delay_dd,
                        legacy_cagr=legacy_cagr, legacy_dd=legacy_dd, staged_cagr=staged_cagr, staged_dd=staged_dd,
+                       cn04_cagr=cn04_cagr, cn04_dd=cn04_dd, guard=int(orders.status.eq('guard').sum()),
                        deferred_days=int((daily.deferred > 0).sum()),
                        vendor_limits=int((orders.limit_source == 'ftshare').sum()),
                        estimated_limits=int((orders.limit_source == 'estimated').sum()),
@@ -416,19 +428,25 @@ def run(end):
     print('F / S different:', audit['changed'], '/', audit['signals'])
     attribution = pd.json_normalize(details, ['drawdown','sources'],
                                     ['capital','id', *[['drawdown',field] for field in ('peak','trough','recovered','peak_nav','trough_nav')]])
-    for name, table in [('summary',summary), ('daily',pd.concat(ledgers)), ('trades',pd.concat(tickets)),
+    ledger = pd.concat(ledgers, ignore_index=True)
+    folds, omissions = validation.selection(ledger)
+    for name, table in [('summary',summary), ('daily',ledger), ('trades',pd.concat(tickets)),
+                        ('cutoffs',cutoffs), ('selection',folds), ('omissions',omissions),
                         ('drawdown',attribution),
                         ('crises',pd.DataFrame(crises)), ('scores',scores), ('targets',weights),
                         ('positions',pd.concat(books))]:
         table.to_csv(ROOT / f'{name}.csv', index=False, float_format='%.10g')
     audit['targets_sha256'] = digest(ROOT / 'targets.csv')
     audit['summary_sha256'] = digest(ROOT / 'summary.csv')
+    audit['validation'] = dict(development_end=validation.DEVELOPMENT_END, months=len(cutoffs),
+                               decisions=int(cutoffs.checked.sum()), scores=int(cutoffs.eligible.sum()),
+                               sha256={name:digest(ROOT/f'{name}.csv') for name in ('cutoffs','selection','omissions')})
     (ROOT / 'audit.json').write_text(json.dumps(audit, indent=2, allow_nan=False))
     notes = [f"FTShare · {audit['stocks']} 只历年入池股票、6 只基础 ETF。年末成交额前 80 非指数成分，有选样偏差。",
              'C、L、V、N、G、D、H 是看过首轮结果后的追加探索。分期与去 2020 年不是独立样本外。',
              f"已确认 {len(events)} 次历史事件，{audit['signals']} 次月末决策中 F / S 名单有 {audit['changed']} 次不同。",
-             '月末收盘决策，次日开盘执行；若需卖出，买单统一再晚一开盘，仅使用上日结余。最后一年未满年。仅模拟。',
-             '限价优先采用 FTShare，缺记录才估算。' if limits else '未载入 FTShare 限价，全部为估算，非完整 CN04。',
+             '月末决策，次日开盘执行；有卖单则买入再晚一开盘。买单按除权参考价上浮 1% 预留现金，超限不买。仅模拟。',
+             '限价优先采用 FTShare，缺记录才估算。' if limits else '未载入 FTShare 限价，全部为估算，非完整 CN12。',
              '低于整手留现金；科创板买入至少 200 股。未成交次数含不足一手、资金不足和受阻卖出重试。',
              f"基础 ETF 共缺 {sum(audit['etf_gaps'].values())} 个证券日，缺行情不交易，持仓沿用前收。份额折算及分红近似。",
              '费用含最低佣金 5 元和模拟滑点。停牌按最后收盘估值，除权日近似入账。15% 回撤是观察线，不是承诺。']
@@ -442,6 +460,7 @@ def run(end):
                   dates=dates.strftime('%Y-%m-%d').tolist(), runs=details, notes=notes, checks=audit['checks'],
                   minutes=minute_rows, bonds=controls, sectors=audit.get('sectors'),
                   styles=audit['styles'], sources=json.loads(by_fund.to_json(orient='records')),
+                  validation=audit['validation'], folds=folds.to_dict('records'), omissions=omissions.to_dict('records'),
                   sizing=audit['sized'], sized=json.loads(sized[sized.scenario=='base'].to_json(orient='records')),
                   dividends=audit['dividends'], lots=json.loads(lot_table.to_json(orient='records')))
     if industry:

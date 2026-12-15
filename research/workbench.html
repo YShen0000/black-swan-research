@@ -182,6 +182,9 @@ li::marker { color: var(--accent) }
         <a download href="lots.csv">整手预算<small>lots.csv</small></a>
         <a download href="sized_targets.csv">补位目标<small>sized_targets.csv</small></a>
         <a download href="asset_years.csv">ETF 年度损益<small>asset_years.csv</small></a>
+        <a download href="cutoffs.csv">月末截断<small>cutoffs.csv</small></a>
+        <a download href="selection.csv">逐年选模<small>selection.csv</small></a>
+        <a download href="omissions.csv">逐年剔除<small>omissions.csv</small></a>
         <a download href="audit.json">审计记录<small>audit.json</small></a>
       </div>
     </details>
@@ -214,6 +217,17 @@ li::marker { color: var(--accent) }
       <svg id="chart" role="slider" tabindex="0" aria-label="按日期查看，左右键逐日移动" aria-valuemin="0"></svg>
       <div class="logic"><b>策略逻辑</b><span id="logic"></span></div>
     </div>
+  </section>
+  <section class="panel" id="validation">
+    <div class="heading row spread"><h2>结果是否依赖某一年？</h2><small>CN12 · 已看过的开发集，非独立样本外</small></div>
+    <div class="heading" id="omissionRange"></div>
+    <details>
+      <summary>查看时点核对与逐年选模</summary>
+      <div class="heading"><small id="cutoffNote"></small></div>
+      <div class="heading"><b id="selectionResult"></b></div>
+      <div class="scroll" id="folds"></div>
+      <div class="heading"><small>同档所有主方案从 2018 年起累积训练，至少三年；按当时日收益夏普选第一，次年在各自原账户上比较，未拼接成可交易组合。模型本身已参考这段历史，不能据此选上线策略。</small></div>
+    </details>
   </section>
   <section class="panel" id="loss">
     <div class="heading row spread"><h2>最大回撤来自哪里？</h2><small id="lossPeriod"></small></div>
@@ -408,8 +422,21 @@ function showStyles(tests) {
   element('styleVerdict').textContent = `三档一致性：倒波动配比${verdict('inverse')}，波动降仓${verdict('scale')}。PR 本档${gate.passed ? '通过' : '未通过：'+failed.join('；')}。`;
 }
 
+function showValidation() {
+  const rows = report.omissions.filter(row => row.capital === current.capital && row.id === current.id).sort((first,second) => first.cagr - second.cagr);
+  const worst = rows[0];
+  element('omissionRange').textContent = `${current.id} · 在 ${rows.length} 个完整年度中每次剔除一年，其余年度复合年化为 ${percent(worst.cagr)} 至 ${percent(rows.at(-1).cagr)}。剔除 ${worst.excluded} 年时最低${worst.cagr <= 0 ? '，触发单年敏感警示' : ''}。不重算信号和持仓。`;
+  const audit = report.validation;
+  element('cutoffNote').textContent = `${audit.months} 个月末仅保留当时可用的行情和当期股票池重算，${amount(audit.decisions)} 组目标或排序、${amount(audit.scores)} 行股票评分与全量结果一致。无法排除供应商事后修订或固定 ETF 存续偏差。`;
+  const folds = report.folds.filter(row => row.capital === current.capital);
+  element('selectionResult').textContent = `按历史夏普选出的方案，次年有 ${folds.filter(row => row.gain > row.median).length}/${folds.length} 年超过同档策略中位数`;
+  element('folds').innerHTML = `<table aria-label="逐年选模诊断"><thead><tr><th>检验年</th><th>入选</th><th>该年收益</th><th>全组中位数</th><th>收益排名</th><th>该年回撤</th><th>训练末日</th><th>训练夏普</th></tr></thead>
+    <tbody>${folds.map(row => `<tr><th>${row.year}</th><td>${escapeText(row.id)}</td><td>${percent(row.gain)}</td><td>${percent(row.median)}</td><td>${row.rank}/${row.count}</td><td>${percent(row.dd)}</td><td>${row.trained_through}</td><td>${decimal(row.train_sharpe)}</td></tr>`).join('')}</tbody></table>`;
+}
+
 function render() {
   current = group.find(run => run.id === strategy.value);
+  showValidation();
   element('name').textContent = current.name;
   element('code').textContent = current.id === 'B' ? 'B · 基准' : current.id;
   element('logic').textContent = current.logic || '—';
@@ -461,8 +488,9 @@ function render() {
   }
   const executions = [
     ['旧版 · 同开盘',current.legacy_cagr,current.legacy_dd,`买入超过前日现金 ${current.legacy_funded_days} 天`],
-    ['分步 · 估算限价',current.staged_cagr,current.staged_dd,'先卖后买，买入不预支回款'],
-    ['主回测 · 分步',current.cagr,current.dd,`买入顺延 ${current.deferred_days} 天次 · 沿用旧价 ${current.stale_days} 天 · ST 持仓 ${current.restricted_days} 天`]
+    ['旧版 · CN04',current.cn04_cagr,current.cn04_dd,'开盘后才按成交价缩量，仅供比较'],
+    ['盘前预留 · 估算限价',current.staged_cagr,current.staged_dd,'整手数量与资金在开盘前锁定'],
+    ['主回测 · CN12',current.cagr,current.dd,`超出买入限价 ${current.guard} 次 · 买入顺延 ${current.deferred_days} 天次 · 沿用旧价 ${current.stale_days} 天 · ST 持仓 ${current.restricted_days} 天`]
   ];
   element('funding').innerHTML = `<table><thead><tr><th>成交方式</th><th>年化收益</th><th>最大回撤</th><th>执行记录</th></tr></thead>
     <tbody>${executions.map(([label, cagr, dd, note]) => `<tr><th>${label}</th><td>${percent(cagr)}</td><td>${percent(dd)}</td><td>${note}</td></tr>`).join('')}</tbody></table>`;
@@ -489,7 +517,7 @@ function render() {
     element('affordability').hidden = !sized && !['Q','Y','U'].includes(current.id);
     if (!element('affordability').hidden) showLots();
   }
-  element('checks').textContent = 'CN04 · 本资金档对照：' + checks.map(row => row.id === 'G'
+  element('checks').textContent = 'CN12 · 本资金档对照：' + checks.map(row => row.id === 'G'
     ? `G ${row.gold_sensitive ? '触发黄金依赖警示' : '未触发黄金依赖警示'}`
     : `${row.id} ${row.failed.length ? '未通过：'+row.failed.map(key => tests[key]).join('、') : '本档通过'}`).join('；');
   const scenarios = [['2018–2021','early'],['2022 至今','late'],['去掉 2020','ex2020'],['双倍费用','stress'],['晚一天成交','delay']];
@@ -678,7 +706,7 @@ if (report?.runs?.length) {
   if (report.minutes?.length) {
     files.querySelector('.downloads').insertAdjacentHTML('beforeend', '<a download href="intraday.csv">分时汇总<small>intraday.csv</small></a><a download href="minute_trades.csv">分时成交<small>minute_trades.csv</small></a>');
   }
-  element('period').textContent = `${report.start} 至 ${report.end} · ${amount(report.dates.length)} 个观测日`;
+  element('period').textContent = `${report.start} 至 ${report.end} · CN12 盘前预留 · 开发集模拟`;
   const capitals = [...new Set(report.runs.map(run => run.capital))].sort((first, second) => first - second);
   capital.replaceChildren(...capitals.map(value => new Option(capitalLabel(value), value)));
   capital.value = capitals.includes(10000) ? 10000 : report.runs.find(run => run.id === 'M')?.capital ?? capitals[0];
