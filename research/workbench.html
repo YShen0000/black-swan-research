@@ -162,7 +162,8 @@ li::marker { color: var(--accent) }
       </svg>
       黑天鹅研究<span>策略工作台</span>
     </div>
-    <nav class="row" aria-label="页内导航">
+    <nav class="row" aria-label="工作台导航">
+      <a href="forward.html">前瞻档案</a>
       <a href="#compare">策略对比</a><a href="#annual">年度收益</a><a href="#holdings">期末仓位</a><a href="#notes">研究说明</a>
     </nav>
     <details id="files">
@@ -219,6 +220,7 @@ li::marker { color: var(--accent) }
     </div>
   </section>
   <section class="panel" id="validation">
+    <div class="heading row spread"><a href="forward.html">查看前瞻信号档案 →</a><small>CN14 · 与历史回测分开，离线刷新：python3 -m research.forward status</small></div>
     <div class="heading row spread"><h2>结果是否依赖某一年？</h2><small>CN12 · 已看过的开发集，非独立样本外</small></div>
     <div class="heading" id="omissionRange"></div>
     <details>

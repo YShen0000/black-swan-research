@@ -7,6 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
+import numpy as np
 import pandas as pd
 
 from .freeze import ETFS, ROOT, candles, digest
@@ -50,7 +51,7 @@ def preview(days, prices, weights, cash, holdings):
     return pd.DataFrame(result)
 
 
-def check(asof, holdings=None, frozen=False):
+def market_inputs(asof, frozen=False, *, month_end_only=False):
     today = datetime.now(ZoneInfo('Asia/Shanghai'))
     end = datetime.strptime(asof, '%Y%m%d').date()
     if end > today.date() or (end == today.date() and today.hour < 16):
@@ -73,31 +74,44 @@ def check(asof, holdings=None, frozen=False):
         raise ValueError('Cannot verify a completed month boundary')
     signal = max((day for day, following in zip(calendar, calendar[1:])
                   if day <= asof and day[:6] != following[:6]), default=None)
-    if not signal:
+    if not signal or (month_end_only and signal != asof):
         raise ValueError('No confirmed month-end')
     sessions = [day for day in calendar if day <= signal][-200:]
+    execution_days = calendar[calendar.index(signal):][:3]
+    if len(execution_days) != 3:
+        raise ValueError('Cannot verify the two sessions after the signal')
     if frozen:
         frame = pd.read_parquet(source, filters=[('day','>=',sessions[0]), ('day','<=',signal), ('symbol','in',ETFS)])
     else:
         frame = candles(api, list(ETFS), sessions[0], signal, 'etf')
-    close = frame.pivot(index='day', columns='symbol', values='close').reindex(index=sessions, columns=ETFS).astype(float)
-    if (len(sessions) != 200 or not frame.day.isin(sessions).all() or not (close > 0).all().all()
-            or not (frame.volume.astype(float) > 0).all()):
-        raise ValueError('Incomplete or invalid ETF history, no signal')
-    adjusted = close.copy()
-    for symbol in ETFS:
-        if frozen:
-            factors = frame[frame.symbol == symbol].set_index('day').adj_factor.reindex(sessions)
-        else:
+        changes = []
+        for symbol in ETFS:
             rows = api.etf_adjust_factor(symbol=symbol, start_date=sessions[0], end_date=signal,
                                          page_size=500, all_pages=True)
-            factors = rows.set_index(rows.trade_date.astype(str)).adj_factor.astype(float).reindex(sessions)
-        if not (factors > 0).all():
-            raise ValueError(f'Missing factor for {symbol}')
-        adjusted[symbol] *= factors.cumprod()
-    execution_days = calendar[calendar.index(signal):][:3]
-    if len(execution_days) != 3:
-        raise ValueError('Cannot verify the two sessions after the signal')
+            if set(rows.symbol) != {symbol} or sorted(rows.trade_date.astype(str)) != sessions:
+                raise ValueError(f'Unexpected adjustment history for {symbol}')
+            changes.append(rows.assign(day=rows.trade_date.astype(str))[['day','symbol','adj_factor']])
+        frame = frame.merge(pd.concat(changes), how='left', on=['day','symbol'], validate='1:1')
+    data = frame.set_index(['day','symbol'])[['open','close','volume','adj_factor']].astype(float).sort_index()
+    if not data.index.equals(pd.MultiIndex.from_product([sessions, sorted(ETFS)])):
+        raise ValueError('ETF history does not match the trading calendar')
+    return data, execution_days
+
+
+def prices(data):
+    if (len(data) != 200 * len(ETFS) or not np.isfinite(data).all().all() or not data.gt(0).all().all()):
+        raise ValueError('Incomplete or invalid ETF history, no signal')
+    close = data.close.unstack()[list(ETFS)]
+    adjusted = close * data.adj_factor.unstack()[list(ETFS)].cumprod()
+    if not np.isfinite(adjusted).all().all() or not adjusted.gt(0).all().all():
+        raise ValueError('Invalid adjusted prices')
+    return close, adjusted
+
+
+def check(asof, holdings=None, frozen=False):
+    data, execution_days = market_inputs(asof, frozen)
+    signal = execution_days[0]
+    close, adjusted = prices(data)
     accounts = [account(holdings)] if holdings else [(capital, {}) for capital in (10000, 100000, 1000000)]
     records = []
     for key, weights in rotation(adjusted, signal).items():
