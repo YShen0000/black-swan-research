@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from . import styles
+from . import direction, styles
 from .freeze import ETFS, FUNDS, STOCK
 
 BENCH = '510300.SH'
@@ -31,6 +31,7 @@ STRATEGIES = {
     'U': ('六成股息低波', '高股息与低波动各占一半排名，前五只各 12%。股息按送转调整，零记录按零计。'),
     'X': ('六成红利 ETF', '每月将 60% 资金配置到红利 ETF 510880，其余留现金。'),
     **styles.STRATEGIES,
+    **direction.STRATEGIES,
 }
 
 
@@ -118,6 +119,8 @@ def targets(data, manifest, *, signal=None):
         for key, allocation in rotation(prices, day).items():
             plans[key][day] = allocation
         for key, allocation in styles.allocate(prices, day, plans['V'][day]).items():
+            plans[key][day] = allocation
+        for key, allocation in direction.allocate(prices, day).items():
             plans[key][day] = allocation
         plans['A'][day] = {BENCH: .5, '511010.SH': .3, '518880.SH': .2}
         plans['C'][day] = {BENCH: .6}

@@ -229,6 +229,12 @@ li::marker { color: var(--accent) }
       <div class="heading"><small>同档所有主方案从 2018 年起累积训练，至少三年；按当时日收益夏普选第一，次年在各自原账户上比较，未拼接成可交易组合。模型本身已参考这段历史，不能据此选上线策略。</small></div>
     </details>
   </section>
+  <section class="panel" id="direction" hidden>
+    <div class="heading row spread"><h2>买强还是买弱？</h2><small>CN13 · 同池、六成目标仓位，实际仓位有差异</small></div>
+    <div class="scroll" id="directionTable"></div>
+    <div class="heading" id="directionTests"></div>
+    <div class="heading"><small>只检验短期反转 R20 和中期延续 E120。逐年剔除差为剩余七年年化减同窗反向组年化的最低值。双侧符号翻转仅校正这两个窗口，八年历史不足以证明未来有效。完整否决项见 audit.json → direction。</small></div>
+  </section>
   <section class="panel" id="loss">
     <div class="heading row spread"><h2>最大回撤来自哪里？</h2><small id="lossPeriod"></small></div>
     <div class="heading"><span id="lossSummary"></span></div>
@@ -434,9 +440,24 @@ function showValidation() {
     <tbody>${folds.map(row => `<tr><th>${row.year}</th><td>${escapeText(row.id)}</td><td>${percent(row.gain)}</td><td>${percent(row.median)}</td><td>${row.rank}/${row.count}</td><td>${percent(row.dd)}</td><td>${row.trained_through}</td><td>${decimal(row.train_sharpe)}</td></tr>`).join('')}</tbody></table>`;
 }
 
+function showDirection() {
+  const keys = ['EQ','R20','E20','E120','R120'];
+  element('direction').hidden = !keys.includes(current.id);
+  if (element('direction').hidden) return;
+  const checks = report.direction.reports.filter(row => row.capital === current.capital);
+  const rows = keys.map(key => group.find(run => run.id === key));
+  element('directionTable').innerHTML = `<table aria-label="同预算强弱对照"><thead><tr><th>策略</th><th>年化</th><th>回撤</th><th>平均实仓</th><th>去 2020 年化</th><th>成交笔数</th><th>费用（元）</th></tr></thead>
+    <tbody>${rows.map(row => `<tr class="${row === current ? 'active' : ''}"><th>${row.id} · ${escapeText(row.name)}</th><td>${percent(row.cagr)}</td><td>${percent(row.dd)}</td><td>${percent(row.exposure)}</td><td>${percent(row.ex2020_cagr)}</td><td>${row.trades}</td><td>${amount(row.fees)}</td></tr>`).join('')}</tbody></table>`;
+  element('directionTests').textContent = checks.map(row => {
+    const worst = row.minima[row.opposite];
+    return `${row.id} 对 ${row.opposite}：逐年剔除差最低 ${(100 * worst.gap).toFixed(2)} 个百分点（去 ${worst.year}），校正 p = ${row.adjusted.toFixed(3)}。`;
+  }).join(' ') + ` 三档通过方向检验：${report.direction.supported.join('、') || '无'}；模拟候选：${report.direction.candidates.join('、') || '无'}。`;
+}
+
 function render() {
   current = group.find(run => run.id === strategy.value);
   showValidation();
+  showDirection();
   element('name').textContent = current.name;
   element('code').textContent = current.id === 'B' ? 'B · 基准' : current.id;
   element('logic').textContent = current.logic || '—';

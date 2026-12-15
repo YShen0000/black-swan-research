@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import sector, styles, validation
+from . import direction, sector, styles, validation
 from .freeze import ETFS, FUNDS, ROOT, SECTORS, STOCK, digest
 from .intraday import match, windows
 from .model import SIZED, STRATEGIES, min_shares, simulate, sized_target, targets
@@ -61,6 +61,10 @@ def dividend_checks(summary, sized=False):
 
 def reconcile(daily, orders, holdings, capital, *, intraday=False):
     fills = orders[orders.qty != 0]
+    odd = fills[fills.qty % 100 != 0]
+    if not odd.empty and ((odd.qty > 0).any() or (odd.qty != odd.requested).any() or
+                          not odd.merge(holdings, on=['day','symbol']).empty):
+        raise ValueError('Odd lots only allowed on full liquidation')
     transfers = (fills.qty*fills.price + fills.cost).groupby(fills.day).sum().reindex(daily.index, fill_value=0.)
     buys = fills[fills.qty > 0]
     costs = (buys.qty*buys.price + buys.cost).groupby(buys.day).sum().reindex(daily.index, fill_value=0.)
@@ -135,7 +139,7 @@ def bond_control(key, capital, plan, days, bars, flags, limits, original, years,
 def minute_replay(summary, plans, days, bars, flags, limits, path, years, audit, controls):
     sessions = [day for prev, day in zip(days, days[1:]) if prev in plans['V']]
     quotes, reference, audit['minutes'] = windows(path, sessions, bars)
-    keys = ['V','H','R','G','X',*styles.STRATEGIES]
+    keys = ['V','H','R','G','X',*styles.STRATEGIES,*direction.STRATEGIES]
     if 'sectors' in audit:
         extra, marks, audit['sectors']['minutes'] = windows(path.parent/'sectors'/'cn05.parquet', sessions, bars, SECTORS)
         quotes.update(extra)
@@ -159,7 +163,7 @@ def minute_replay(summary, plans, days, bars, flags, limits, path, years, audit,
                                 for order in orders.itertuples()]
             fills = orders[orders.qty != 0]
             shares = fills.qty.abs()/fills.volume
-            if ((fills.qty%100 != 0).any() or (fills.day <= fills.signal).any() or (fills.volume <= 0).any()
+            if ((fills.day <= fills.signal).any() or (fills.volume <= 0).any()
                     or (cap and (shares > cap/100).any())):
                 raise ValueError('Invalid window fill')
             labels = dict(capital=base.capital, id=base.id, cap_pct=cap or 'uncapped')
@@ -430,6 +434,7 @@ def run(end):
                                     ['capital','id', *[['drawdown',field] for field in ('peak','trough','recovered','peak_nav','trough_nav')]])
     ledger = pd.concat(ledgers, ignore_index=True)
     folds, omissions = validation.selection(ledger)
+    audit['direction'] = direction.checks(summary, ledger, omissions, minute_rows)
     for name, table in [('summary',summary), ('daily',ledger), ('trades',pd.concat(tickets)),
                         ('cutoffs',cutoffs), ('selection',folds), ('omissions',omissions),
                         ('drawdown',attribution),
@@ -459,7 +464,7 @@ def run(end):
     report = dict(start=dates[0].date().isoformat(), end=dates[-1].date().isoformat(),
                   dates=dates.strftime('%Y-%m-%d').tolist(), runs=details, notes=notes, checks=audit['checks'],
                   minutes=minute_rows, bonds=controls, sectors=audit.get('sectors'),
-                  styles=audit['styles'], sources=json.loads(by_fund.to_json(orient='records')),
+                  styles=audit['styles'], direction=audit['direction'], sources=json.loads(by_fund.to_json(orient='records')),
                   validation=audit['validation'], folds=folds.to_dict('records'), omissions=omissions.to_dict('records'),
                   sizing=audit['sized'], sized=json.loads(sized[sized.scenario=='base'].to_json(orient='records')),
                   dividends=audit['dividends'], lots=json.loads(lot_table.to_json(orient='records')))

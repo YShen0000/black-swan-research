@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from . import sector
+from . import direction, sector
 from .freeze import ETFS, SECTORS, STOCK
 from .model import SIZED, targets
 
@@ -60,6 +60,15 @@ def check_signals(panel, manifest, plans, scores, events, diagnostics):
         local.update({key: ordered[key[0]] for key in SIZED})
         if set(local) != set(plans):
             raise ValueError(f'Unaudited strategy at {day}')
+        neutral = local['EQ'][day]
+        for window in (20, 120):
+            strong, weak = local[f'E{window}'][day], local[f'R{window}'][day]
+            if not neutral and not strong and not weak:
+                continue
+            if (len(strong) != 2 or len(weak) != 2 or set(strong) | set(weak) != set(direction.EQUITY)
+                    or neutral != dict.fromkeys(direction.EQUITY, .15)
+                    or any(weight != .3 for weight in (*strong.values(), *weak.values()))):
+                raise ValueError(f'Unmatched ETF budgets at {day}, window {window}')
         for key, plan in plans.items():
             if plan.get(day) != local[key].get(day):
                 raise ValueError(f'Full-history and cutoff targets differ for {key} at {day}')
