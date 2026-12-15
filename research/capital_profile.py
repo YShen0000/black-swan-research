@@ -26,7 +26,7 @@ def load() -> pd.DataFrame:
     panel = pd.read_parquet(folder / "cn01.parquet", columns=["day", "symbol", "close", "st", "suspended"])
     if panel.duplicated(["day", "symbol"]).any():
         raise ValueError("Duplicate stock-day panel")
-    panel = panel[panel.symbol.str.contains(r"\.(SH|SZ)$", regex=True)].copy()
+    panel = panel[panel.symbol.str.contains(r"\.(?:SH|SZ)$", regex=True)].copy()
     panel["close"] = pd.to_numeric(panel.close, errors="coerce")
     panel["st"] = panel.st.astype(bool)
     panel["suspended"] = panel.suspended.astype(bool)
