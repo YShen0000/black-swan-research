@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import breadth, continuity, direction, sector, sessions, styles, validation
+from . import breadth, continuity, direction, sector, sessions, styles, topups, validation
 from .freeze import ETFS, FUNDS, ROOT, SECTORS, STOCK, digest
 from .forward import POLICIES
 from .intraday import match, windows
@@ -257,6 +257,41 @@ def continuity_replay(panel, calendar, reference, rejected, days, bars, flags, l
                 stress=continuity.impact(results), sha256=digest(ROOT/'continuity.csv'))
 
 
+def topup_replay(plans, parity, days, bars, flags, limits, years, controls):
+    quotes = {day: {symbol: bars[day][symbol] for symbol in ETFS if symbol in bars[day]} for day in days}
+    rejected = parity['rejected']
+    if any(entry.startswith(day+' ') for day, errors in rejected.items() for entry in errors):
+        raise ValueError('CN20 needs complete signal-day prices')
+    accounts, skipped, omissions = [], [], {}
+    for key in ('V','H'):
+        plan = {day: {} if day in rejected else weights for day, weights in plans[key].items()}
+        ledgers = []
+        for capital in (10000, 100000, 1000000):
+            for scenario, multiplier, delay in [('base',1,1), ('stress',2,1), ('delay',1,2)]:
+                for filtered in (False, True):
+                    daily, orders, book, blocked = topups.replay(capital, plan, days, quotes, flags, limits,
+                                                                 multiplier, delay, filtered)
+                    reconcile(daily, orders, pd.DataFrame(book, columns=POSITION_FIELDS), capital)
+                    if scenario == 'base':
+                        ledgers.append(daily.reset_index().assign(capital=capital, id='filtered' if filtered else 'control'))
+                    labels = dict(id=key, capital=capital, scenario=scenario)
+                    skipped.extend(dict(**labels, **entry) for entry in blocked)
+                    returns = daily.wealth.pct_change().iloc[1:]
+                    cagr, dd = metrics(returns, years)
+                    row = dict(**labels, filtered=filtered, skipped=len(blocked), cagr=cagr, dd=dd,
+                               fees=orders.cost.sum(), exposure=(1-daily.cash/daily.wealth).iloc[1:].mean(),
+                               trades=int(orders.qty.ne(0).sum()), terminal=daily.wealth.iloc[-1], **segments(returns))
+                    if key == 'V' and not filtered:
+                        control = next(item for item in controls if item['policy']=='exit' and item['capital']==capital
+                                       and item['scenario']==scenario)
+                        if any(row[field] != control[field] for field in ('cagr','dd','fees','trades','terminal')):
+                            raise ValueError('CN20 baseline differs from CN19 exit policy')
+                    accounts.append(row)
+        _, omissions[key] = validation.selection(pd.concat(ledgers))
+    pd.DataFrame(skipped).to_csv(ROOT/'topups.csv', index=False, float_format='%.12g')
+    return dict(**topups.compare(accounts, omissions), sha256=digest(ROOT/'topups.csv'))
+
+
 def run(end):
     if end > validation.DEVELOPMENT_END:
         raise ValueError('Forward data is reserved; do not reselect models on it')
@@ -496,6 +531,7 @@ def run(end):
     audit['breadth']['sha256'] = digest(ROOT/'breadth.csv')
     audit['continuity'] = continuity_replay(panel, manifest['calendar'], plans['V'], parity['rejected'],
                                             days, bars, flags, limits, years)
+    audit['topups'] = topup_replay(plans, parity, days, bars, flags, limits, years, audit['continuity']['accounts'])
     session_table = pd.concat(session_days, ignore_index=True)
     session_table.to_csv(ROOT/'sessions.csv', index=False, float_format='%.12g')
     pd.concat(session_sources, ignore_index=True).to_csv(ROOT/'session_assets.csv', index=False, float_format='%.12g')
@@ -534,7 +570,7 @@ def run(end):
     report = dict(start=dates[0].date().isoformat(), end=dates[-1].date().isoformat(),
                   dates=dates.strftime('%Y-%m-%d').tolist(), runs=details, notes=notes, checks=audit['checks'],
                   minutes=minute_rows, bonds=controls, sectors=audit.get('sectors'), sessions=audit['sessions'],
-                  continuity=audit['continuity'],
+                  continuity=audit['continuity'], topups=audit['topups'],
                   styles=audit['styles'], direction=audit['direction'], sources=json.loads(by_fund.to_json(orient='records')),
                   breadth=audit['breadth'], warnings=json.loads(warning_table.to_json(orient='records')),
                   validation=audit['validation'], folds=folds.to_dict('records'), omissions=omissions.to_dict('records'),

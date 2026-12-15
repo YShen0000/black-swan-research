@@ -163,6 +163,7 @@ li::marker { color: var(--accent) }
       黑天鹅研究<span>策略工作台</span>
     </div>
     <nav class="row" aria-label="工作台导航">
+      <a href="http://127.0.0.1:8876/" title="先在仓库运行 python3 -m research.studio">研究实验室 ↗</a>
       <a href="forward.html">前瞻档案</a>
       <a href="#compare">策略对比</a><a href="#annual">年度收益</a><a href="#holdings">期末仓位</a><a href="#notes">研究说明</a>
     </nav>
@@ -187,6 +188,7 @@ li::marker { color: var(--accent) }
         <a download href="asset_years.csv">ETF 年度损益<small>asset_years.csv</small></a>
         <a download href="cutoffs.csv">月末截断<small>cutoffs.csv</small></a>
         <a download href="continuity.csv">缺数情景<small>continuity.csv</small></a>
+        <a download href="topups.csv">补买过滤记录<small>topups.csv</small></a>
         <a download href="breadth.csv">个股广度与次月风险<small>breadth.csv</small></a>
         <a download href="selection.csv">逐年选模<small>selection.csv</small></a>
         <a download href="omissions.csv">逐年剔除<small>omissions.csv</small></a>
@@ -251,6 +253,17 @@ li::marker { color: var(--accent) }
       <summary>查看额外缺一天、费用翻倍和延迟成交的风险</summary>
       <div class="heading"><small>另遮蔽每年首个交易日一只 ETF 的信号输入，交易和估值价格不变。各年六次暂停或退出可能完全相同，超线次数不是概率。差值相对各方案原快照，单位为百分点。</small></div>
       <div class="scroll" id="outageStress"></div>
+    </details>
+  </section>
+  <section class="panel" id="topups" hidden>
+    <div class="heading row spread"><h2>少补买，省下的费用够吗？</h2><small>CN20 · 仅 V 与 H</small></div>
+    <div class="heading"><small>两组均按历史输入不全时转现金的口径重跑，并非上方原策略。只过滤已有持仓中按月末价格估算不足 1 万元的补买。拦截是决策次数，不是节省的成交笔数。</small></div>
+    <div class="heading" id="topupResult"></div>
+    <div class="scroll" id="topupAccounts"></div>
+    <details>
+      <summary>查看分期、逐年剔除与执行压力</summary>
+      <div class="scroll" id="topupTests"></div>
+      <div class="heading"><small id="topupOmit"></small></div>
     </details>
   </section>
   <section class="panel" id="stockBreadth" hidden>
@@ -541,6 +554,25 @@ function showContinuity() {
     <tbody>${stress.map(row => `<tr><th>${names[row.policy]}</th><td>${risk(row,'stress')}</td><td>${risk(row,'delay')}</td><td>${row.breaches}/${row.cases}</td><td>${decimal(row.cagr_delta*100)}</td><td>${escapeText(row.return_case)}</td><td>${decimal(row.dd_delta*100)}</td><td>${escapeText(row.risk_case)}</td></tr>`).join('')}</tbody></table>`;
 }
 
+function showTopups() {
+  element('topups').hidden = !['V','H'].includes(current.id);
+  if (element('topups').hidden) return;
+  const matches = row => row.capital === current.capital && row.id === current.id;
+  const study = report.topups;
+  const result = study.comparisons.find(matches);
+  const rows = study.accounts.filter(matches);
+  const main = rows.filter(row => row.scenario === 'base');
+  const verdict = study.candidate ? '只列为待观察候选' : '未通过，不采用';
+  element('topupResult').textContent = `${current.id} · 终值差 ${decimal(result.saved+result.residual)} 元 = 节约费用 ${decimal(result.saved)} 元 + 其余持仓和资金路径差 ${decimal(result.residual)} 元。两策略三档联合判定：${verdict}。`;
+  element('topupAccounts').innerHTML = `<table aria-label="补买过滤对照"><thead><tr><th>处理</th><th>年化</th><th>回撤</th><th>平均实仓</th><th>成交</th><th>拦截</th><th>费用（元）</th><th>终值（元）</th></tr></thead>
+    <tbody>${main.map(row => `<tr><th>${row.filtered ? '跳过小额补买' : '正常调仓'}</th><td>${percent(row.cagr)}</td><td>${percent(row.dd)}</td><td>${percent(row.exposure)}</td><td>${row.trades}</td><td>${row.skipped}</td><td>${decimal(row.fees)}</td><td>${decimal(row.terminal)}</td></tr>`).join('')}</tbody></table>`;
+  const tests = [['2018–21','base','early_'],['2022 起','base','late_'],['去 2020','base','ex2020_'],['双倍费','stress',''],['晚一天','delay','']];
+  element('topupTests').innerHTML = `<table aria-label="补买过滤压力测试"><thead><tr><th>情景</th><th>正常年化</th><th>正常回撤</th><th>过滤年化</th><th>过滤回撤</th></tr></thead>
+    <tbody>${tests.map(([name,scenario,prefix]) => `<tr><th>${name}</th>${rows.filter(row => row.scenario === scenario).map(row => `<td>${percent(row[prefix+'cagr'])}</td><td>${percent(row[prefix+'dd'])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const [year, gap] = Object.entries(result.omissions).sort((left,right) => left[1]-right[1])[0];
+  element('topupOmit').textContent = `2018–2025 逐次去掉一年，过滤减正常的最低年化差为 ${decimal(100*gap)} 个百分点（去掉 ${year} 年）。仅重算收益统计，没有重选持仓。`;
+}
+
 function showBreadth() {
   const panel = element('stockBreadth');
   panel.hidden = !['BT','IT','BV','IV'].includes(current.id);
@@ -576,6 +608,7 @@ function render() {
   current = group.find(run => run.id === strategy.value);
   showValidation();
   showContinuity();
+  showTopups();
   showBreadth();
   showDirection();
   element('name').textContent = current.name;
