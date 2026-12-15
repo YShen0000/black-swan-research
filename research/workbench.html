@@ -174,6 +174,7 @@ li::marker { color: var(--accent) }
         <a download href="summary.csv">策略汇总<small>summary.csv</small></a>
         <a download href="daily.csv">每日数据<small>daily.csv</small></a>
         <a download href="trades.csv">交易明细<small>trades.csv</small></a>
+        <a download href="positions.csv">每日持仓<small>positions.csv</small></a>
         <a download href="targets.csv">月末目标<small>targets.csv</small></a>
         <a download href="crises.csv">危机窗口<small>crises.csv</small></a>
         <a download href="scores.csv">选股分数<small>scores.csv</small></a>
@@ -229,6 +230,11 @@ li::marker { color: var(--accent) }
       <div class="scroll" id="events"></div>
     </section>
   </div>
+  <section class="panel" id="audit">
+    <div class="heading row spread"><h2>成交假设对比</h2><small id="coverage"></small></div>
+    <div class="scroll" id="funding"></div>
+    <div class="heading"><small id="checks"></small></div>
+  </section>
   <section class="panel" id="annual">
     <div class="heading row spread"><h2>年度收益</h2><small>按自然年分组 · 首尾年份可能不完整</small></div>
     <div class="scroll" id="years"></div>
@@ -306,6 +312,19 @@ function render() {
         return `<td class="${value > 0 ? 'positive' : value < 0 ? 'negative' : ''}">${value > 0 ? '+' : ''}${percent(value)}</td>`;
       }).join('')}</tr>`).join('')}</tbody></table>` : empty('暂无年度收益');
   element('execution').textContent = `平均 ${decimal(current.avg_positions)} 只 · 不足一手 ${current.below_lot} 次`;
+  element('coverage').textContent = `限价检查 ${current.vendor_limits} 次来自 FTShare，${current.estimated_limits} 次估算 · 异常 ${current.invalid_prices} 次`;
+  const executions = [
+    ['旧版 · 同开盘',current.legacy_cagr,current.legacy_dd,`买入超过前日现金 ${current.legacy_funded_days} 天`],
+    ['分步 · 估算限价',current.staged_cagr,current.staged_dd,'先卖后买，买入不预支回款'],
+    ['主回测 · 分步',current.cagr,current.dd,`买入顺延 ${current.deferred_days} 天次 · 沿用旧价 ${current.stale_days} 天 · ST 持仓 ${current.restricted_days} 天`]
+  ];
+  element('funding').innerHTML = `<table><thead><tr><th>成交方式</th><th>年化收益</th><th>最大回撤</th><th>执行记录</th></tr></thead>
+    <tbody>${executions.map(([label, cagr, dd, note]) => `<tr><th>${label}</th><td>${percent(cagr)}</td><td>${percent(dd)}</td><td>${note}</td></tr>`).join('')}</tbody></table>`;
+  const checks = report.checks.filter(row => row.capital === current.capital);
+  const tests = {cagr:'年化', early_cagr:'前段', late_cagr:'后段', ex2020_cagr:'去 2020', stress_cagr:'双倍费', delay_cagr:'延迟', dd:'回撤', stress_dd:'双倍费回撤', delay_dd:'延迟回撤'};
+  element('checks').textContent = 'CN04 · 本资金档对照：' + checks.map(row => row.id === 'G'
+    ? `G ${row.gold_sensitive ? '触发黄金依赖警示' : '未触发黄金依赖警示'}`
+    : `${row.id} ${row.failed.length ? '未通过：'+row.failed.map(key => tests[key]).join('、') : '本档通过'}`).join('；');
   const scenarios = [['2018–2021','early'],['2022 至今','late'],['去掉 2020','ex2020'],['双倍费用','stress'],['晚一天成交','delay']];
   element('stress').innerHTML = `<table><thead><tr><th>情景</th><th>年化收益</th><th>最大回撤</th></tr></thead>
     <tbody>${scenarios.map(([title, key]) => `<tr><th>${title}</th><td>${percent(current[key+'_cagr'])}</td><td>${percent(current[key+'_dd'])}</td></tr>`).join('')}</tbody></table>`;

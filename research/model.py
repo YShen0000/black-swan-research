@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from .freeze import ETFS
+from .freeze import ETFS, STOCK
 
 BENCH = '510300.SH'
 STRATEGIES = {
@@ -17,6 +17,9 @@ STRATEGIES = {
     'L': ('六成轮动', '追加探索：沿用 R 两个席位，每个降至 30%，其余留现金。不属于独立样本外验证。'),
     'V': ('波动预算轮动', '沿用 R 的席位，用近 60 日组合波动率缩减仓位，年化波动目标 10%，不加杠杆。'),
     'N': ('剔除黄金轮动', '从 L 的产品池剔除黄金后重新排名，仍为每席 30%，检验收益是否依赖黄金。'),
+    'G': ('波动预算去黄金', '在 V 的产品池中剔除黄金，重选两个席位并重新计算波动预算。'),
+    'D': ('分散趋势', '沪深 300、国债、黄金各占三分之一，低于或等于 200 日均线的席位留现金，再按 10% 波动目标缩减。'),
+    'H': ('趋势与轮动各半', 'V 与 D 的目标各占一半，合并同一只 ETF 后在一个账户内整手交易。'),
 }
 
 
@@ -37,6 +40,17 @@ def episodes(prices):
     return events
 
 
+def risk_budget(window, symbols, slot):
+    if not len(symbols):
+        return {}
+    sample = window[list(symbols)].tail(61).pct_change(fill_method=None).dropna()
+    if len(sample) < 50:
+        return {}
+    risk = (sample.sum(axis=1)*slot).std()*np.sqrt(242)
+    scale = min(1., .1/risk) if risk > 0 else 1.
+    return dict.fromkeys(symbols, slot*scale)
+
+
 def rotation(prices, day):
     window = prices.loc[:day, list(ETFS)].tail(200)
     hot = window.iloc[-1] > window.mean().where(window.count() >= 195)
@@ -44,12 +58,14 @@ def rotation(prices, day):
     candidates = ranks[hot & (ranks > 0)]
     leaders = candidates.nlargest(2).index
     others = candidates.drop('518880.SH', errors='ignore').nlargest(2).index
-    sample = window[leaders].tail(61).pct_change(fill_method=None).dropna()
-    risk = (sample.sum(axis=1)*.5).std()*np.sqrt(242)
-    scale = min(1., .1/risk) if risk > 0 else 1.
+    diversified = [symbol for symbol in (BENCH, '511010.SH', '518880.SH') if hot[symbol]]
+    active = risk_budget(window, leaders, .5)
+    trend = risk_budget(window, diversified, 1/3)
+    blend = {symbol: (active.get(symbol, 0.) + trend.get(symbol, 0.))/2
+             for symbol in ETFS if symbol in active or symbol in trend}
     return {'T': {BENCH: 1.} if hot[BENCH] else {}, 'R': dict.fromkeys(leaders, .5),
             'L': dict.fromkeys(leaders, .3), 'N': dict.fromkeys(others, .3),
-            'V': dict.fromkeys(leaders, .5*scale) if len(sample) >= 50 else {}}
+            'V': active, 'G': risk_budget(window, others, .5), 'D': trend, 'H': blend}
 
 
 def targets(data, manifest):
@@ -116,13 +132,25 @@ def fee(day, symbol, amount, selling, multiplier):
     return round((max(5., amount*.00025) + amount*(stamp+transfer+.0005))*multiplier, 2)
 
 
-def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1):
+def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=None, same_open=False,
+             initial_holdings=None, position_log=None):
+    if not np.isfinite(capital) or capital < 0 or delay < 1 or not days or days != sorted(set(days)):
+        raise ValueError('Invalid starting cash, calendar or execution lag')
     cash = float(capital)
-    holdings, marks, pending = {}, {}, {}
+    holdings, marks, pending = dict(initial_holdings or {}), {}, {}
+    if any(not isinstance(qty, int) or qty <= 0 or symbol not in bars[days[0]] for symbol, qty in holdings.items()):
+        raise ValueError('Invalid starting position')
+    if any(symbol not in ETFS and not STOCK.fullmatch(symbol) for symbol in set(holdings).union(*plan.values())):
+        raise ValueError('Outside permitted universe')
+    limits = limits or {}
     ledger, trades, discrepancies = [], [], []
     for index, day in enumerate(days):
         quotes = bars[day]
-        nav = cash + sum(qty*marks[symbol] for symbol, qty in holdings.items())
+        available = cash
+        nav = cash
+        if index:
+            nav += sum(qty*marks[symbol] for symbol, qty in holdings.items())
+        dividends = 0.
         previous = days[index-delay] if index >= delay else None
         if previous in plan:
             weights = plan[previous]
@@ -133,23 +161,29 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1):
                 weight = weights.get(symbol, 0.)
                 target = int(nav*weight / marks[symbol] / 100) * 100 if weight else 0
                 if weight and target == 0 and symbol not in holdings:
-                    trades.append((previous, day, symbol, 0, 0, 0., 0., 'below_lot'))
+                    trades.append((previous, day, symbol, 0, 0, 0., 0., 'below_lot', 'n/a'))
                 if holdings.get(symbol, 0) != target:
                     pending[symbol] = (target, previous)
-        for symbol, qty in list(holdings.items()):
+        for symbol, qty in holdings.items() if index else ():
             bar = quotes.get(symbol)
             if bar and bar.adj_factor != 1:
                 gap = (1+bar.split)/bar.adj_factor + bar.dividend/marks[symbol] - 1
                 if abs(gap) > .01:
                     discrepancies.append(dict(day=day, symbol=symbol, qty=qty, gap=gap))
             if bar and (bar.dividend or bar.split):
+                dividends += qty * bar.dividend
                 cash += qty * bar.dividend
                 holdings[symbol] = round(qty*(1+bar.split))
-                if symbol in pending:
-                    target, signal = pending[symbol]
-                    pending[symbol] = (int(target*(1+bar.split)/100)*100, signal)
             if symbol[:6] in flags[day]:
                 pending[symbol] = (0, days[index-1])
+        for symbol, (target, signal) in pending.items():
+            bar = quotes.get(symbol)
+            if bar and bar.split and (not same_open or symbol in holdings):
+                pending[symbol] = (int(target*(1+bar.split)/100)*100, signal)
+        stage_buys = not same_open and previous in plan and any(
+            target < holdings.get(symbol, 0) for symbol, (target, _) in pending.items())
+        deferred = 0
+        spent = 0.
         ordered = sorted(pending, key=lambda symbol: (pending[symbol][0] >= holdings.get(symbol, 0), symbol))
         for symbol in ordered:
             target, signal = pending.pop(symbol)
@@ -160,9 +194,14 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1):
             if not requested:
                 continue
             selling = requested < 0
+            if stage_buys and not selling:
+                pending[symbol] = (target, signal)
+                deferred += 1
+                continue
             bar = quotes.get(symbol)
             minimum = 200 if symbol.startswith('688') else 100
             reason = ''
+            source = 'n/a'
             if symbol[:6] in flags[day]:
                 reason = 'st'
             elif not bar or bar.suspended:
@@ -170,14 +209,24 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1):
             elif abs(requested) < minimum and not (selling and target == 0):
                 reason = 'min_size'
             else:
-                lower, upper = limit_prices(day, symbol, marks[symbol]/bar.adj_factor)
-                if (selling and bar.open <= lower) or (not selling and bar.open >= upper):
+                bounds = limits.get((day, symbol))
+                source = 'ftshare' if bounds is not None else 'estimated'
+                if bounds is None:
+                    lower, upper = limit_prices(day, symbol, marks[symbol]/bar.adj_factor)
+                else:
+                    lower, upper = (round(value, 3 if symbol in ETFS else 2) for value in bounds)
+                if not 0 < lower < upper or not np.isfinite(upper) or not 0 < bar.open < np.inf:
+                    reason = 'invalid_price'
+                elif bounds is not None and not lower <= bar.open <= upper:
+                    reason = 'invalid_price'
+                elif (selling and bar.open <= lower) or (not selling and bar.open >= upper):
                     reason = 'limit'
             price = bar.open if bar else 0.
             quantity = 0 if reason else requested
             if quantity > 0:
-                quantity = min(quantity, int(cash/price/100)*100)
-                while quantity >= minimum and quantity*price + fee(day, symbol, quantity*price, False, multiplier) > cash:
+                budget = cash if same_open else min(cash, available-spent)
+                quantity = min(quantity, int(budget/price/100)*100)
+                while quantity >= minimum and quantity*price + fee(day, symbol, quantity*price, False, multiplier) > budget:
                     quantity -= 100
                 if quantity < minimum:
                     quantity, reason = 0, 'cash'
@@ -187,6 +236,8 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1):
             if quantity:
                 charge = fee(day, symbol, abs(quantity)*price, selling, multiplier)
                 cash -= quantity*price + charge
+                if quantity > 0:
+                    spent += quantity*price + charge
                 if (quantity % 100 and have+quantity != 0) or have+quantity < 0 or cash < -1e-7:
                     raise ValueError('Account constraint violation')
                 if have+quantity:
@@ -195,12 +246,18 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1):
                     holdings.pop(symbol)
             elif selling and reason != 'min_size':
                 pending[symbol] = (target, signal)
-            trades.append((signal, day, symbol, requested, quantity, price, charge, reason or 'filled'))
+            trades.append((signal, day, symbol, requested, quantity, price, charge, reason or 'filled', source))
+        if not same_open and spent > available + 1e-7:
+            raise ValueError('Opening buys depend on same-day proceeds')
         marks.update({symbol: bar.close for symbol, bar in quotes.items() if not bar.suspended})
         wealth = cash + sum(qty*marks[symbol] for symbol, qty in holdings.items())
         stale = sum(symbol not in quotes or quotes[symbol].suspended for symbol in holdings)
-        ledger.append((day, wealth, cash, len(holdings), stale))
+        if position_log is not None:
+            for symbol, qty in holdings.items():
+                position_log.append((day, symbol, qty, marks[symbol], qty*marks[symbol],
+                                     symbol not in quotes or quotes[symbol].suspended, symbol[:6] in flags[day]))
+        ledger.append((day, wealth, cash, len(holdings), stale, available, spent, deferred, dividends))
     final = [dict(symbol=symbol, qty=qty, weight=qty*marks[symbol]/wealth) for symbol, qty in holdings.items()]
-    daily = pd.DataFrame(ledger, columns=['day','wealth','cash','positions','stale']).set_index('day')
-    orders = pd.DataFrame(trades, columns=['signal','day','symbol','requested','qty','price','cost','status'])
+    daily = pd.DataFrame(ledger, columns=['day','wealth','cash','positions','stale','opening_cash','buy_cost','deferred','dividends']).set_index('day')
+    orders = pd.DataFrame(trades, columns=['signal','day','symbol','requested','qty','price','cost','status','limit_source'])
     return daily, orders, final, discrepancies

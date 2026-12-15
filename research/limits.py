@@ -1,0 +1,63 @@
+"""Freeze FTShare daily limits only for instrument-years needed by the replay."""
+import argparse
+import json
+
+import pandas as pd
+
+from .freeze import ETFS, ROOT, STOCK, digest
+
+
+def freeze_limits(end):
+    import ftshare
+    folder = ROOT / 'cache' / end
+    days = json.loads((folder / 'cn01.json').read_text())['calendar']
+    if days[-1] != end or json.loads((ROOT / 'audit.json').read_text())['end'] != end:
+        raise ValueError('Run the offline replay for the same end date first')
+    archive = folder / 'limits.parquet'
+    if archive.exists():
+        raise FileExistsError(archive)
+    targets = pd.read_csv(ROOT / 'targets.csv', dtype={'signal': str})
+    sessions = dict(zip(days, days[1:]))
+    pairs = {(symbol, year) for year in range(2018, int(end[:4])+1) for symbol in ETFS}
+    for row in targets.itertuples():
+        if STOCK.fullmatch(row.symbol):
+            year = int(sessions[row.signal][:4])
+            pairs.add((row.symbol, year))
+            if sessions[row.signal][4:6] == '12' and year < int(end[:4]):
+                pairs.add((row.symbol, year+1))
+    cache = folder / 'limits'
+    cache.mkdir(exist_ok=True)
+    api = ftshare.market_api(timeout=30)
+    frames = []
+    columns = ['symbol', 'trade_date', 'pre_close', 'down_limit', 'up_limit']
+    for index, (symbol, year) in enumerate(sorted(pairs, key=lambda pair: (pair[0] not in ETFS, pair))):
+        path = cache / f'{symbol}-{year}.parquet'
+        if not path.exists():
+            kind = 'etf' if symbol in ETFS else 'stock'
+            frame = api.stk_limit(instrument_type=kind, symbol=symbol, start_date=f'{year}0101',
+                                  end_date=min(end, f'{year}1231'), page_size=500, all_pages=True)
+            if frame.empty:
+                frame = pd.DataFrame(columns=columns)
+            elif not (frame.symbol.eq(symbol) & frame.instrument_type.eq(kind)).all():
+                raise ValueError(f'Unexpected limit instrument: {symbol} {year}')
+            frame = frame[columns].copy()
+            frame['trade_date'] = frame.trade_date.astype(str)
+            if not frame.trade_date.str.startswith(str(year)).all() or frame.trade_date.duplicated().any():
+                raise ValueError(f'Unexpected limit dates: {symbol} {year}')
+            for field in columns[2:]:
+                frame[field] = pd.to_numeric(frame[field], errors='raise')
+            frame.to_parquet(path, index=False)
+        frames.append(pd.read_parquet(path))
+        if index % 25 == 0:
+            print(index+1, '/', len(pairs), 'instrument-years', flush=True)
+    limits = pd.concat(frames, ignore_index=True).rename(columns={'trade_date': 'day'})
+    if limits.empty or not limits.day.isin(days).all() or limits.duplicated(['symbol','day']).any():
+        raise ValueError('Empty, off-calendar or duplicate price limits')
+    limits.to_parquet(archive, index=False)
+    print('Limit rows:', len(limits), 'sha256:', digest(archive))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--end', default='20261215')
+    freeze_limits(parser.parse_args().end)

@@ -15,6 +15,40 @@ def metrics(returns, years):
     return float(path[-1]**(1/years)-1), float((1-path/np.maximum.accumulate(path)).max())
 
 
+def decisions(summary):
+    comparison = []
+    for capital, group in summary.groupby('capital'):
+        rows = group.set_index('id')
+        base = rows.loc['V']
+        for key in ('D', 'H'):
+            other = rows.loc[key]
+            failed = [field for field in ('cagr','early_cagr','late_cagr','ex2020_cagr','stress_cagr','delay_cagr')
+                      if other[field] < base[field]]
+            if other.dd > base.dd:
+                failed.append('dd')
+            failed.extend(field for field in ('stress_dd', 'delay_dd') if other[field] > .15)
+            comparison.append(dict(capital=int(capital), id=key, failed=failed))
+        other = rows.loc['G']
+        comparison.append(dict(capital=int(capital), id='G', gold_sensitive=bool(
+            base.cagr-other.cagr > .02 or other.dd > .15)))
+    return comparison
+
+
+def reconcile(daily, orders, holdings, capital):
+    fills = orders[orders.qty != 0]
+    transfers = (fills.qty*fills.price + fills.cost).groupby(fills.day).sum().reindex(daily.index, fill_value=0.)
+    buys = fills[fills.qty > 0]
+    costs = (buys.qty*buys.price + buys.cost).groupby(buys.day).sum().reindex(daily.index, fill_value=0.)
+    values = holdings.groupby('day').value.sum().reindex(daily.index, fill_value=0.)
+    cash = capital + (daily.dividends-transfers).cumsum()
+    if (not np.allclose(cash, daily.cash, atol=.001, rtol=0) or
+            not np.allclose(cash+values, daily.wealth, atol=.001, rtol=0) or
+            not np.allclose(costs, daily.buy_cost, atol=.001, rtol=0) or
+            (costs > cash.shift(1, fill_value=capital)+1e-7).any() or
+            holdings.duplicated(['day','symbol']).any() or (holdings.qty <= 0).any()):
+        raise ValueError('Daily account reconciliation failed')
+
+
 def run(end):
     folder = ROOT / 'cache' / end
     manifest = json.loads((folder / 'cn01.json').read_text())
@@ -47,24 +81,43 @@ def run(end):
     subset = panel.loc[panel.index.get_level_values('symbol').isin(used)].reset_index()
     bars = {day: {bar.symbol: bar for bar in group.itertuples()} for day, group in subset.groupby('day')}
     flags = {day: set(codes) for day, codes in manifest['st'].items()}
+    limit_path = folder / 'limits.parquet'
+    limits = {}
+    if limit_path.exists():
+        boundary = pd.read_parquet(limit_path)
+        if boundary.duplicated(['day','symbol']).any() or not boundary.day.isin(manifest['calendar']).all():
+            raise ValueError('Duplicate or off-calendar limit')
+        limits = {(row.day, row.symbol): (row.down_limit, row.up_limit) for row in boundary.itertuples()}
     audit = {key: manifest[key] for key in ['sha256','stocks','rows','st_days','etfs','end']}
     audit.update(days=len(manifest['calendar']), events=events, signals=len(plans['S']),
                  halts_sha256=digest(halt_path), supplemental_days=len(halts),
                  changed=sum(plans['F'][day] != weights for day, weights in plans['S'].items()),
                  etf_gaps={symbol: len(manifest['calendar']) - len(panel.xs(symbol,level='symbol')) for symbol in ETFS})
-    totals, ledgers, tickets, details, crises = [], [], [], [], []
+    audit['missing_etf_days'] = {symbol: sorted(set(manifest['calendar'])-set(panel.xs(symbol, level='symbol').index))
+                                 for symbol, count in audit['etf_gaps'].items() if count}
+    totals, ledgers, tickets, details, crises, books = [], [], [], [], [], []
     audit['action_gaps'] = []
+    audit.update(protocol='CN04', execution='staged', limits_sha256=digest(limit_path) if limits else None,
+                 limit_rows=len(limits), manifest_sha256=digest(folder / 'cn01.json'))
     for capital in (10000, 100000, 1000000):
         for key, plan in plans.items():
-            daily, orders, positions, gaps = simulate(capital, plan, days, bars, flags)
-            stressed, _, _, stress_gaps = simulate(capital, plan, days, bars, flags, 2)
-            delayed, _, _, delay_gaps = simulate(capital, plan, days, bars, flags, delay=2)
+            logged = []
+            daily, orders, positions, gaps = simulate(capital, plan, days, bars, flags, limits=limits, position_log=logged)
+            holdings = pd.DataFrame(logged, columns=['day','symbol','qty','mark','value','stale','st'])
+            reconcile(daily, orders, holdings, capital)
+            books.append(holdings.assign(id=key, capital=capital))
+            stressed, _, _, stress_gaps = simulate(capital, plan, days, bars, flags, 2, limits=limits)
+            delayed, _, _, delay_gaps = simulate(capital, plan, days, bars, flags, delay=2, limits=limits)
+            legacy, _, _, _ = simulate(capital, plan, days, bars, flags, same_open=True)
+            staged = simulate(capital, plan, days, bars, flags)[0] if limits else daily
             for scenario, issues in [('base',gaps), ('stress',stress_gaps), ('delay',delay_gaps)]:
                 audit['action_gaps'].extend(dict(**issue, capital=capital, id=key, scenario=scenario) for issue in issues)
             returns = daily.wealth.pct_change().iloc[1:]
             cagr, drawdown = metrics(returns, years)
             stress_cagr, stress_dd = metrics(stressed.wealth.pct_change().iloc[1:], years)
             delay_cagr, delay_dd = metrics(delayed.wealth.pct_change().iloc[1:], years)
+            legacy_cagr, legacy_dd = metrics(legacy.wealth.pct_change().iloc[1:], years)
+            staged_cagr, staged_dd = metrics(staged.wealth.pct_change().iloc[1:], years)
             annual = (1+returns).groupby(returns.index.str[:4]).prod()-1
             filled = orders[orders.qty != 0]
             if not ((filled.signal < filled.day).all() and (filled.loc[filled.qty > 0, 'qty'] % 100 == 0).all() and
@@ -78,6 +131,13 @@ def run(end):
                        trades=len(filled), blocked=int((orders.qty == 0).sum()), terminal=daily.wealth.iloc[-1],
                        stress_cagr=stress_cagr, stress_dd=stress_dd, stale_days=int((daily.stale>0).sum()),
                        delay_cagr=delay_cagr, delay_dd=delay_dd,
+                       legacy_cagr=legacy_cagr, legacy_dd=legacy_dd, staged_cagr=staged_cagr, staged_dd=staged_dd,
+                       deferred_days=int((daily.deferred > 0).sum()),
+                       vendor_limits=int((orders.limit_source == 'ftshare').sum()),
+                       estimated_limits=int((orders.limit_source == 'estimated').sum()),
+                       invalid_prices=int((orders.status == 'invalid_price').sum()),
+                       restricted_days=int(holdings.loc[holdings.st, 'day'].nunique()),
+                       legacy_funded_days=int((legacy.buy_cost > legacy.opening_cash+1e-7).sum()),
                        avg_positions=daily.positions.iloc[1:].mean(), below_lot=int((orders.status=='below_lot').sum()))
             for label, period in [('early',returns.index < '20220101'), ('late',returns.index >= '20220101'),
                                   ('ex2020', ~returns.index.str.startswith('2020'))]:
@@ -97,24 +157,29 @@ def run(end):
             ledgers.append(daily.reset_index().assign(id=key,capital=capital))
             tickets.append(orders.assign(id=key,capital=capital))
     summary = pd.DataFrame(totals)
+    audit['checks'] = decisions(summary)
     print(summary[['capital','id','cagr','dd','sharpe','exposure','stress_cagr','stale_days','below_lot']].round(4).to_string(index=False))
     print('F / S different:', audit['changed'], '/', audit['signals'])
     for name, table in [('summary',summary), ('daily',pd.concat(ledgers)), ('trades',pd.concat(tickets)),
-                        ('crises',pd.DataFrame(crises)), ('scores',scores), ('targets',weights)]:
+                        ('crises',pd.DataFrame(crises)), ('scores',scores), ('targets',weights),
+                        ('positions',pd.concat(books))]:
         table.to_csv(ROOT / f'{name}.csv', index=False, float_format='%.10g')
-    (ROOT / 'audit.json').write_text(json.dumps(audit, indent=2))
+    audit['targets_sha256'] = digest(ROOT / 'targets.csv')
+    audit['summary_sha256'] = digest(ROOT / 'summary.csv')
+    (ROOT / 'audit.json').write_text(json.dumps(audit, indent=2, allow_nan=False))
     notes = [f"FTShare · {audit['stocks']} 只历年入池股票、6 只预选 ETF。年末成交额前 80 非指数成分，有选样偏差。",
-             'C、L、V、N 都是看过首轮结果后的追加探索。分期与去 2020 年属于同一历史路径，不是独立样本外。',
+             'C、L、V、N、G、D、H 是看过首轮结果后的追加探索。分期与去 2020 年不是独立样本外。',
              f"已确认 {len(events)} 次历史事件，{audit['signals']} 次月末决策中 F / S 名单有 {audit['changed']} 次不同。",
-             '起点为首笔交易前的现金。最后一年未满年。月末收盘信号，次日开盘模拟；不接券商，不是实盘指令。',
+             '月末收盘决策，次日开盘执行；若需卖出，买单统一再晚一开盘，仅使用上日结余。最后一年未满年。仅模拟。',
+             '限价优先采用 FTShare，缺记录才估算。' if limits else '未载入 FTShare 限价，全部为估算，非完整 CN04。',
              '低于整手留现金；科创板买入至少 200 股。未成交次数含不足一手、资金不足和受阻卖出重试。',
-             '159915 在 2021-02-08 缺行情，当天不交易、持仓沿用前收。ETF 份额折算及分红按复权因子近似。',
+             f"ETF 共缺 {sum(audit['etf_gaps'].values())} 个证券日，缺行情不交易，持仓沿用前收。份额折算及分红近似。",
              '费用含最低佣金 5 元和模拟滑点。停牌按最后收盘估值，除权日近似入账。15% 回撤是观察线，不是承诺。']
     if audit['action_gaps']:
         affected = sorted({issue['id'] for issue in audit['action_gaps']})
         notes.append(f"{'、'.join(affected)} 持仓有复权与已知分配不一致的情况，未补记未知权益，见 audit.json 的 action_gaps。")
     report = dict(start=dates[0].date().isoformat(), end=dates[-1].date().isoformat(),
-                  dates=dates.strftime('%Y-%m-%d').tolist(), runs=details, notes=notes)
+                  dates=dates.strftime('%Y-%m-%d').tolist(), runs=details, notes=notes, checks=audit['checks'])
     template = Path(__file__).with_name('workbench.html').read_text()
     encoded = json.dumps(report, ensure_ascii=False, allow_nan=False).replace('</', '<\\/')
     (ROOT / 'index.html').write_text(template.replace('__REPORT__', encoded))
