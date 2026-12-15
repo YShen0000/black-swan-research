@@ -703,6 +703,39 @@
         $('excludeCovid').onchange = draw
         draw()
       }
+      function incrementTable(root, report) {
+        const versions = { base: '完整池', paired: '同池 · 含疫情', excluded: '同池 · 去疫情' }
+        const periods = { full: '全期', early: '2020 下半年至 2021', late: '2022 起' }
+        root.innerHTML = `<div class="row spread"><b>CN29 · Swan β 额外识别了多少下行风险？</b>${tag(report.passed ? '仅供后续验证' : '未通过')}</div>
+          <p>先控制 60 日波动率和市场 β。若 Swan β 仍能识别额外风险，偏秩相关应为正，高残差组的下月个股平均最大跌幅应更大。</p>
+          <div class="row"><label>样本 <select id="incrementVersion">${Object.entries(versions).map(([key,label]) => `<option value="${key}">${label}</option>`).join('')}</select></label>
+          <label>区间 <select id="incrementPeriod"></select></label></div>
+          <div id="incrementGrid"></div><p class="hint">同池两项只改变疫情危机输入。差值为高残差组减低残差组，单位为百分点。不是组合回撤，也不是交易信号。</p>`
+        const selected = () => report.versions[$('incrementVersion').value]
+        const draw = () => {
+          const key = $('incrementPeriod').value
+          const row = selected().sections[key]
+          const compare = $('incrementVersion').value !== 'base'
+          const keys = compare ? ['paired','excluded'] : ['base']
+          const cells = (name, format) => keys.map(version => `<td>${format(report.versions[version].sections[key][name])}</td>`).join('')
+          const corr = value => value.toFixed(3)
+          $('incrementGrid').innerHTML = `<p>${row.months} 个月 · ${money(row.pairs)} 对有效观测 · ${row.lost} 条标签缺失</p>
+            <div class="scroll"><table><thead><tr><th>月均指标</th>${keys.map(version => `<th>${versions[version]}</th>`).join('')}</tr></thead><tbody>
+            <tr><td>波动率秩相关</td>${cells('rv', corr)}</tr><tr><td>市场 β 秩相关</td>${cells('market', corr)}</tr>
+            <tr><td>Swan β 原始秩相关</td>${cells('raw', corr)}</tr><tr class="focus"><td>控制后偏秩相关</td>${cells('partial', corr)}</tr>
+            <tr><td>偏秩相关为正</td>${cells('positive', value => `${value}/${row.months} 月`)}</tr>
+            <tr><td>低残差组跌幅</td>${cells('low', pct)}</tr><tr><td>高残差组跌幅</td>${cells('high', pct)}</tr>
+            <tr><td>跌幅差（百分点）</td>${cells('spread', value => (100*value).toFixed(2))}</tr></tbody></table></div>`
+        }
+        const change = () => {
+          const options = Object.keys(selected().sections).sort((left, right) => Number(!periods[left])-Number(!periods[right]))
+          $('incrementPeriod').innerHTML = options.map(key => `<option value="${esc(key)}">${esc(periods[key] || key.replace('without','去掉 '))}</option>`).join('')
+          draw()
+        }
+        $('incrementVersion').onchange = change
+        $('incrementPeriod').onchange = draw
+        change()
+      }
       async function auditPanel(root, file, id) {
         try {
           const report = await api(`/checks/${file}.json`)
@@ -710,11 +743,31 @@
           if (file === 'seats') seatTable(root, report.rows)
           else if (file === 'risk_order') riskTable(root, report)
           else if (file === 'swan_history') historyTable(root, report)
+          else if (file === 'swan_increment') incrementTable(root, report)
           else root.innerHTML = `<b>CN26 · 60 日已实现波动率</b><p>${esc(report.summary)}</p>
             <div class="scroll"><table><thead><tr><th>执行年</th><th>合格 / 全池</th><th>覆盖率</th><th>风险警示</th><th>停牌</th><th>缺行</th></tr></thead>
             <tbody>${report.years.map(row => `<tr><td>${esc(row.year)}</td><td>${esc(row.eligible)} / ${esc(row.total)}</td><td>${pct(row.coverage)}</td><td>${esc(row.st)}</td><td>${esc(row.suspended)}</td><td>${esc(row.missing)}</td></tr>`).join('')}</tbody></table></div>
             <p class="hint">${esc(report.timing)} 未测试收益预测能力。</p>`
           root.insertAdjacentHTML('beforeend', `<div class="row"><a href="/plans/${id}" target="_blank">事前规则 ↗</a><a href="/checks/${file}.csv" download>逐月明细 CSV ↓</a><a href="/checks/${file}.json" download>审计 JSON ↓</a></div>`)
+          if (file !== 'seats') {
+            root.insertAdjacentHTML('beforeend', '<hr><div class="row"><button class="verify">从冻结数据复算</button><small role="status">只读核对汇总和明细，不覆盖本机文件。</small></div>')
+            const verify = root.querySelector('.verify')
+            const message = verify.nextElementSibling
+            verify.onclick = async () => {
+              verify.disabled = true
+              message.textContent = '本机复算中…'
+              try {
+                const actual = await api('/api/reproduce', {name: file})
+                message.textContent = actual.sha256 === report.csv_sha256
+                  ? `汇总与 ${money(actual.rows)} 行明细一致 · ${when(actual.checked)} · ${actual.sha256.slice(0,12)}`
+                  : '数据已变化，请刷新后重新核验。'
+              } catch (reason) {
+                message.textContent = reason.message
+              } finally {
+                verify.disabled = false
+              }
+            }
+          }
         } catch (reason) {
           root.textContent = reason.message
         }
@@ -736,7 +789,7 @@
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
           panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
             <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
-        const audits = { core: [['seats','CN25']], factor: [['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
+        const audits = { core: [['seats','CN25']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
         for (const [file, id] of audits[branch.id] || []) {
           $('stage').insertAdjacentHTML('beforeend', panel(`<div id="audit${id}">核验本机明细…</div>`))
           auditPanel($('audit'+id), file, id)

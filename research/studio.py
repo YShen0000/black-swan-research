@@ -1,4 +1,5 @@
 """Loopback-only research studio. No shell, broker, download or forward-record operations."""
+import hashlib
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
@@ -11,7 +12,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from . import lab
+from . import lab, risk_order, rv60, swan_history, swan_increment
 from .forward import checksum
 from .freeze import ROOT, digest
 
@@ -20,6 +21,9 @@ STORE = ROOT/'studio'
 HOST = '127.0.0.1:8876'
 POOL = ThreadPoolExecutor(max_workers=1)
 MUTEX = Lock()
+REPLAY_LOCK = Lock()
+REPLAYS = {'rv60': rv60.audit, 'risk_order': risk_order.audit,
+           'swan_history': swan_history.audit, 'swan_increment': swan_increment.audit}
 ARCHIVE = {'index.html', 'forward.html', 'audit.json', *re.findall(r'href="([a-z_0-9]+\.csv)"',
            (HERE/'workbench.html').read_text())}
 VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), *HERE.glob('CN*-plan.md'),
@@ -61,6 +65,24 @@ def text(value, limit):
     if not isinstance(value, str) or not 0 < len(value.strip()) <= limit:
         raise ValueError(f'请输入 1–{limit} 个字符')
     return value.strip()
+
+
+def reproduce(name):
+    if not isinstance(name, str) or name not in REPLAYS:
+        raise ValueError('只支持已登记的因子审计')
+    if not REPLAY_LOCK.acquire(blocking=False):
+        raise ValueError('正在复算另一项审计，请稍后再试')
+    try:
+        report, rows = REPLAYS[name]()
+        fingerprint = hashlib.sha256(rows.to_csv(index=False).encode()).hexdigest()
+        report['csv_sha256'] = fingerprint
+        archived = json.loads((ROOT/f'{name}.json').read_bytes())
+        if (digest(ROOT/f'{name}.csv') != fingerprint or
+                json.loads(json.dumps(report, allow_nan=False)) != archived):
+            raise ValueError('复算与本机明细或汇总不一致，原文件未改动')
+        return dict(rows=len(rows), sha256=fingerprint, checked=stamp())
+    finally:
+        REPLAY_LOCK.release()
 
 
 def execute(job):
@@ -134,8 +156,8 @@ class Handler(BaseHTTPRequestHandler):
                                   notes=records('note'), version=VERSION, end=lab.validation.DEVELOPMENT_END))
         if self.path in self.server.docs:
             return self.send(self.server.docs[self.path].read_bytes(), 'text/plain')
-        check = re.fullmatch(r'/checks/(seats|rv60|risk_order|swan_history)\.(json|csv)', self.path)
-        if check:
+        check = re.fullmatch(r'/checks/([a-z0-9_]+)\.(json|csv)', self.path)
+        if check and (check[1] == 'seats' or check[1] in REPLAYS):
             name, suffix = check.groups()
             report, detail = ROOT/f'{name}.json', ROOT/f'{name}.csv'
             if not report.is_file() or not detail.is_file():
@@ -177,6 +199,12 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict):
                 raise ValueError('需要 JSON 对象')
+            if self.path == '/api/reproduce':
+                try:
+                    result = reproduce(payload.get('name'))
+                except (OSError, AssertionError, KeyError, ArithmeticError, RuntimeError, ValueError, TypeError):
+                    return self.send({'error': '复算失败，请检查冻结输入、已生成的文件和时序校验。'}, code=409)
+                return self.send(result)
             if self.path == '/api/run':
                 return self.send(submit(payload), code=202)
             if self.path == '/api/note':
@@ -205,7 +233,8 @@ def main():
         server.docs = {'/protocol': HERE/'CN21-plan.md', '/learning': HERE/'CN22-plan.md',
                        '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md',
                        '/plans/CN25': HERE/'CN25-plan.md', '/plans/CN26': HERE/'CN26-plan.md',
-                       '/plans/CN27': HERE/'CN27-plan.md', '/plans/CN28': HERE/'CN28-plan.md'}
+                       '/plans/CN27': HERE/'CN27-plan.md', '/plans/CN28': HERE/'CN28-plan.md',
+                       '/plans/CN29': HERE/'CN29-plan.md'}
         for node in server.routes:
             source = (HERE.parent/node['source']).resolve()
             if not source.is_relative_to(HERE.parent) or source.suffix != '.md' or not source.is_file():
