@@ -10,6 +10,9 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent / 'output'
 ETFS = ('510300.SH', '510500.SH', '159915.SZ', '510880.SH', '511010.SH', '518880.SH')
+SECTORS = {'159928.SZ': '必选消费', '159929.SZ': '医药', '159930.SZ': '能源', '159931.SZ': '金融地产',
+           '159936.SZ': '可选消费', '159939.SZ': '信息技术', '159944.SZ': '原材料'}
+FUNDS = frozenset(ETFS).union(SECTORS)
 STOCK = re.compile(r'(?:(?:600|601|603|605|688)\d{3}\.SH|(?:000|001|002|003|300|301)\d{3}\.SZ)')
 
 

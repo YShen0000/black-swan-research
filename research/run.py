@@ -7,7 +7,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .freeze import ETFS, ROOT, STOCK, digest
+from . import sector
+from .freeze import ETFS, ROOT, SECTORS, STOCK, digest
 from .intraday import match, windows
 from .model import STRATEGIES, simulate, targets
 
@@ -86,8 +87,14 @@ def bond_control(key, capital, plan, days, bars, flags, limits, original, years,
 def minute_replay(summary, plans, days, bars, flags, limits, path, years, audit, controls):
     sessions = [day for prev, day in zip(days, days[1:]) if prev in plans['V']]
     quotes, reference, audit['minutes'] = windows(path, sessions, bars)
+    keys = ['V','H','R']
+    if 'sectors' in audit:
+        extra, marks, audit['sectors']['minutes'] = windows(path.parent/'sectors'/'cn05.parquet', sessions, bars, SECTORS)
+        quotes.update(extra)
+        reference.update(marks)
+        keys.extend(['G', *sector.STRATEGIES])
     rows, tickets = [], []
-    for base in summary[summary.id.isin(['V','H','R'])].itertuples():
+    for base in summary[summary.id.isin(keys)].itertuples():
         for cap in (None, 5, 1):
             matcher = partial(match, quotes=quotes, reference=reference, participation=cap)
             book = []
@@ -136,6 +143,17 @@ def run(end):
     if digest(source) != manifest['sha256'] or manifest['end'] != end:
         raise ValueError('Snapshot integrity check failed')
     panel = pd.read_parquet(source).set_index(['day','symbol']).sort_index()
+    if not panel.index.is_unique or any(not STOCK.fullmatch(symbol) and symbol not in ETFS
+                                        for symbol in panel.index.levels[1]):
+        raise ValueError('Invalid instrument or duplicate data')
+    industry = (folder/'sectors'/'manifest.json').is_file()
+    strategies = STRATEGIES.copy()
+    if industry:
+        if not (folder/'limits.parquet').exists() or not (folder/'cn05.parquet').exists():
+            raise ValueError('CN07 needs the baseline price limits and minute history')
+        extra, sector_limits, sector_info = sector.load(folder/'sectors')
+        panel = pd.concat([panel, extra]).sort_index()
+        strategies.update(sector.STRATEGIES)
     halt_path = folder / 'recent_halts.json'
     halts = json.loads(halt_path.read_text())
     if sorted(halts) != [day for day in manifest['calendar'] if day > '20260930']:
@@ -147,10 +165,11 @@ def run(end):
     conversion = ('20220829', '510500.SH')
     if conversion in panel.index:
         panel.loc[conversion, ['split','dividend']] = [panel.at[conversion, 'adj_factor']-1, 0.]
-    if not panel.index.is_unique or any(not STOCK.fullmatch(symbol) and symbol not in ETFS
-                                        for symbol in panel.index.levels[1]):
-        raise ValueError('Invalid instrument or duplicate data')
     plans, scores, events = targets(panel, manifest)
+    if industry:
+        extra_plans, diagnostics = sector.targets(panel[panel.index.get_level_values('symbol').isin(SECTORS)],
+                                                  manifest['calendar'], plans['G'])
+        plans.update(extra_plans)
     weights = pd.DataFrame([dict(signal=day, id=key, symbol=symbol, weight=weight)
                             for key, plan in plans.items() for day, allocation in plan.items()
                             for symbol, weight in {**allocation, 'CASH': 1-sum(allocation.values())}.items()])
@@ -158,6 +177,8 @@ def run(end):
     dates = pd.to_datetime(days)
     years = (dates[-1]-dates[0]).days/365.25
     used = set().union(*(set(weights) for plan in plans.values() for weights in plan.values()))
+    if industry:
+        used.update(SECTORS)
     subset = panel.loc[panel.index.get_level_values('symbol').isin(used)].reset_index()
     bars = {day: {bar.symbol: bar for bar in group.itertuples()} for day, group in subset.groupby('day')}
     flags = {day: set(codes) for day, codes in manifest['st'].items()}
@@ -165,6 +186,8 @@ def run(end):
     limits = {}
     if limit_path.exists():
         boundary = pd.read_parquet(limit_path)
+        if industry:
+            boundary = pd.concat([boundary, sector_limits], ignore_index=True)
         if boundary.duplicated(['day','symbol']).any() or not boundary.day.isin(manifest['calendar']).all():
             raise ValueError('Duplicate or off-calendar limit')
         limits = {(row.day, row.symbol): (row.down_limit, row.up_limit) for row in boundary.itertuples()}
@@ -179,7 +202,14 @@ def run(end):
     audit['action_gaps'] = []
     controls = []
     audit.update(protocol='CN04', execution='staged', limits_sha256=digest(limit_path) if limits else None,
-                 limit_rows=len(limits), manifest_sha256=digest(folder / 'cn01.json'))
+                 limit_rows=len(limits)-len(sector_limits) if industry else len(limits),
+                 manifest_sha256=digest(folder / 'cn01.json'))
+    if industry:
+        diagnostics.to_csv(ROOT/'sectors.csv', index=False, float_format='%.10g')
+        audit['sectors'] = dict(**sector_info, rows=len(extra), limit_rows=len(sector_limits),
+                                diagnostics_sha256=digest(ROOT/'sectors.csv'),
+                                gaps={symbol: len(manifest['calendar'])-len(extra.xs(symbol,level='symbol'))
+                                      for symbol in SECTORS})
     for capital in (10000, 100000, 1000000):
         for key, plan in plans.items():
             logged = []
@@ -208,7 +238,7 @@ def run(end):
                     not filled.duplicated(['day','symbol']).any() and daily.cash.min() >= -1e-7 and
                     not any(row.symbol[:6] in flags[row.day] for row in filled.itertuples())):
                 raise ValueError(f'Execution violation: {capital} {key}')
-            row = dict(id=key, name=STRATEGIES[key][0], capital=capital, cagr=cagr, dd=drawdown,
+            row = dict(id=key, name=strategies[key][0], capital=capital, cagr=cagr, dd=drawdown,
                        sharpe=returns.mean()/returns.std()*np.sqrt(242) if returns.std() else 0.,
                        exposure=(1-daily.cash/daily.wealth).iloc[1:].mean(), fees=orders.cost.sum(),
                        trades=len(filled), blocked=int((orders.qty == 0).sum()), terminal=daily.wealth.iloc[-1],
@@ -231,7 +261,7 @@ def run(end):
                                    change=daily.at[trough,'wealth']/daily.at[peak,'wealth']-1))
                 periods.append(crises[-1])
             totals.append(row)
-            details.append(dict(**row, logic=STRATEGIES[key][1], holdings=positions, annual=annual.to_dict(),
+            details.append(dict(**row, logic=strategies[key][1], holdings=positions, annual=annual.to_dict(),
                                 periods=periods, signal=max(plan), target=plan[max(plan)],
                                 nav=(daily.wealth/capital).round(8).tolist()))
             ledgers.append(daily.reset_index().assign(id=key,capital=capital))
@@ -244,6 +274,8 @@ def run(end):
                                  small_identical=all(row['identical'] for row in controls if row['capital']==10000),
                                  stable_gain=all(row['gain'] for row in controls if row['capital']>10000) if minute_rows else None)
     audit['checks'] = decisions(summary)
+    if industry:
+        audit['sectors']['checks'] = sector.decisions(summary)
     print(summary[['capital','id','cagr','dd','sharpe','exposure','stress_cagr','stale_days','below_lot']].round(4).to_string(index=False))
     print('F / S different:', audit['changed'], '/', audit['signals'])
     for name, table in [('summary',summary), ('daily',pd.concat(ledgers)), ('trades',pd.concat(tickets)),
@@ -253,20 +285,24 @@ def run(end):
     audit['targets_sha256'] = digest(ROOT / 'targets.csv')
     audit['summary_sha256'] = digest(ROOT / 'summary.csv')
     (ROOT / 'audit.json').write_text(json.dumps(audit, indent=2, allow_nan=False))
-    notes = [f"FTShare · {audit['stocks']} 只历年入池股票、6 只预选 ETF。年末成交额前 80 非指数成分，有选样偏差。",
+    notes = [f"FTShare · {audit['stocks']} 只历年入池股票、6 只基础 ETF。年末成交额前 80 非指数成分，有选样偏差。",
              'C、L、V、N、G、D、H 是看过首轮结果后的追加探索。分期与去 2020 年不是独立样本外。',
              f"已确认 {len(events)} 次历史事件，{audit['signals']} 次月末决策中 F / S 名单有 {audit['changed']} 次不同。",
              '月末收盘决策，次日开盘执行；若需卖出，买单统一再晚一开盘，仅使用上日结余。最后一年未满年。仅模拟。',
              '限价优先采用 FTShare，缺记录才估算。' if limits else '未载入 FTShare 限价，全部为估算，非完整 CN04。',
              '低于整手留现金；科创板买入至少 200 股。未成交次数含不足一手、资金不足和受阻卖出重试。',
-             f"ETF 共缺 {sum(audit['etf_gaps'].values())} 个证券日，缺行情不交易，持仓沿用前收。份额折算及分红近似。",
+             f"基础 ETF 共缺 {sum(audit['etf_gaps'].values())} 个证券日，缺行情不交易，持仓沿用前收。份额折算及分红近似。",
              '费用含最低佣金 5 元和模拟滑点。停牌按最后收盘估值，除权日近似入账。15% 回撤是观察线，不是承诺。']
+    if industry:
+        notes.append(f"CN07 另含 7 只行业 ETF，缺 {sum(audit['sectors']['gaps'].values())} 个有效证券日。固定存续样本，不代表全行业。")
     if audit['action_gaps']:
         affected = sorted({issue['id'] for issue in audit['action_gaps']})
         notes.append(f"{'、'.join(affected)} 持仓有复权与已知分配不一致的情况，未补记未知权益，见 audit.json 的 action_gaps。")
     report = dict(start=dates[0].date().isoformat(), end=dates[-1].date().isoformat(),
                   dates=dates.strftime('%Y-%m-%d').tolist(), runs=details, notes=notes, checks=audit['checks'],
-                  minutes=minute_rows, bonds=controls)
+                  minutes=minute_rows, bonds=controls, sectors=audit.get('sectors'))
+    if industry:
+        report['history'] = json.loads(diagnostics.to_json(orient='records'))
     template = Path(__file__).with_name('workbench.html').read_text()
     encoded = json.dumps(report, ensure_ascii=False, allow_nan=False).replace('</', '<\\/')
     (ROOT / 'index.html').write_text(template.replace('__REPORT__', encoded))

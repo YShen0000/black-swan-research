@@ -7,6 +7,7 @@
 - **主回测：[CN04 · 成交时序与分散对照](CN04.md)**。工作台以分步撮合为主，保留旧版同开盘指标作对照。没有把旧版收益当成可实际复制的收益。
 - [CN05 · 早盘成交与资金容量](CN05.md)：V、H、R 另做分时压力测试。1 万和 100 万的执行瓶颈不同，不能按比例放大。
 - [CN06 · 国债还是现金](CN06.md)：V、H 的国债席位在 1 万档实际就是现金。工作台「成交假设对比」下方可查看逐档差异，下载 `bond_control.csv`。运行 `research.run` 自动生成；无分钟快照时只显示分步对照，不做完整判定。
+- [CN07 · 行业选择与市场宽度](CN07.md)：七只行业 ETF 组合在相同目标仓位下优于沪深 300，但宽度开关、无黄金混合方案没有通过。工作台选择 I、J、W、K 后可按月回看七个行业的候选和目标，下载 `sectors.csv`。
 - [事先记录的比较标准](PROTOCOL.md)；[本地工作台与模拟预览用法](#如何使用)。不连接券商，不在 FTShare V6 的运行目录写数据。
 
 ## CN01–03 历史结论（同开盘旧口径）
@@ -73,6 +74,7 @@ python3 -m research.paper --asof 20261215
 
 - `limits` 首次建快照时先跑 `research.run` 生成目标，再运行 `python3 -m research.limits --end 20261215`，最后重跑 `research.run`。按 ETF 与股票所需证券年取数，断点复用 `limits/`，不改原行情。已有 `limits.parquet` 时回放完全离线；无文件时工作台标明只用估算限价，不算完整 CN04。
 - `intraday` 在完成带限价的 CN04 后按需执行一次 `python3 -m research.intraday --download --end 20261215`，用 FTShare 冻结调仓早盘分钟线，不覆盖既有快照。重跑 `research.run` 自动加入 CN05。选择 V、H 或 R 可查看早盘执行压力测试，下载 `intraday.csv` 和 `minute_trades.csv`。无该日期分钟快照时不展示这项测试。`paper` 仍为 CN04 分步预演。
+- `sector` 在 CN05 快照完成后按需运行 `python3 -m research.sector --download --end 20261215`。在原快照的 `sectors/` 子目录追加七只 ETF，不修改原行情；新的未知复权事件需审核后才能冻结。重跑 `python3 -m research.run --end 20261215` 后，CN07 自动加入同一工作台和各张表，G 也加入分时对照。无行业清单时仍运行原研究。行业历史仅复盘，不向 `paper` 输出交易建议。
 
 ## 旧版数据与执行审计（CN01–03）
 

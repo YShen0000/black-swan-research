@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from .freeze import ETFS, STOCK
+from .freeze import ETFS, FUNDS, STOCK
 
 BENCH = '510300.SH'
 STRATEGIES = {
@@ -122,13 +122,13 @@ def targets(data, manifest):
 def limit_prices(day, symbol, reference):
     growth = symbol.startswith(('300','301','159915')) and day >= '20200824'
     width = .20 if growth or symbol.startswith('688') else .10
-    scale = 1000 if symbol in ETFS else 100
+    scale = 1000 if symbol in FUNDS else 100
     return tuple(np.floor(reference * (1 + sign*width) * scale + .50000001)/scale for sign in (-1, 1))
 
 
 def fee(day, symbol, amount, selling, multiplier):
-    stamp = (.001 if day < '20230828' else .0005) if selling and symbol not in ETFS else 0.
-    transfer = (0.00002 if day < '20220429' else 0.00001) if symbol not in ETFS else 0.
+    stamp = (.001 if day < '20230828' else .0005) if selling and symbol not in FUNDS else 0.
+    transfer = (0.00002 if day < '20220429' else 0.00001) if symbol not in FUNDS else 0.
     return round((max(5., amount*.00025) + amount*(stamp+transfer+.0005))*multiplier, 2)
 
 
@@ -138,11 +138,11 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
         raise ValueError('Invalid starting cash, calendar or execution lag')
     cash = float(capital)
     holdings, marks, pending = dict(initial_holdings or {}), {}, {}
-    if window_match and (same_open or multiplier != 1 or not set(holdings).union(*plan.values()) <= set(ETFS)):
+    if window_match and (same_open or multiplier != 1 or not set(holdings).union(*plan.values()) <= FUNDS):
         raise ValueError('Minute execution requires ETF-only accounts and base fees')
     if any(not isinstance(qty, int) or qty <= 0 or symbol not in bars[days[0]] for symbol, qty in holdings.items()):
         raise ValueError('Invalid starting position')
-    if any(symbol not in ETFS and not STOCK.fullmatch(symbol) for symbol in set(holdings).union(*plan.values())):
+    if any(symbol not in FUNDS and not STOCK.fullmatch(symbol) for symbol in set(holdings).union(*plan.values())):
         raise ValueError('Outside permitted universe')
     limits = limits or {}
     ledger, trades, discrepancies = [], [], []
@@ -217,7 +217,7 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
                 if bounds is None:
                     lower, upper = limit_prices(day, symbol, marks[symbol]/bar.adj_factor)
                 else:
-                    lower, upper = (round(value, 3 if symbol in ETFS else 2) for value in bounds)
+                    lower, upper = (round(value, 3 if symbol in FUNDS else 2) for value in bounds)
                 if not 0 < lower < upper or not np.isfinite(upper) or not 0 < bar.open < np.inf:
                     reason = 'invalid_price'
                 elif bounds is not None and not lower <= bar.open <= upper:

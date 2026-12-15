@@ -4,18 +4,14 @@ import json
 
 import pandas as pd
 
-from .freeze import ETFS, ROOT, STOCK, digest
+from .freeze import ETFS, FUNDS, ROOT, STOCK, digest
 
 
 def freeze_limits(end):
-    import ftshare
     folder = ROOT / 'cache' / end
     days = json.loads((folder / 'cn01.json').read_text())['calendar']
     if days[-1] != end or json.loads((ROOT / 'audit.json').read_text())['end'] != end:
         raise ValueError('Run the offline replay for the same end date first')
-    archive = folder / 'limits.parquet'
-    if archive.exists():
-        raise FileExistsError(archive)
     targets = pd.read_csv(ROOT / 'targets.csv', dtype={'signal': str})
     sessions = dict(zip(days, days[1:]))
     pairs = {(symbol, year) for year in range(2018, int(end[:4])+1) for symbol in ETFS}
@@ -25,15 +21,24 @@ def freeze_limits(end):
             pairs.add((row.symbol, year))
             if sessions[row.signal][4:6] == '12' and year < int(end[:4]):
                 pairs.add((row.symbol, year+1))
+    download_limits(folder, days, pairs)
+
+
+def download_limits(folder, days, pairs):
+    import ftshare
+    end = days[-1]
+    archive = folder / 'limits.parquet'
+    if archive.exists():
+        raise FileExistsError(archive)
     cache = folder / 'limits'
     cache.mkdir(exist_ok=True)
     api = ftshare.market_api(timeout=30)
     frames = []
     columns = ['symbol', 'trade_date', 'pre_close', 'down_limit', 'up_limit']
-    for index, (symbol, year) in enumerate(sorted(pairs, key=lambda pair: (pair[0] not in ETFS, pair))):
+    for index, (symbol, year) in enumerate(sorted(pairs, key=lambda pair: (pair[0] not in FUNDS, pair))):
         path = cache / f'{symbol}-{year}.parquet'
         if not path.exists():
-            kind = 'etf' if symbol in ETFS else 'stock'
+            kind = 'etf' if symbol in FUNDS else 'stock'
             frame = api.stk_limit(instrument_type=kind, symbol=symbol, start_date=f'{year}0101',
                                   end_date=min(end, f'{year}1231'), page_size=500, all_pages=True)
             if frame.empty:

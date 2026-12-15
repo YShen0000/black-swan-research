@@ -38,7 +38,7 @@ details { position: relative }
 summary { cursor: pointer; list-style: none; background: var(--ink); color: white; border-radius: 8px; padding: 10px 15px; font-size: 13px }
 summary::-webkit-details-marker { display: none }
 summary:hover, details[open] summary { background: #244859 }
-.downloads { position: absolute; z-index: 3; top: calc(100% + 8px); right: 0; width: 226px; padding: 6px; background: white; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 28px #142b3920 }
+.downloads { position: absolute; z-index: 3; top: calc(100% + 8px); right: 0; width: 226px; max-height: 72vh; overflow-y: auto; padding: 6px; background: white; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 28px #142b3920 }
 .downloads a { padding: 11px; display: flex; justify-content: space-between; border-radius: 6px }
 .downloads a:hover { background: var(--paper) }
 small, .muted { color: var(--muted); font-size: 13px }
@@ -211,6 +211,12 @@ li::marker { color: var(--accent) }
       <div class="logic"><b>策略逻辑</b><span id="logic"></span></div>
     </div>
   </section>
+  <section class="panel" id="industry" hidden>
+    <div class="heading row spread"><h2>行业选择复盘</h2><label>信号日 <select id="sectorDay"></select></label></div>
+    <div class="heading"><small id="breadth" aria-live="polite"></small></div>
+    <div class="scroll" id="selection"></div>
+    <div class="heading"><small id="industryChecks"></small></div>
+  </section>
   <section class="panel" id="minutes" hidden>
     <div class="heading row spread"><h2>早盘执行压力测试</h2><small id="sensitivity"></small></div>
     <div class="scroll" id="capacity"></div>
@@ -296,6 +302,16 @@ function selectCapital() {
   render();
 }
 
+function showSectors() {
+  const rows = report.history.filter(row => row.signal === element('sectorDay').value);
+  const count = rows[0].breadth;
+  const eligible = rows.filter(row => row.eligible).length;
+  element('breadth').textContent = `站上均线 ${count}/7 · ${eligible} 个行业满足趋势、动量及流动性条件 · ${count >= 4 ? 'J 允许持有 I' : '不足四个，J 留现金'}。下表为收盘目标，未按整手取整。`;
+  rows.sort((first,second) => Number(second.eligible)-Number(first.eligible) || (second.momentum ?? -Infinity)-(first.momentum ?? -Infinity));
+  element('selection').innerHTML = `<table aria-label="行业月末候选"><thead><tr><th>行业</th><th>代码</th><th>200 日线上</th><th>120 日动量</th><th>20 日成交额中位数（万元）</th><th>候选</th><th>I 目标</th><th>J 目标</th></tr></thead>
+    <tbody>${rows.map(row => `<tr class="${row.weight_i ? 'active' : ''}"><th>${escapeText(row.name)}</th><td>${escapeText(row.symbol)}</td><td>${row.trend ? '是' : '否'}</td><td>${percent(row.momentum)}</td><td>${amount(row.turnover/10000)}</td><td>${row.eligible ? '是' : '否'}</td><td>${percent(row.weight_i)}</td><td>${percent(row.weight_j)}</td></tr>`).join('')}</tbody></table>`;
+}
+
 function render() {
   current = group.find(run => run.id === strategy.value);
   element('name').textContent = current.name;
@@ -323,6 +339,14 @@ function render() {
       }).join('')}</tr>`).join('')}</tbody></table>` : empty('暂无年度收益');
   element('execution').textContent = `平均 ${decimal(current.avg_positions)} 只 · 不足一手 ${current.below_lot} 次`;
   element('coverage').textContent = `限价检查 ${current.vendor_limits} 次来自 FTShare，${current.estimated_limits} 次估算 · 异常 ${current.invalid_prices} 次`;
+  const sectorMode = report.sectors && ['I','J','W','K'].includes(current.id);
+  element('industry').hidden = !sectorMode;
+  if (sectorMode) {
+    const check = report.sectors.checks.find(row => row.capital === current.capital);
+    const matched = group.find(row => row.id === 'W');
+    const leader = group.find(row => row.id === 'J');
+    element('industryChecks').textContent = `本资金档全期 · J 年化 ${percent(leader.cagr)}，同仓位 W ${percent(matched.cagr)}。行业选择${check.selection_failed.length ? '未通过' : '通过'}分期检验；宽度开关${check.breadth_pass ? '通过' : '未通过'}；无黄金组合 K ${check.blend_failed.length ? '未通过' : '通过'}。`;
+  }
   const minutes = (report.minutes || []).filter(row => row.capital === current.capital && row.id === current.id);
   const capped = minutes.find(row => row.cap_pct === 5);
   element('minutes').hidden = !capped;
@@ -512,6 +536,13 @@ try {
   document.querySelector('main').innerHTML = empty('尚未载入有效的回测报告');
 }
 if (report?.runs?.length) {
+  if (report.history?.length) {
+    const days = [...new Set(report.history.map(row => row.signal))].reverse();
+    element('sectorDay').replaceChildren(...days.map(day => new Option(day.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3'),day)));
+    element('sectorDay').addEventListener('change', showSectors);
+    showSectors();
+    files.querySelector('.downloads').insertAdjacentHTML('beforeend', '<a download href="sectors.csv">行业筛选<small>sectors.csv</small></a>');
+  }
   files.querySelector('.downloads').insertAdjacentHTML('beforeend', '<a download href="bond_control.csv">国债对照<small>bond_control.csv</small></a>');
   if (report.minutes?.length) {
     files.querySelector('.downloads').insertAdjacentHTML('beforeend', '<a download href="intraday.csv">分时汇总<small>intraday.csv</small></a><a download href="minute_trades.csv">分时成交<small>minute_trades.csv</small></a>');

@@ -9,7 +9,7 @@ from .freeze import ETFS, ROOT, digest
 from .model import fee
 
 
-def freeze(folder, sessions):
+def freeze(folder, sessions, symbols=ETFS):
     import ftshare
     path = folder / 'cn05.parquet'
     if path.exists():
@@ -22,9 +22,9 @@ def freeze(folder, sessions):
         cache = archive / f'{day}.parquet'
         if not cache.exists():
             start = int(pd.Timestamp(day+' 09:30', tz='Asia/Shanghai').timestamp()*1000)
-            rows = api.etf_minutes_batch(symbols=list(ETFS), interval_value=1, adjust_kind='none',
+            rows = api.etf_minutes_batch(symbols=list(symbols), interval_value=1, adjust_kind='none',
                                          since_ts_millis=start-60000, until_ts_millis=start+11*60000, limit=100)
-            if len(rows) != len(ETFS) or set(rows.symbol) != set(ETFS):
+            if len(rows) != len(symbols) or set(rows.symbol) != set(symbols):
                 raise ValueError(f'Incomplete batch: {day}')
             pieces = []
             for batch in rows.itertuples():
@@ -42,17 +42,17 @@ def freeze(folder, sessions):
                 raise ValueError(f'No minutes: {day}')
             pd.concat(pieces, ignore_index=True).to_parquet(cache, index=False)
         frame = pd.read_parquet(cache)
-        if set(frame.day) != {day} or not set(frame.symbol) <= set(ETFS) or frame.duplicated(['symbol','minute']).any():
+        if set(frame.day) != {day} or not set(frame.symbol) <= set(symbols) or frame.duplicated(['symbol','minute']).any():
             raise ValueError(f'Invalid cached minutes: {day}')
         frames.append(frame[frame.minute.between(1, 10)])
     tape = pd.concat(frames, ignore_index=True).sort_values(['day','symbol','minute'])
     tape.to_parquet(path, index=False)
-    print(len(tape), '/', len(sessions)*len(ETFS)*10, digest(path))
+    print(len(tape), '/', len(sessions)*len(symbols)*10, digest(path))
 
 
-def windows(path, sessions, bars):
+def windows(path, sessions, bars, symbols=ETFS):
     tape = pd.read_parquet(path)
-    if (not set(tape.day) <= set(sessions) or not set(tape.symbol) <= set(ETFS)
+    if (not set(tape.day) <= set(sessions) or not set(tape.symbol) <= set(symbols)
             or tape.duplicated(['day','symbol','minute']).any() or not tape.minute.between(1, 10).all()):
         raise ValueError('Unexpected ETF minute keys')
     timestamps = pd.to_datetime(tape.ts_millis, unit='ms', utc=True).dt.tz_convert('Asia/Shanghai')
@@ -82,7 +82,7 @@ def windows(path, sessions, bars):
             continue
         result[day, symbol, selling] = (low, high, price, volume)
     reference = tape[(tape.minute == 5) & ~tape.invalid].set_index(['day','symbol']).close.to_dict()
-    audit.update(valid=len(result), expected=len(sessions)*len(ETFS)*2, sha256=digest(path))
+    audit.update(valid=len(result), expected=len(sessions)*len(symbols)*2, sha256=digest(path))
     return result, reference, audit
 
 
