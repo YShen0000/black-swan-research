@@ -186,6 +186,7 @@ li::marker { color: var(--accent) }
         <a download href="sized_targets.csv">补位目标<small>sized_targets.csv</small></a>
         <a download href="asset_years.csv">ETF 年度损益<small>asset_years.csv</small></a>
         <a download href="cutoffs.csv">月末截断<small>cutoffs.csv</small></a>
+        <a download href="continuity.csv">缺数情景<small>continuity.csv</small></a>
         <a download href="breadth.csv">个股广度与次月风险<small>breadth.csv</small></a>
         <a download href="selection.csv">逐年选模<small>selection.csv</small></a>
         <a download href="omissions.csv">逐年剔除<small>omissions.csv</small></a>
@@ -235,6 +236,21 @@ li::marker { color: var(--accent) }
       <div class="heading"><b id="selectionResult"></b></div>
       <div class="scroll" id="folds"></div>
       <div class="heading"><small>同档所有主方案从 2018 年起累积训练，至少三年；按当时日收益夏普选第一，次年在各自原账户上比较，未拼接成可交易组合。模型本身已参考这段历史，不能据此选上线策略。</small></div>
+    </details>
+  </section>
+  <section class="panel" id="continuity" hidden>
+    <div class="heading row spread"><h2>数据不全，旧仓位怎么办？</h2><small>CN19 · 仅对 V 做情景模拟</small></div>
+    <div class="heading"><small>暂停不发新委托；退出以现金为目标；隔离只用输入完整的 ETF 重新排名。信号当天数据不全时都暂停。三种方式均未用于前瞻观察。</small></div>
+    <div class="scroll" id="outageAccounts"></div>
+    <details>
+      <summary>查看受影响月份的目标与实际仓位</summary>
+      <div class="heading"><small>使用原快照，对每个信号列出下一月末决策前的实仓和期间成交笔数。暂停不等于空仓。权重未包含未投资的现金。</small></div>
+      <div class="scroll" id="outageMonths"></div>
+    </details>
+    <details>
+      <summary>查看额外缺一天、费用翻倍和延迟成交的风险</summary>
+      <div class="heading"><small>另遮蔽每年首个交易日一只 ETF 的信号输入，交易和估值价格不变。各年六次暂停或退出可能完全相同，超线次数不是概率。差值相对各方案原快照，单位为百分点。</small></div>
+      <div class="scroll" id="outageStress"></div>
     </details>
   </section>
   <section class="panel" id="stockBreadth" hidden>
@@ -505,6 +521,26 @@ function showSessions(sourceName) {
     <tbody>${worst.map(row => `<tr><th>${row.day}</th>${totals(row)}</tr>`).join('')}</tbody></table>`;
 }
 
+function showContinuity() {
+  element('continuity').hidden = current.id !== 'V';
+  if (current.id !== 'V') return;
+  const names = {pause:'暂停',exit:'退出',isolate:'隔离'};
+  const sameCapital = row => row.capital === current.capital;
+  const accounts = report.continuity.accounts.filter(sameCapital);
+  const metrics = row => `<td>${percent(row.cagr)}</td><td>${percent(row.dd)}</td><td>${percent(row.exposure)}</td><td>${amount(row.fees)}</td><td>${row.trades}</td><td>${amount(row.terminal)}</td>`;
+  const stress = report.continuity.stress.filter(sameCapital);
+  const account = (policy, scenario) => accounts.find(row => row.policy === policy && row.scenario === scenario);
+  element('outageAccounts').innerHTML = `<table aria-label="缺数处理对比"><thead><tr><th>口径</th><th>年化</th><th>回撤</th><th>平均实仓</th><th>费用（元）</th><th>成交</th><th>终值（元）</th><th>任一情景回撤 &gt;15%</th></tr></thead>
+    <tbody><tr><th>原 V · 宽松参照</th>${metrics(current)}<td>未测</td></tr>${stress.map(row => `<tr><th>${names[row.policy]}</th>${metrics(account(row.policy,'base'))}<td>${row.alert ? '是' : '否'}</td></tr>`).join('')}</tbody></table>`;
+  const months = report.continuity.decisions.filter(sameCapital).sort((left,right) => left.signal.localeCompare(right.signal));
+  const target = row => row.target === null ? '不调仓' : Object.entries(row.target).map(([symbol,weight]) => `${escapeText(symbol)} ${percent(weight)}`).join(' · ') || '现金';
+  element('outageMonths').innerHTML = months.length ? `<table aria-label="受影响月份"><thead><tr><th>信号日</th><th>处理</th><th>输入缺口</th><th>目标</th><th>观察日</th><th>实仓</th><th>成交</th><th>资产（元）</th></tr></thead>
+    <tbody>${months.map(row => `<tr><th>${row.signal}</th><td>${names[row.policy]}</td><td>${escapeText(row.excluded.join('、'))}</td><td>${target(row)}</td><td>${row.until}</td><td>${percent(row.exposure)}</td><td>${row.trades}</td><td>${amount(row.wealth)}</td></tr>`).join('')}</tbody></table>` : empty('原快照没有缺口');
+  const risk = (row, scenario) => percent(account(row.policy,scenario).dd);
+  element('outageStress').innerHTML = `<table aria-label="缺数压力"><thead><tr><th>处理</th><th>双倍费回撤</th><th>延迟回撤</th><th>额外缺数超线</th><th>最差年化差</th><th>对应缺口（首例）</th><th>最大回撤增量</th><th>对应缺口（首例）</th></tr></thead>
+    <tbody>${stress.map(row => `<tr><th>${names[row.policy]}</th><td>${risk(row,'stress')}</td><td>${risk(row,'delay')}</td><td>${row.breaches}/${row.cases}</td><td>${decimal(row.cagr_delta*100)}</td><td>${escapeText(row.return_case)}</td><td>${decimal(row.dd_delta*100)}</td><td>${escapeText(row.risk_case)}</td></tr>`).join('')}</tbody></table>`;
+}
+
 function showBreadth() {
   const panel = element('stockBreadth');
   panel.hidden = !['BT','IT','BV','IV'].includes(current.id);
@@ -539,6 +575,7 @@ function showDirection() {
 function render() {
   current = group.find(run => run.id === strategy.value);
   showValidation();
+  showContinuity();
   showBreadth();
   showDirection();
   element('name').textContent = current.name;

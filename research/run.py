@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import breadth, direction, sector, sessions, styles, validation
+from . import breadth, continuity, direction, sector, sessions, styles, validation
 from .freeze import ETFS, FUNDS, ROOT, SECTORS, STOCK, digest
 from .forward import POLICIES
 from .intraday import match, windows
@@ -213,6 +213,48 @@ def rank_replay(original, diagnostics, days, bars, flags, limits, years, summary
     table = pd.DataFrame(rows)
     table.to_csv(ROOT/'ranking.csv', index=False, float_format='%.10g')
     return dict(sha256=digest(ROOT/'ranking.csv'), checks=sector.rank_checks(table))
+
+
+def continuity_replay(panel, calendar, reference, rejected, days, bars, flags, limits, years):
+    quotes = {day: {symbol: bars[day][symbol] for symbol in ETFS if symbol in bars[day]} for day in days}
+    baseline, rows, decisions = {}, [], []
+    ends = dict(zip(reference, [*list(reference)[1:], days[-1]]))
+    for outage, symbol, plans, affected in continuity.schedules(panel, calendar, reference, rejected):
+        tests = [('outage', 1, 1)] if outage else [('base', 1, 1), ('stress', 2, 1), ('delay', 1, 2)]
+        for policy, plan in plans.items():
+            for capital in (10000, 100000, 1000000):
+                for scenario, multiplier, delay in tests:
+                    book = []
+                    daily, orders, _, gaps = simulate(capital, plan, days, quotes, flags, multiplier, delay,
+                                                       limits=limits, position_log=book)
+                    holdings = pd.DataFrame(book, columns=POSITION_FIELDS)
+                    reconcile(daily, orders, holdings, capital)
+                    if gaps or daily.cash.min() < -1e-7 or not orders.signal.isin(plan).all():
+                        raise ValueError(f'Invalid contingency replay: {policy} {capital} {scenario}')
+                    if outage:
+                        first = next(day for day in reference if day >= outage)
+                        original = baseline[policy, capital]
+                        if not daily.loc[:first].equals(original.loc[:first]):
+                            raise ValueError(f'Outage affected pre-decision account: {outage} {symbol}')
+                    if scenario == 'base':
+                        baseline[policy, capital] = daily
+                        for signal, excluded in affected.items():
+                            end = ends[signal]
+                            state = daily.loc[end]
+                            decisions.append(dict(policy=policy, capital=capital, signal=signal, until=end,
+                                                  excluded=excluded, target=plan.get(signal),
+                                                  exposure=1-state.cash/state.wealth, wealth=state.wealth,
+                                                  trades=int(((orders.day > signal) & (orders.day <= end)
+                                                              & orders.qty.ne(0)).sum())))
+                    cagr, dd = metrics(daily.wealth.pct_change().iloc[1:], years)
+                    rows.append(dict(policy=policy, capital=capital, scenario=scenario, outage=outage, symbol=symbol,
+                                     affected=len(affected), paused=len(reference)-len(plan), cagr=cagr, dd=dd,
+                                     exposure=(1-daily.cash/daily.wealth).iloc[1:].mean(), fees=orders.cost.sum(),
+                                     trades=int(orders.qty.ne(0).sum()), terminal=daily.wealth.iloc[-1]))
+    results = pd.DataFrame(rows)
+    results.to_csv(ROOT/'continuity.csv', index=False, float_format='%.12g')
+    return dict(accounts=[row for row in rows if not row['outage']], decisions=decisions,
+                stress=continuity.impact(results), sha256=digest(ROOT/'continuity.csv'))
 
 
 def run(end):
@@ -452,6 +494,8 @@ def run(end):
     audit['breadth'] = breadth.checks(warning_table, summary, omissions, minute_rows)
     warning_table.to_csv(ROOT/'breadth.csv', index=False, float_format='%.10g')
     audit['breadth']['sha256'] = digest(ROOT/'breadth.csv')
+    audit['continuity'] = continuity_replay(panel, manifest['calendar'], plans['V'], parity['rejected'],
+                                            days, bars, flags, limits, years)
     session_table = pd.concat(session_days, ignore_index=True)
     session_table.to_csv(ROOT/'sessions.csv', index=False, float_format='%.12g')
     pd.concat(session_sources, ignore_index=True).to_csv(ROOT/'session_assets.csv', index=False, float_format='%.12g')
@@ -490,6 +534,7 @@ def run(end):
     report = dict(start=dates[0].date().isoformat(), end=dates[-1].date().isoformat(),
                   dates=dates.strftime('%Y-%m-%d').tolist(), runs=details, notes=notes, checks=audit['checks'],
                   minutes=minute_rows, bonds=controls, sectors=audit.get('sectors'), sessions=audit['sessions'],
+                  continuity=audit['continuity'],
                   styles=audit['styles'], direction=audit['direction'], sources=json.loads(by_fund.to_json(orient='records')),
                   breadth=audit['breadth'], warnings=json.loads(warning_table.to_json(orient='records')),
                   validation=audit['validation'], folds=folds.to_dict('records'), omissions=omissions.to_dict('records'),
