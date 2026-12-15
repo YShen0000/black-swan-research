@@ -7,7 +7,7 @@ import pandas as pd
 from .freeze import ETFS, FUNDS, ROOT, STOCK, digest
 
 
-def freeze_limits(end):
+def freeze_limits(end, supplement=False):
     folder = ROOT / 'cache' / end
     days = json.loads((folder / 'cn01.json').read_text())['calendar']
     if days[-1] != end or json.loads((ROOT / 'audit.json').read_text())['end'] != end:
@@ -21,7 +21,13 @@ def freeze_limits(end):
             pairs.add((row.symbol, year))
             if sessions[row.signal][4:6] == '12' and year < int(end[:4]):
                 pairs.add((row.symbol, year+1))
-    download_limits(folder, days, pairs)
+    if supplement:
+        old = pd.read_parquet(folder / 'limits.parquet')
+        pairs.difference_update(zip(old.symbol, old.day.str[:4].astype(int)))
+        folder = folder / 'cn09'
+        folder.mkdir(exist_ok=True)
+    if pairs:
+        download_limits(folder, days, pairs)
 
 
 def download_limits(folder, days, pairs):
@@ -65,4 +71,6 @@ def download_limits(folder, days, pairs):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--end', default='20261215')
-    freeze_limits(parser.parse_args().end)
+    parser.add_argument('--supplement', action='store_true')
+    args = parser.parse_args()
+    freeze_limits(args.end, args.supplement)

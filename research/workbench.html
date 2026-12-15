@@ -179,6 +179,7 @@ li::marker { color: var(--accent) }
         <a download href="targets.csv">月末目标<small>targets.csv</small></a>
         <a download href="crises.csv">危机窗口<small>crises.csv</small></a>
         <a download href="scores.csv">选股分数<small>scores.csv</small></a>
+        <a download href="lots.csv">整手预算<small>lots.csv</small></a>
         <a download href="audit.json">审计记录<small>audit.json</small></a>
       </div>
     </details>
@@ -220,6 +221,17 @@ li::marker { color: var(--accent) }
       <div class="scroll" id="lossTable"></div>
       <div class="heading"><small>按峰值日收盘到谷底日收盘计算。标的按价差归因，分配和费用分列，合计为负的最大回撤。恢复指首次回到原峰值，不代表最长水下时间。</small></div>
     </details>
+  </section>
+  <section class="panel" id="dividends" hidden>
+    <div class="heading"><h2>六成目标，实际买了多少？</h2></div>
+    <div class="scroll" id="dividendTable"></div>
+    <div class="heading"><small id="dividendChecks"></small></div>
+    <div id="affordability" hidden>
+      <div class="heading row spread"><h2>月末整手预算</h2><label>信号日 <select id="lotDay"></select></label></div>
+      <div class="heading"><small id="lotCount" aria-live="polite"></small></div>
+      <div class="scroll" id="lotTable"></div>
+      <div class="heading"><small>按信号日收盘估算新建仓最低金额，科创 200 股，其余 100 股。未扣费、不考虑已有持仓或次日跳空，不等于实际拒单。股息率仅含过去 240 个交易日已除息分红，缺记录按零计。</small></div>
+    </div>
   </section>
   <section class="panel" id="industry" hidden>
     <div class="heading row spread"><h2>行业选择复盘</h2><label>信号日 <select id="sectorDay"></select></label></div>
@@ -325,6 +337,14 @@ function showSectors() {
     <tbody>${rows.map(row => `<tr class="${row.weight_i ? 'active' : ''}"><th>${escapeText(row.name)}</th><td>${escapeText(row.symbol)}</td><td>${row.trend ? '是' : '否'}</td><td>${percent(row.momentum)}</td><td>${amount(row.turnover/10000)}</td><td>${row.eligible ? '是' : '否'}</td><td>${percent(row.weight_i)}</td><td>${percent(row.weight_j)}</td></tr>`).join('')}</tbody></table>`;
 }
 
+function showLots() {
+  const slots = report.lots.filter(row => row.capital === current.capital && row.id === current.id);
+  const rows = slots.filter(row => row.day === element('lotDay').value);
+  element('lotCount').textContent = `当月可新建 ${rows.filter(row => row.affordable).length}/${rows.length} 个目标仓位 · 全期低于最低金额 ${slots.filter(row => !row.affordable).length}/${slots.length} 个目标席位`;
+  element('lotTable').innerHTML = `<table aria-label="新建仓最低金额"><thead><tr><th>股票</th><th>历史股息率</th><th>日波动</th><th>预算（元）</th><th>最低金额（元）</th><th>预算够用</th></tr></thead>
+    <tbody>${rows.map(row => `<tr><th>${escapeText(row.symbol)}</th><td>${percent(row.yield240)}</td><td>${percent(row.vol)}</td><td>${amount(row.budget)}</td><td>${amount(row.minimum)}</td><td>${row.affordable ? '是' : '否'}</td></tr>`).join('')}</tbody></table>`;
+}
+
 function render() {
   current = group.find(run => run.id === strategy.value);
   element('name').textContent = current.name;
@@ -394,6 +414,15 @@ function render() {
       <tbody>${bonds.map(row => `<tr><th>${row.mode === 'staged' ? '分步开盘' : '早盘 '+row.mode}</th><td>${percent(row.bond_cagr)}</td><td>${percent(row.cash_cagr)}</td><td>${difference(row,'cagr')}</td><td>${difference(row,'ex2020_cagr')}</td><td>${percent(row.bond_dd)}</td><td>${percent(row.cash_dd)}</td><td>${difference(row,'dd')}</td></tr>`).join('')}</tbody></table>`;
   }
   const tests = {cagr:'年化', early_cagr:'前段', late_cagr:'后段', ex2020_cagr:'去 2020', stress_cagr:'双倍费', delay_cagr:'延迟', dd:'回撤', stress_dd:'双倍费回撤', delay_dd:'延迟回撤'};
+  const peers = group.filter(row => ['C','X','Q','Y','U'].includes(row.id));
+  element('dividends').hidden = !peers.includes(current);
+  if (peers.includes(current)) {
+    element('dividendTable').innerHTML = `<table aria-label="六成预算对照"><thead><tr><th>策略</th><th>平均实仓</th><th>平均持仓数</th><th>年化</th><th>最大回撤</th><th>累计费用（元）</th></tr></thead>
+      <tbody>${peers.map(row => `<tr class="${row === current ? 'active' : ''}"><th>${row.id} · ${escapeText(row.name)}</th><td>${percent(row.exposure)}</td><td>${decimal(row.avg_positions)}</td><td>${percent(row.cagr)}</td><td>${percent(row.dd)}</td><td>${amount(row.fees)}</td></tr>`).join('')}</tbody></table>`;
+    element('dividendChecks').textContent = 'CN09 · 本档未通过项（U 对 X 含 15% 回撤检查）：' + report.dividends.checks.filter(row => row.capital === current.capital).map(row => `${row.id} 对 ${row.control}：${row.failed.map(key => tests[key]).join('、') || '无'}`).join('；');
+    element('affordability').hidden = !['Q','Y','U'].includes(current.id);
+    if (!element('affordability').hidden) showLots();
+  }
   element('checks').textContent = 'CN04 · 本资金档对照：' + checks.map(row => row.id === 'G'
     ? `G ${row.gold_sensitive ? '触发黄金依赖警示' : '未触发黄金依赖警示'}`
     : `${row.id} ${row.failed.length ? '未通过：'+row.failed.map(key => tests[key]).join('、') : '本档通过'}`).join('；');
@@ -567,6 +596,9 @@ try {
   document.querySelector('main').innerHTML = empty('尚未载入有效的回测报告');
 }
 if (report?.runs?.length) {
+  const lotDays = [...new Set(report.lots.map(row => row.day))].reverse();
+  element('lotDay').replaceChildren(...lotDays.map(day => new Option(day.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3'),day)));
+  element('lotDay').addEventListener('change', showLots);
   if (report.history?.length) {
     const days = [...new Set(report.history.map(row => row.signal))].reverse();
     element('sectorDay').replaceChildren(...days.map(day => new Option(day.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3'),day)));

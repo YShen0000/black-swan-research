@@ -39,6 +39,23 @@ def decisions(summary):
     return comparison
 
 
+def dividend_checks(summary):
+    checks = []
+    for capital, group in summary.groupby('capital'):
+        rows = group.set_index('id')
+        for key, control in [('U','Q'), ('U','X'), ('X','C')]:
+            candidate, base = rows.loc[key], rows.loc[control]
+            failed = [field for field in ('cagr','early_cagr','late_cagr','ex2020_cagr','stress_cagr','delay_cagr')
+                      if candidate[field] <= base[field]]
+            if candidate.dd > base.dd:
+                failed.append('dd')
+            if control == 'X':
+                failed.extend(field for field in ('dd','stress_dd','delay_dd')
+                              if candidate[field] > .15 and field not in failed)
+            checks.append(dict(capital=int(capital), id=key, control=control, failed=failed))
+    return checks
+
+
 def reconcile(daily, orders, holdings, capital, *, intraday=False):
     fills = orders[orders.qty != 0]
     transfers = (fills.qty*fills.price + fills.cost).groupby(fills.day).sum().reindex(daily.index, fill_value=0.)
@@ -231,9 +248,15 @@ def run(end):
     bars = {day: {bar.symbol: bar for bar in group.itertuples()} for day, group in subset.groupby('day')}
     flags = {day: set(codes) for day, codes in manifest['st'].items()}
     limit_path = folder / 'limits.parquet'
+    supplement = folder/'cn09'/'limits.parquet'
     limits = {}
     if limit_path.exists():
         boundary = pd.read_parquet(limit_path)
+        if supplement.exists():
+            extra_limits = pd.read_parquet(supplement)
+            if not extra_limits.symbol.str.fullmatch(STOCK).all():
+                raise ValueError('Unexpected instrument in CN09 limits')
+            boundary = pd.concat([boundary, extra_limits], ignore_index=True)
         if industry:
             boundary = pd.concat([boundary, sector_limits], ignore_index=True)
         if boundary.duplicated(['day','symbol']).any() or not boundary.day.isin(manifest['calendar']).all():
@@ -247,11 +270,15 @@ def run(end):
     audit['missing_etf_days'] = {symbol: sorted(set(manifest['calendar'])-set(panel.xs(symbol, level='symbol').index))
                                  for symbol, count in audit['etf_gaps'].items() if count}
     totals, ledgers, tickets, details, crises, books = [], [], [], [], [], []
+    lots = []
+    by_date = scores.set_index(['day','symbol'])
     audit['action_gaps'] = []
     controls = []
     audit.update(protocol='CN04', execution='staged', limits_sha256=digest(limit_path) if limits else None,
                  limit_rows=len(limits)-len(sector_limits) if industry else len(limits),
                  manifest_sha256=digest(folder / 'cn01.json'))
+    audit['dividends'] = dict(eligible=int(scores.yield240.count()), zero=int(scores.yield240.eq(0).sum()),
+                              supplement_sha256=digest(supplement) if limits and supplement.exists() else None)
     if industry:
         diagnostics.to_csv(ROOT/'sectors.csv', index=False, float_format='%.10g')
         audit['sectors'] = dict(**sector_info, rows=len(extra), limit_rows=len(sector_limits),
@@ -264,6 +291,15 @@ def run(end):
             daily, orders, positions, gaps = simulate(capital, plan, days, bars, flags, limits=limits, position_log=logged)
             holdings = pd.DataFrame(logged, columns=POSITION_FIELDS)
             reconcile(daily, orders, holdings, capital)
+            if key in ('Q','Y','U'):
+                for day, allocation in plan.items():
+                    for symbol, weight in allocation.items():
+                        price = bars[day][symbol].close
+                        minimum = price * (200 if symbol.startswith('688') else 100)
+                        budget = daily.at[day,'wealth'] * weight
+                        lots.append(dict(capital=capital, id=key, day=day, symbol=symbol, budget=budget,
+                                         minimum=minimum, affordable=budget >= minimum,
+                                         yield240=by_date.at[(day,symbol),'yield240'], vol=by_date.at[(day,symbol),'vol']))
             if key in ('V','H'):
                 controls.append(bond_control(key, capital, plan, days, bars, flags, limits, daily, years, 'staged'))
             books.append(holdings.assign(id=key, capital=capital))
@@ -323,6 +359,9 @@ def run(end):
                                  small_identical=all(row['identical'] for row in controls if row['capital']==10000),
                                  stable_gain=all(row['gain'] for row in controls if row['capital']>10000) if minute_rows else None)
     audit['checks'] = decisions(summary)
+    lot_table = pd.DataFrame(lots)
+    lot_table.to_csv(ROOT/'lots.csv', index=False, float_format='%.10g')
+    audit['dividends'].update(checks=dividend_checks(summary), lots_sha256=digest(ROOT/'lots.csv'))
     if industry:
         audit['sectors']['checks'] = sector.decisions(summary)
         audit['sectors']['ranking'] = rank_replay(plans['J'], diagnostics, days, bars, flags, limits, years, summary)
@@ -353,7 +392,8 @@ def run(end):
         notes.append(f"{'、'.join(affected)} 持仓有复权与已知分配不一致的情况，未补记未知权益，见 audit.json 的 action_gaps。")
     report = dict(start=dates[0].date().isoformat(), end=dates[-1].date().isoformat(),
                   dates=dates.strftime('%Y-%m-%d').tolist(), runs=details, notes=notes, checks=audit['checks'],
-                  minutes=minute_rows, bonds=controls, sectors=audit.get('sectors'))
+                  minutes=minute_rows, bonds=controls, sectors=audit.get('sectors'),
+                  dividends=audit['dividends'], lots=json.loads(lot_table.to_json(orient='records')))
     if industry:
         report['history'] = json.loads(diagnostics.to_json(orient='records'))
     template = Path(__file__).with_name('workbench.html').read_text()

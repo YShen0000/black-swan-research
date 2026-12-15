@@ -20,6 +20,10 @@ STRATEGIES = {
     'G': ('波动预算去黄金', '在 V 的产品池中剔除黄金，重选两个席位并重新计算波动预算。'),
     'D': ('分散趋势', '沪深 300、国债、黄金各占三分之一，低于或等于 200 日均线的席位留现金，再按 10% 波动目标缩减。'),
     'H': ('趋势与轮动各半', 'V 与 D 的目标各占一半，合并同一只 ETF 后在一个账户内整手交易。'),
+    'Q': ('六成低波', '月末选日波动率最低的五只股票，各 12%。不足整手留现金。'),
+    'Y': ('六成股息', '月末选过去 240 个交易日已除息股息率最高的五只股票，各 12%。不预测未来分红。'),
+    'U': ('六成股息低波', '高股息与低波动各占一半排名，前五只各 12%。股息按送转调整，零记录按零计。'),
+    'X': ('六成红利 ETF', '每月将 60% 资金配置到红利 ETF 510880，其余留现金。'),
 }
 
 
@@ -68,6 +72,16 @@ def rotation(prices, day):
             'V': active, 'G': risk_budget(window, others, .5), 'D': trend, 'H': blend}
 
 
+def trailing_yield(data, calendar):
+    stocks = data.loc[~data.index.get_level_values('symbol').isin(FUNDS)]
+    shares = (1 + stocks.split).groupby(level='symbol').cumprod()
+    cash = stocks.dividend * shares / (1 + stocks.split)
+    total = cash.unstack().reindex(calendar).fillna(0).rolling(240).sum()
+    close = stocks.close.unstack().reindex(calendar)
+    observed = close.notna().cummax().shift(239, fill_value=False)
+    return (total / shares.unstack() / close).where(observed)
+
+
 def targets(data, manifest):
     calendar = pd.Index(manifest['calendar'])
     prices = data.close * data.adj_factor.groupby(level='symbol').cumprod()
@@ -78,6 +92,7 @@ def targets(data, manifest):
     allowed = (~data.st & ~data.suspended).unstack().reindex(calendar).fillna(False)
     changes = prices.pct_change(fill_method=None)
     momentum = prices.pct_change(120, fill_method=None)
+    yields = trailing_yield(data, calendar)
     events = episodes(prices)
     plans = {key: {} for key in STRATEGIES}
     selections = []
@@ -92,6 +107,7 @@ def targets(data, manifest):
             plans[key][day] = allocation
         plans['A'][day] = {BENCH: .5, '511010.SH': .3, '518880.SH': .2}
         plans['C'][day] = {BENCH: .6}
+        plans['X'][day] = {'510880.SH': .6}
         stocks = pool['stocks']
         history = changes.loc[:day, stocks].tail(252)
         market = changes.loc[history.index, BENCH]
@@ -108,6 +124,16 @@ def targets(data, manifest):
         blend = (market_rank + swan.rank(pct=True).fillna(market_rank)) / 2
         scores = pd.DataFrame(dict(beta=beta, swan=swan, vol=volatility, momentum=strength,
                                    F=(common+market_rank)/3, S=(common+blend)/3))
+        scores['yield240'] = yields.loc[day, scores.index]
+        quiet = volatility.where(scores.yield240.notna()).rank()
+        income = scores.yield240.rank(ascending=False)
+        count = income.count()
+        scores['Q'] = quiet / count
+        scores['Y'] = income / count
+        scores['U'] = (quiet + income) / (2 * count)
+        for key in ('Q', 'Y', 'U'):
+            picks = scores[key].dropna().sort_index().nsmallest(5).index
+            plans[key][day] = dict.fromkeys(picks, .12)
         selections.append(scores.rename_axis('symbol').reset_index().assign(day=day, known=len(known)))
         for key in ('F', 'S'):
             picks = scores[key].dropna().nsmallest(5).index
