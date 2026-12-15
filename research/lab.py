@@ -1,4 +1,4 @@
-"""CN21: bounded, offline experiments on the original development snapshot."""
+"""Bounded, offline experiments on the original development snapshot."""
 import json
 
 import numpy as np
@@ -9,10 +9,11 @@ from .freeze import ROOT, ETFS, digest
 from .model import simulate
 from .paper import prices
 from .run import POSITION_FIELDS, metrics, reconcile, segments
-from .styles import scale
+from .styles import annual_sources, scale
 
 MODELS = {'V': '波动预算轮动', 'EQ6': '六席等权', 'DS': '下行风险均衡', 'BR': '收盘突破',
-          'RV': '趋势内反转', 'ML': '滚动岭回归'}
+          'RV': '趋势内反转', 'ML': '滚动岭回归', 'FIX': '固定三因子'}
+GOLD_CASH = {'MLC': 'ML', 'FIXC': 'FIX'}
 CAPITALS = (10000, 100000, 1000000)
 SCENARIOS = {'base': (1, 1), 'stress': (2, 1), 'delay': (1, 2)}
 SNAPSHOT = {
@@ -23,14 +24,15 @@ SNAPSHOT = {
 }
 
 
-def ridge(window):
-    def features(history):
-        last = history.iloc[-1]
-        frame = pd.DataFrame({'momentum': last/history.iloc[-21]-1,
-                              'risk': history.tail(60).pct_change(fill_method=None).std(),
-                              'distance': last/history.tail(60).mean()-1}).rank(pct=True)
-        return (frame-frame.mean()).to_numpy()
+def features(history):
+    last = history.iloc[-1]
+    frame = pd.DataFrame({'momentum': last/history.iloc[-21]-1,
+                          'risk': history.tail(60).pct_change(fill_method=None).std(),
+                          'distance': last/history.tail(60).mean()-1}).rank(pct=True)
+    return (frame-frame.mean()).to_numpy()
 
+
+def ridge(window):
     samples, labels = [], []
     for offset in range(140, 0, -20):
         cutoff = len(window)-offset
@@ -55,8 +57,11 @@ def allocate(key, window):
     elif key == 'RV':
         change = last/window.iloc[-21]-1
         target = pd.Series(.5, index=change[(last > window.mean()) & (change < 0)].nsmallest(2).index)
-    elif key == 'ML':
-        forecast = ridge(window)
+    elif key in ('ML', 'FIX'):
+        if key == 'ML':
+            forecast = ridge(window)
+        else:
+            forecast = pd.Series(features(window) @ np.array([1., -1., 1.])/3, index=window.columns).round(12)
         target = pd.Series(.5, index=forecast[forecast > 0].nlargest(2).index)
     else:
         raise ValueError('Unknown policy')
@@ -123,6 +128,10 @@ def signals(calendar, panel, keys, blend):
             weights = plan[day]
             if sum(weights.values()) > 1+1e-12 or not all(0 < value <= 1 for value in weights.values()):
                 raise ValueError(f'Invalid weights at {day}')
+    if set(GOLD_CASH.values()) <= plans.keys():
+        for control, original in GOLD_CASH.items():
+            plans[control] = {day: {symbol: value for symbol, value in weights.items() if symbol != '518880.SH'}
+                              for day, weights in plans[original].items()}
     return plans, rejected
 
 
@@ -150,6 +159,39 @@ def verdict(rows, key):
     return failures
 
 
+def learning_checks(rows, annual):
+    results = []
+    for capital in CAPITALS:
+        subset = {(row['key'], row['scenario']): row for row in rows if row['capital'] == capital}
+        gaps = {}
+        for scenario in SCENARIOS:
+            learned, fixed = subset['ML', scenario], subset['FIX', scenario]
+            gaps[scenario] = learned['cagr']-fixed['cagr']
+        learned, fixed = subset['ML', 'base'], subset['FIX', 'base']
+        for label in ('early', 'late', 'ex2020'):
+            gaps[label] = learned[label+'_cagr']-fixed[label+'_cagr']
+        gaps['cash'] = subset['MLC', 'base']['cagr']-subset['FIXC', 'base']['cagr']
+        failed = [name for name, spread in gaps.items() if spread <= 0]
+        drawdown = learned['dd']-fixed['dd']
+        if drawdown > 0:
+            failed.append('dd')
+        complete = pd.DataFrame({key: annual[key, capital] for key in ('ML','FIX')}).iloc[:-1]
+        if list(complete.index) != [str(year) for year in range(2018, 2026)] or complete.isna().any().any():
+            raise ValueError('Expected eight complete years for learning controls')
+        wins = int((complete.ML > complete.FIX).sum())
+        if wins < 5:
+            failed.append('wins')
+        omissions = {}
+        for year in complete.index:
+            remaining = complete.drop(year)
+            growth = (1+remaining).prod()**(1/len(remaining))
+            omissions[year] = growth.ML-growth.FIX
+        if min(omissions.values()) <= 0:
+            failed.append('omissions')
+        results.append(dict(capital=capital, gaps=gaps, dd=drawdown, wins=wins, omissions=omissions, failed=failed))
+    return results
+
+
 def experiment(selected, blend, progress=print):
     progress('核对 CN14 源码锁与四个数据指纹')
     calendar, panel, bars, flags, limits = load()
@@ -159,6 +201,8 @@ def experiment(selected, blend, progress=print):
     days = calendar[calendar.index(min(plans['V'])):]
     years = (pd.Timestamp(days[-1])-pd.Timestamp(days[0])).days/365.25
     rows, curves, tickets = [], {}, []
+    sources, annual = {}, {}
+    distributions = panel.dividend.unstack()
     for key, plan in plans.items():
         for capital in CAPITALS:
             for scenario, (multiplier, delay) in SCENARIOS.items():
@@ -169,15 +213,31 @@ def experiment(selected, blend, progress=print):
                 stale = daily.index[daily.stale.gt(0)].tolist()
                 if gaps or daily.cash.min() < -1e-7 or set(stale)-{'20210208'}:
                     raise ValueError(f'Account or valuation mismatch: {key} {capital} {scenario}')
-                reconcile(daily, orders, pd.DataFrame(book, columns=POSITION_FIELDS), capital)
+                holdings = pd.DataFrame(book, columns=POSITION_FIELDS)
+                reconcile(daily, orders, holdings, capital)
                 returns = daily.wealth.pct_change(fill_method=None).iloc[1:]
+                path = f'{key}_{capital}_{scenario}'
+                attribution = annual_sources(daily, holdings, orders, distributions)
+                yearly = (1+returns).groupby(returns.index.str[:4]).prod()-1
+                if scenario == 'base':
+                    annual[key, capital] = yearly
+                if attribution.empty:
+                    if not daily.wealth.eq(capital).all():
+                        raise ValueError(f'Missing P&L attribution: {path}')
+                else:
+                    gains = attribution.groupby('year').contribution.sum().reindex(yearly.index)
+                    if (not np.allclose(gains, yearly, rtol=0, atol=1e-10) or
+                            abs(attribution.pnl.sum()-(daily.wealth.iloc[-1]-capital)) > .001):
+                        raise ValueError(f'Annual P&L mismatch: {path}')
+                sources[path] = attribution.to_dict('records')
                 cagr, dd = metrics(returns, years)
                 labels = dict(key=key, capital=capital, scenario=scenario)
                 rows.append(dict(**labels, cagr=cagr, dd=dd, stale_days=len(stale), trades=int(orders.qty.ne(0).sum()),
                                  exposure=(1-daily.cash/daily.wealth).iloc[1:].mean(), fees=orders.cost.sum(),
                                  terminal=daily.wealth.iloc[-1], **segments(returns)))
-                curves[f'{key}_{capital}_{scenario}'] = (daily.wealth/capital).round(8).tolist()
+                curves[path] = (daily.wealth/capital).round(8).tolist()
                 tickets.append(orders.assign(**labels))
     failures = {key: verdict(rows, key) for key in selected}
+    paired = learning_checks(rows, annual) if GOLD_CASH.keys() <= plans.keys() else []
     return dict(rows=rows, days=days, curves=curves, rejected=rejected, failures=failures,
-                plans=plans), pd.concat(tickets, ignore_index=True)
+                sources=sources, paired=paired, plans=plans), pd.concat(tickets, ignore_index=True)

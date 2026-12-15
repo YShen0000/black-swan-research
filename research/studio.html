@@ -484,6 +484,7 @@
     <header>
       <strong>◒ &nbsp;黑天鹅研究</strong>
       <nav id="tabs">
+        <button data-view="branches">研究分支</button>
         <button data-view="lab">实验室</button><button data-view="map">研究导图</button
         ><button data-view="new">＋ 新建实验</button>
       </nav>
@@ -531,6 +532,9 @@
           BR: '#ae6c12',
           RV: '#c44256',
           ML: '#7d4bad',
+          FIX: '#ad4c09',
+          MLC: '#475ba2',
+          FIXC: '#846942',
           MIX: '#152d38',
         }
       const descriptions = {
@@ -540,10 +544,15 @@
         BR: '突破此前 60 日收盘高点时占 1/6。',
         RV: '均线上方，买近 20 日下跌最多的两只。',
         ML: '每月仅用已实现标签训练，持预测相对收益为正的前两只。',
+        FIX: '动量和均线偏离加分，波动扣分，等权打分。同选 ML 会自动加测黄金留现金。',
+        MLC: '保留 ML 信号及风险预算，仅把黄金仓位留现金，不递补。',
+        FIXC: '保留 FIX 信号及风险预算，仅把黄金仓位留现金，不递补。',
       }
       let state,
-        view = 'lab',
-        node = 'CN21',
+        view = 'branches',
+        branchId = 'core',
+        node = 'CN22',
+        sourceYear = '',
         jobId = '',
         result,
         capital = 10000,
@@ -558,7 +567,7 @@
         epoch = 0
       const current = () => state.jobs.find((job) => job.id === jobId),
         route = () => state.routes.find((item) => item.id === node),
-        names = (key) => (key === 'MIX' ? '自定组合' : state.models[key])
+        names = (key) => ({MIX:'自定组合', MLC:'学习留现', FIXC:'固定留现'}[key] || state.models[key])
       function error(reason) {
         $('status').textContent = reason.message || String(reason)
       }
@@ -584,35 +593,53 @@
         document
           .querySelectorAll('[data-view]')
           .forEach((button) => button.classList.toggle('active', button.dataset.view === view))
-        $('title').textContent = { lab: '实验记录', map: '研究路线与取舍', new: '设计一次对照实验' }[view]
-        if (view === 'map') mapView()
+        $('title').textContent = { branches: '研究分支与下一步', lab: '实验记录', map: '研究路线与取舍', new: '设计一次对照实验' }[view]
+        if (view === 'branches') branchView()
+        else if (view === 'map') mapView()
         else if (view === 'new') design(copy)
         else historyView().catch(error)
       }
-      function notes(parent) {
+      function notes(parent, needs = []) {
+        const select = needs.length ? `<select id="need" class="full bar" aria-label="笔记关联项"><option value="">一般复盘</option>${needs.map((need, index) => `<option value="${esc(need)}">补证 ${index+1} · ${esc(need)}</option>`).join('')}</select>` : ''
         return panel(
-          `<h2>研究笔记</h2><textarea id="memo" maxlength="1200" placeholder="写下假设、失败解释或下一项检验…"></textarea><div class="row spread"><small>仅存本机</small><button id="keep">追加记录</button></div><div id="notes">${notesList(parent)}</div>`,
+          `<div class="row spread bar"><b>研究笔记</b><button id="review" class="chip">填入复盘提纲</button></div>${select}<textarea id="memo" maxlength="1200" placeholder="写下假设、核验依据或失败解释…"></textarea><div class="row spread"><small>仅存本机</small><button id="keep">追加记录</button></div><div id="notes">${notesList(parent)}</div>`,
         )
       }
       function notesList(parent) {
         return state.notes
           .filter((item) => item.parent === parent)
-          .map((item) => `<div class="note"><small>${when(item.created)}</small>${esc(item.body)}</div>`)
+          .map((item) => `<div class="note"><small>${when(item.created)} ${esc(item.need || '')}</small>${esc(item.body)}</div>`)
           .join('')
       }
       const drafts = new Map()
       function bindNotes(parent) {
-        $('memo').value = drafts.get(parent) || ''
-        $('memo').oninput = event => drafts.set(parent, event.target.value)
+        $('memo').value = drafts.get(parent)?.body || ''
+        if ($('need')) {
+          $('need').value = drafts.get(parent)?.need || ''
+          $('need').onchange = () => $('memo').dispatchEvent(new Event('input'))
+        }
+        $('review').disabled = Boolean($('memo').value)
+        $('memo').oninput = event => {
+          drafts.set(parent, {body: event.target.value, need: $('need')?.value})
+          $('review').disabled = Boolean(event.target.value)
+        }
+        $('review').onclick = () => {
+          const memo = $('memo')
+          memo.value = `${parent} · ${capital / 10000} 万\n核心逻辑与反例：\n对照、判据及尝试数：\n时点、缺数与泄露检查：\n收益、实仓与回撤来源：\n结论与适用边界：\n下一步与停止条件：`
+          memo.dispatchEvent(new Event('input'))
+          memo.focus()
+        }
         $('keep').onclick = async () => {
           const button = $('keep')
           try {
             button.disabled = true
-            const item = await api('/api/note', { parent, body: $('memo').value })
+            const item = await api('/api/note', { parent, body: $('memo').value, need: $('need')?.value || undefined })
             drafts.delete(parent)
             state.notes.unshift(item)
             if (button !== $('keep')) return
+            if ($('need')) return branchView()
             $('memo').value = ''
+            $('review').disabled = false
             $('notes').innerHTML = notesList(parent)
             $('status').textContent = ''
           } catch (reason) {
@@ -621,6 +648,47 @@
             button.disabled = false
           }
         }
+      }
+      function branchView() {
+        const branch = state.branches.find(item => item.id === branchId)
+        const list = items => `<ul class="narrow">${items.map(item => `<li>${esc(item)}</li>`).join('')}</ul>`
+        $('side').innerHTML = panel(`<div class="row spread"><b>研究方向</b><a href="/framework" target="_blank">框架原文 ↗</a></div>
+          ${state.branches.map(item => `<button class="item ${item.id === branchId ? 'active' : ''}" data-branch="${item.id}"><b>${esc(item.name)}</b><small>${esc(item.stage)} · ${item.evidence.length} 条记录</small></button>`).join('')}`)
+        const parent = 'branch:' + branch.id
+        const pending = branch.needs.map((need, index) => {
+          const count = state.notes.filter(item => item.parent === parent && item.need === need).length
+          return `<li>${esc(need)} <button class="chip" data-need="${index}">补证 · ${count}</button></li>`
+        }).join('')
+        $('stage').innerHTML = panel(`<div class="row spread bar"><h2>${esc(branch.name)}</h2>${tag(branch.stage)}</div>
+          <p>${esc(branch.why)}</p><p><b>对照：</b>${esc(branch.baseline)}</p>
+          <div class="hint"><b>下一步 · </b>${esc(branch.next)}</div>
+          <div class="cols"><div><h3>可复用</h3>${list(branch.reuse)}</div><div><h3>开测前要补齐</h3><ol class="narrow">${pending}</ol><small>数字为本机笔记数，记录不等于通过。</small></div></div>
+          <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
+          panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
+            <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
+        $('rail').innerHTML = panel(`<h2>关联复盘 · ${branch.evidence.length}</h2><div class="list">${branch.evidence.map(id => {
+          const item = state.routes.find(route => route.id === id)
+          return `<button class="item" data-evidence="${id}"><small>${id} · ${esc(item.verdict)}</small>${esc(item.title)}</button>`
+        }).join('')}</div>`) + notes(parent, branch.needs)
+        bindNotes(parent)
+        document.querySelectorAll('[data-need]').forEach(button => button.onclick = () => {
+          $('need').value = branch.needs[button.dataset.need]
+          $('need').onchange()
+          $('memo').focus()
+        })
+        document.querySelectorAll('[data-branch]').forEach(button => button.onclick = () => {
+          branchId = button.dataset.branch
+          branchView()
+        })
+        document.querySelectorAll('[data-size]').forEach(button => button.onclick = () => {
+          capital = Number(button.dataset.size)
+          branchView()
+        })
+        document.querySelectorAll('[data-evidence]').forEach(button => button.onclick = () => {
+          query = family = verdict = ''
+          node = button.dataset.evidence
+          show('map')
+        })
       }
       function mapView() {
         const groups = [...new Set(state.routes.map((item) => item.family))]
@@ -689,27 +757,37 @@
               .map(jobButton)
               .join('')}`,
           ) + notes(node)
-        $('fork').onclick = () => show('new')
+        const owner = state.branches.find(item => item.evidence.includes(id))
+        $('fork').hidden = !state.presets[id]
+        $('fork').onclick = () => show('new', preset())
+        const back = document.createElement('button')
+        back.textContent = '回到分支 · ' + owner.name
+        back.onclick = () => { branchId = owner.id; show('branches') }
+        $('fork').after(back)
         bindJobs()
         bindNotes(node)
       }
+      function preset() {
+        return { parent: node, title: node + ' · ' + route().title, selected: state.presets[node], blend: node === 'CN21MIX' ? { DS: 50, ML: 50 } : {} }
+      }
       function design(copy) {
-        const method = node.slice(4)
-        if (!copy && node.startsWith('CN21') && ['DS', 'BR', 'RV', 'ML', 'MIX'].includes(method)) {
-          copy = {
-            parent: node,
-            title: route().title + ' · 同口径复验',
-            selected: method === 'MIX' ? ['DS', 'ML'] : [method],
-            blend: method === 'MIX' ? { DS: 50, ML: 50 } : {},
-          }
-        }
         if (copy) node = copy.parent
+        if (!copy || !state.presets[node]) {
+          $('side').innerHTML = $('rail').innerHTML = ''
+          $('stage').innerHTML = panel(`<h2>选择已实现的 ETF 实验</h2><p>预设可按原配置复跑。自选配置仅作探索，不会变更分支状态。</p>
+            <div class="row">${Object.keys(state.presets).map(id => `<button data-preset="${id}">${id} · ${esc(state.routes.find(item => item.id === id).title)}</button>`).join('')}</div>`)
+          document.querySelectorAll('[data-preset]').forEach(button => button.onclick = () => {
+            node = button.dataset.preset
+            design(preset())
+          })
+          return
+        }
         $('side').innerHTML = panel(
           `<h2>从 ${node} 出发</h2><p>${esc(route().finding)}</p><button id="parent">更换来源节点</button>`,
         )
         $('parent').onclick = () => show('map')
         $('stage').innerHTML = panel(
-          `<h2>研究问题</h2><input class="full" id="hypothesis" maxlength="100" placeholder="例如：低下行风险能否改善学习组合的回撤？" value="${esc(copy ? copy.title : '四条路线与两个对照的同口径复验')}"><hr><div class="row spread bar"><b>方法与配比</b><label><input type="checkbox" id="blend" ${copy && Object.keys(copy.blend).length ? 'checked' : ''}> 加测自定组合</label></div><div class="cols">${Object.entries(
+          `<h2>研究问题</h2><input class="full" id="hypothesis" maxlength="100" placeholder="例如：低下行风险能否改善学习组合的回撤？" value="${esc(copy ? copy.title : '跨流派同口径复验')}"><hr><div class="row spread bar"><b>方法与配比</b><label><input type="checkbox" id="blend" ${copy && Object.keys(copy.blend).length ? 'checked' : ''}> 加测自定组合</label></div><div class="cols">${Object.entries(
             state.models,
           )
             .map(
@@ -735,8 +813,10 @@
             if ($('blend').checked && box.checked && share.valueAsNumber) blend[key] = share.valueAsNumber
           }
           const total = Object.values(blend).reduce((sum, value) => sum + value, 0)
+          const paired = selected.includes('ML') && selected.includes('FIX')
           $('count').textContent =
-            `${(selected.length + 2 + Number($('blend').checked)) * 9} 条账户路径` +
+            `${(selected.length + 2 + Number($('blend').checked) + (paired ? 2 : 0)) * 9} 条账户路径` +
+            (paired ? ' · 含两组黄金留现' : '') +
             ($('blend').checked ? ` · 配比 ${total} / 100%` : '')
           $('start').disabled =
             !selected.length || ($('blend').checked && (total !== 100 || Object.keys(blend).length < 2))
@@ -767,6 +847,7 @@
       }
       function openJob(id) {
         jobId = id
+        sourceYear = ''
         hidden.clear()
         focus = 'V'
         show('lab')
@@ -892,8 +973,67 @@
             pct(Math.max(0, 1 - Object.values(weights).reduce((sum, value) => sum + value, 0)))
         }
         $('month').onchange()
+        const accounts = result.rows.filter(row => row.key === focus && row.scenario === scenario)
+        $('stage').insertAdjacentHTML('beforeend', panel(`<h2>同一目标，不同本金 · ${focus} · ${labels[scenario]}</h2>
+          <div class="scroll"><table id="accounts"><thead><tr><th>本金</th><th>日均实仓</th><th>日均现金</th><th>累计费用 ¥</th><th>费后年化</th><th>最大回撤</th></tr></thead>
+          <tbody>${accounts.map(row => `<tr class="${row.capital === capital ? 'focus' : ''}"><td>${row.capital / 10000} 万</td><td>${pct(row.exposure)}</td><td>${pct(1-row.exposure)}</td><td>${money(row.fees)}</td><td>${pct(row.cagr)}</td><td>${pct(row.dd)}</td></tr>`).join('')}</tbody></table></div>
+          <small>三档独立撮合，同一段历史。现金包含主动留现及买不到的部分，不能直接视为避险能力。</small>`))
+        if (result.sources) {
+          const extra = document.createElement('div')
+          extra.className = 'panel'
+          extra.innerHTML = `<div class="row spread"><h2>逐项损益 · ${focus} · ${labels[scenario]}</h2>
+            <select id="sourceYear" aria-label="归因年度"><option value="">全期</option>${[...new Set(result.days.slice(1).map(day=>day.slice(0,4)))].map(year=>`<option value="${year}">${year}${year==='2026'?' 至 12/15':''}</option>`).join('')}</select></div>
+            <div id="flows"></div><div id="learning"></div>`
+          $('stage').append(extra)
+          $('sourceYear').value = sourceYear
+          $('sourceYear').onchange = () => {sourceYear = $('sourceYear').value; attribution()}
+          attribution()
+        } else {
+          $('stage').insertAdjacentHTML('beforeend',panel('旧实验未保存逐年归因。复制配置重新运行可生成新记录，不改旧结果。'))
+        }
         inspector(job)
         plot()
+      }
+      function attribution() {
+        const paths = {ML:'FIX',FIX:'ML',MLC:'FIXC',FIXC:'MLC'}
+        const other = result.plans[paths[focus]] ? paths[focus] : focus === 'V' ? 'EQ6' : 'V'
+        const names = {'510300.SH':'沪深300','510500.SH':'中证500','159915.SZ':'创业板',
+                       '510880.SH':'红利','511010.SH':'国债','518880.SH':'黄金'}
+        const records = key => result.sources[`${key}_${capital}_${scenario}`].filter(row=>!sourceYear||row.year===sourceYear)
+        const active = records(focus), base = records(other)
+        const sum = (rows,symbol,field) => rows.reduce((total,row)=>total+(!symbol||row.symbol===symbol?row[field]:0),0)
+        const lines = [...Object.keys(names),''].map(symbol=>{
+          const pnl = sum(active,symbol,'pnl'), control = sum(base,symbol,'pnl')
+          return `<tr class="${symbol?'':'focus'}"><td>${symbol?names[symbol]+' · '+symbol.slice(0,6):'合计'}</td>
+            <td>${money(sum(active,symbol,'distributions'))}</td><td>${money(sum(active,symbol,'fees'))}</td>
+            <td>${money(pnl)}</td><td>${money(control)}</td><td>${money(pnl-control)}</td></tr>`
+        })
+        $('flows').innerHTML = `<div class="scroll"><table><thead><tr><th>产品 / 元</th><th>${focus} 分红</th><th>${focus} 费用</th>
+          <th>${focus} 净损益</th><th>${other} 净损益</th><th>差额</th></tr></thead><tbody>${lines.join('')}</tbody></table></div>
+          <small>金额已计分红并扣费。年初资产随历史路径变化，损益金额差不等于收益率差。</small>`
+        const check = result.paired.find(row=>row.capital===capital)
+        if (!check) return
+        const fields = {base:'全期',early:'2018–21',late:'2022 起',ex2020:'去 2020',stress:'双费',delay:'延迟',cash:'黄金留现'}
+        const pp = value => (value>0?'+':'')+(value*100).toFixed(2)
+        const labels = {...fields, dd:'回撤扩大',wins:'完整年胜数不足',omissions:'删年不稳'}
+        const failed = check.failed.map(key=>labels[key]).join('、')
+        const worst = Object.entries(check.omissions).sort((first,second)=>first[1]-second[1])[0]
+        $('learning').innerHTML = `<hr><div class="row spread"><h2>ML − FIX · ${capital/10000} 万 · 全期配对检验</h2>
+          <a href="/learning" target="_blank">预设判据 ↗</a></div>
+          <p>正常执行赢 ${check.wins}/8 个完整年，回撤差 ${pp(check.dd)} 个百分点。最弱删年：剔除 ${worst[0]} 后，年化差 ${pp(worst[1])} 个百分点。</p>
+          <div class="scroll"><table><thead><tr>${Object.values(fields).map(label=>`<th>${label}</th>`).join('')}</tr></thead>
+          <tbody><tr>${Object.keys(fields).map(key=>`<td class="${check.gaps[key]<=0?'risk':''}">${pp(check.gaps[key])}</td>`).join('')}</tr></tbody></table></div>
+          <small>费后年化差，单位为百分点。表内固定使用各列设定，不随上方年份、方法、情景切换。</small>
+          <p class="hint">${failed?'本档未通过：'+failed:'本档通过，仍须其他资金档同时通过。'}</p>
+          <details><summary>逐一删年 · 每次仅保留其余七个完整年</summary><div class="row">${Object.entries(check.omissions).map(([year,value])=>`<button class="chip ${value<=0?'risk':''}" data-year="${year}">去 ${year}：${pp(value)}</button>`).join('')}</div>
+          <small>点击查看被剔除年份的原始损益。仅重算统计，不重造账户历史。</small></details>`
+        document.querySelectorAll('[data-year]').forEach(button=>button.onclick=()=>{
+          sourceYear=button.dataset.year
+          focus='ML'
+          scenario='base'
+          compare()
+          $('sourceYear').scrollIntoView({block:'center'})
+        })
       }
       function plot() {
         const days = result.days,
@@ -952,7 +1092,7 @@
       api('/api/state')
         .then((data) => {
           state = data
-          show('lab')
+          show('branches')
         })
         .catch(error)
     </script>

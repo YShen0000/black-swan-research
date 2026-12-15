@@ -20,7 +20,24 @@ POOL = ThreadPoolExecutor(max_workers=1)
 MUTEX = Lock()
 ARCHIVE = {'index.html', 'forward.html', 'audit.json', *re.findall(r'href="([a-z_0-9]+\.csv)"',
            (HERE/'workbench.html').read_text())}
-VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), HERE/'CN21-plan.md', HERE/'CN14.lock.json']})
+VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), *HERE.glob('CN*-plan.md'),
+                                                       HERE/'CN14.lock.json']})
+PRESETS = {'CN21': ['DS', 'BR', 'RV', 'ML'], 'CN22': ['ML', 'FIX'], 'CN21MIX': ['DS', 'ML'],
+           **{'CN21'+key: [key] for key in ('DS', 'BR', 'RV', 'ML')}}
+
+
+def validate_branches(branches, routes):
+    owners = [branch['id'] for branch in branches]
+    nodes = [node['id'] for node in routes]
+    evidence = [key for branch in branches for key in branch['evidence']]
+    if (len(set(owners)) != len(owners) or len(set(nodes)) != len(nodes)
+            or sorted(evidence) != sorted(nodes) or not PRESETS.keys() <= set(nodes)):
+        raise ValueError('分支或节点重复、证据归属不唯一或实验入口缺失')
+    for branch in branches:
+        if (not re.fullmatch('[a-z]+', branch['id']) or not branch['evidence']
+                or set(branch['sizes']) != set(map(str, lab.CAPITALS))
+                or not all(branch.get(key) for key in ('name', 'stage', 'why', 'baseline', 'reuse', 'needs', 'next', 'stop'))):
+            raise ValueError(f"分支登记不完整：{branch['id']}")
 
 
 def stamp():
@@ -63,7 +80,7 @@ def execute(job):
     save(path, job)
 
 
-def submit(payload, routes):
+def submit(payload):
     selected = payload.get('selected')
     blend = payload.get('blend')
     if (not isinstance(selected, list) or not selected or not all(isinstance(key, str) for key in selected)
@@ -74,8 +91,8 @@ def submit(payload, routes):
             or (blend and (len(blend) < 2 or sum(blend.values()) != 100))):
         raise ValueError('组合至少两项，整数百分比合计须为 100')
     parent = payload.get('parent')
-    if parent not in [node['id'] for node in routes]:
-        raise ValueError('无效研究节点')
+    if not isinstance(parent, str) or parent not in PRESETS:
+        raise ValueError('此节点没有对应的实验实现，只可查阅和复盘')
     with MUTEX:
         if sum(row['status'] in ('queued','running') for row in records('job')) >= 5:
             raise ValueError('本机队列已满，请稍后再试')
@@ -106,7 +123,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == '/':
             return self.send((HERE/'studio.html').read_bytes(), 'text/html')
         if self.path == '/api/state':
-            return self.send(dict(routes=self.server.routes, models=lab.MODELS, jobs=records('job'),
+            return self.send(dict(routes=self.server.routes, branches=self.server.branches, presets=PRESETS,
+                                  models=lab.MODELS, jobs=records('job'),
                                   notes=records('note'), version=VERSION, end=lab.validation.DEVELOPMENT_END))
         if self.path in self.server.docs:
             return self.send(self.server.docs[self.path].read_bytes(), 'text/plain')
@@ -139,12 +157,18 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(payload, dict):
                 raise ValueError('需要 JSON 对象')
             if self.path == '/api/run':
-                return self.send(submit(payload, self.server.routes), code=202)
+                return self.send(submit(payload), code=202)
             if self.path == '/api/note':
                 parent = payload.get('parent')
-                if parent not in [node['id'] for node in self.server.routes]+[job['id'] for job in records('job')]:
+                parents = ['branch:'+branch['id'] for branch in self.server.branches]
+                if parent not in parents+[node['id'] for node in self.server.routes]+[job['id'] for job in records('job')]:
                     raise ValueError('未找到关联记录')
                 note = dict(id=uuid4().hex, created=stamp(), parent=parent, body=text(payload.get('body'), 1200))
+                if 'need' in payload:
+                    branch = next((item for item in self.server.branches if 'branch:'+item['id'] == parent), None)
+                    if not branch or payload['need'] not in branch['needs']:
+                        raise ValueError('补证项与当前分支不匹配，请刷新后重试')
+                    note['need'] = payload['need']
                 save(STORE/f"note-{note['id']}.json", note)
                 return self.send(note, code=201)
             self.send_error(404)
@@ -155,7 +179,10 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     with ThreadingHTTPServer(('127.0.0.1', 8876), Handler) as server:
         server.routes = json.loads((HERE/'routes.json').read_text())
-        server.docs = {'/protocol': HERE/'CN21-plan.md'}
+        server.branches = json.loads((HERE/'branches.json').read_text())
+        validate_branches(server.branches, server.routes)
+        server.docs = {'/protocol': HERE/'CN21-plan.md', '/learning': HERE/'CN22-plan.md',
+                       '/framework': HERE/'FRAMEWORK.md'}
         for node in server.routes:
             source = (HERE.parent/node['source']).resolve()
             if not source.is_relative_to(HERE.parent) or source.suffix != '.md' or not source.is_file():
