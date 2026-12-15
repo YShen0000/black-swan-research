@@ -211,6 +211,26 @@
       "stop_condition": "Do not expand the pool from post-hoc performance or current surviving products."
     },
     {
+      "id": "CN38",
+      "branch": "risk",
+      "status": "candidate",
+      "route_refs": ["CN38"],
+      "plan_file": "research/CN38-plan.md",
+      "result_file": "research/CN38.md",
+      "depends_on": ["CN36", "CN37"],
+      "data_snapshot": "CN14 locked 20261215 ETF snapshot",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-16",
+      "evaluation_window": "2018-01-01 through 2026-12-15",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "capital-specific P0 pool V",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "P3 is locked as a forward-observation candidate; P1 is diagnostic only and no rule is live-approved.",
+      "next_action": "Record post-20261215 forward months without parameter or pool changes.",
+      "stop_condition": "Do not add products or parameters after seeing pool results."
+    },
+    {
       "id": "CN37",
       "branch": "core",
       "status": "audited",
