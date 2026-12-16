@@ -29,6 +29,7 @@ ARCHIVE = {'index.html', 'forward.html', 'audit.json', *re.findall(r'href="([a-z
            (HERE/'workbench.html').read_text())}
 VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), *HERE.glob('CN*-plan.md'),
                                                        HERE/'CN14.lock.json', HERE/'ARCHITECTURE.md',
+                                                       HERE/'PLATFORM_COMPARISON.md',
                                                        HERE/'strategy_catalog.json', HERE/'routes.json',
                                                        HERE/'branches.json', HERE/'experiments.json',
                                                        HERE/'studio.html']})
@@ -273,6 +274,7 @@ def main():
         server.source_health = sources.inspect()
         server.docs = {'/protocol': HERE/'PROTOCOL.md', '/learning': HERE/'CN22-plan.md',
                        '/architecture': HERE/'ARCHITECTURE.md',
+                       '/platform-comparison': HERE/'PLATFORM_COMPARISON.md',
                        '/registry': HERE/'experiments.json', '/catalog': HERE/'strategy_catalog.json',
                        '/plans/CN21': HERE/'CN21-plan.md',
                        '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md',

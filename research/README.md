@@ -1,6 +1,6 @@
 # A 股策略研究与本地工作台
 
-2026-12-16｜历史模拟，不是实盘业绩。原版、美股 `v2/` 与本目录独立。参见[历史复盘](../docs/PROJECT_REVIEW_2026-12.md)和[每轮研究约定](PROTOCOL.md)。
+2026-12-16｜历史模拟，不是实盘业绩。原版、美股 `v2/` 与本目录独立。参见[历史复盘](../docs/PROJECT_REVIEW_2026-12.md)、[QuantDinger 架构借鉴决策](PLATFORM_COMPARISON.md)和[每轮研究约定](PROTOCOL.md)。
 
 ## 研究实验室
 
