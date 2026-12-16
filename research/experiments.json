@@ -530,7 +530,7 @@
         "CN41"
       ],
       "data_snapshot": "20261215 frozen FTShare ETF and historical stock panel",
-      "source_commit": "working-tree",
+      "source_commit": "1ceb064",
       "development_end": "2026-12-16",
       "evaluation_window": "2017-01-03 through 2026-12-15; capital-adaptive execution study",
       "capital_profiles": [
@@ -569,7 +569,7 @@
         "CN41"
       ],
       "data_snapshot": "20261215 frozen FTShare stock panel",
-      "source_commit": "working-tree",
+      "source_commit": "0fb950c",
       "development_end": "2026-12-16",
       "evaluation_window": "all frozen stock corporate-action rows; CN42 order cross-check",
       "capital_profiles": [
