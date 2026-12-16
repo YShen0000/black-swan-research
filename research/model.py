@@ -292,11 +292,15 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
             source = 'n/a'
             submitted, ceiling, reservation = 0, 0., 0.
             bounds = limits.get((day, symbol))
-            reference = marks[symbol] / bar.adj_factor if bar else marks[symbol]
-            if bounds is None:
-                lower, upper = limit_prices(day, symbol, reference)
+            if bar:
+                reference = marks[symbol] / bar.adj_factor if symbol in marks else bar.open
+                if bounds is None:
+                    lower, upper = limit_prices(day, symbol, reference)
+                else:
+                    lower, upper = (round(value, 3 if symbol in FUNDS else 2) for value in bounds)
             else:
-                lower, upper = (round(value, 3 if symbol in FUNDS else 2) for value in bounds)
+                reference = marks.get(symbol, np.nan)
+                lower, upper = np.nan, np.nan
             if preopen and not selling and requested >= minimum and 0 < lower < upper < np.inf:
                 submitted, ceiling, reservation = reserve_buy(day, symbol, requested, reference, upper,
                                                                buying_power, multiplier)

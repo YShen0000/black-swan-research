@@ -364,6 +364,46 @@
       "decision": "V is a defensive baseline, not a proven return-enhancing strategy; do not promote it as alpha.",
       "next_action": "Test a small fixed pool and pre-registered market-state cash rules.",
       "stop_condition": "Stop tuning rotation or volatility windows when gains are explained by lower exposure, one year, or one asset."
+    },
+    {
+      "id": "CN39",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": ["CN39"],
+      "plan_file": "research/CN39-plan.md",
+      "result_file": "research/CN39.md",
+      "depends_on": ["CN35"],
+      "data_snapshot": "20261215 frozen FTShare stock panel",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-16",
+      "evaluation_window": "2018-01-01 through 2026-12-15 monthly signal dates",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["input audit only; no return evaluation"],
+      "primary_baseline": "point-in-time pool and data coverage gates",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": false, "capital": false, "robustness": false},
+      "decision": "Price/trading factor inputs are admitted to a separate return test; no alpha conclusion is made.",
+      "next_action": "Register CN40 with fixed future labels, costs, delay, lot and limit rules before measuring returns.",
+      "stop_condition": "Do not add financial fields or tune factor windows until announcement timing and revision history are available."
+    },
+    {
+      "id": "CN40",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": ["CN40"],
+      "plan_file": "research/CN40-plan.md",
+      "result_file": "research/CN40.md",
+      "depends_on": ["CN39", "CN35"],
+      "data_snapshot": "20261215 frozen FTShare stock panel",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-16",
+      "evaluation_window": "2018-02-01 through 2026-12-15 monthly signal dates",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "double_cost", "one_day_delay"],
+      "primary_baseline": "POOL20_EW",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "No factor portfolio is admitted; COMPOSITE20 and LOW_DOWN20 remain research controls because drawdown and capital execution are not acceptable.",
+      "next_action": "Improve historical execution-state coverage and test capital-adaptive stock/ETF mixtures before risk-model fusion.",
+      "stop_condition": "Do not tune factor windows, seat count, or optimizer after seeing these results; register a new experiment first."
     }
   ]
 }
