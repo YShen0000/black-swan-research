@@ -62,7 +62,7 @@ def dividend_checks(summary, sized=False):
 
 def reconcile(daily, orders, holdings, capital, *, intraday=False):
     fills = orders[orders.qty != 0]
-    odd = fills[fills.qty % 100 != 0]
+    odd = fills[fills.apply(lambda row: abs(int(row.qty)) % min_shares(row.symbol) != 0, axis=1)]
     if not odd.empty and ((odd.qty > 0).any() or (odd.qty != odd.requested).any() or
                           not odd.merge(holdings, on=['day','symbol']).empty):
         raise ValueError('Odd lots only allowed on full liquidation')

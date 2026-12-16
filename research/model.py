@@ -185,13 +185,14 @@ def reserve_buy(day, symbol, requested, reference, upper, budget, multiplier):
     ceiling = float(min(upper, np.floor(reference * 1.01 * tick + 1e-8) / tick))
     if not 0 < ceiling < np.inf:
         raise ValueError(f'Invalid pre-open limit: {day} {symbol}')
-    quantity = min(requested, int(budget / ceiling / 100) * 100)
-    while quantity >= min_shares(symbol):
+    lot = min_shares(symbol)
+    quantity = min(int(requested / lot) * lot, int(budget / ceiling / lot) * lot)
+    while quantity >= lot:
         principal = quantity * ceiling
         reserved = principal + fee(day, symbol, principal, False, multiplier)
         if reserved <= budget:
             return quantity, ceiling, reserved
-        quantity -= 100
+        quantity -= lot
     return 0, ceiling, 0.
 
 
@@ -246,7 +247,8 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
             pending = {}
             for symbol in sorted(set(holdings) | set(weights)):
                 weight = weights.get(symbol, 0.)
-                target = int(nav*weight / marks[symbol] / 100) * 100 if weight else 0
+                lot = min_shares(symbol)
+                target = int(nav*weight / marks[symbol] / lot) * lot if weight else 0
                 if weight and target == 0 and symbol not in holdings:
                     trades.append((previous, day, symbol, 0, 0, 0., 0., 'below_lot', 'n/a', 0, 0., 0.))
                 if holdings.get(symbol, 0) != target:
@@ -266,7 +268,8 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
         for symbol, (target, signal) in pending.items():
             bar = quotes.get(symbol)
             if bar and bar.split and (not same_open or symbol in holdings):
-                pending[symbol] = (int(target*(1+bar.split)/100)*100, signal)
+                lot = min_shares(symbol)
+                pending[symbol] = (int(target*(1+bar.split)/lot)*lot, signal)
         stage_buys = not same_open and not window_match and previous in plan and any(
             target < holdings.get(symbol, 0) for symbol, (target, _) in pending.items())
         deferred = 0
@@ -277,8 +280,9 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
             target, signal = pending.pop(symbol)
             have = holdings.get(symbol, 0)
             requested = target - have
-            if target and have % 100:
-                requested = int(requested/100)*100
+            lot = min_shares(symbol)
+            if target and have % lot:
+                requested = int(requested/lot)*lot
             if not requested:
                 continue
             selling = requested < 0

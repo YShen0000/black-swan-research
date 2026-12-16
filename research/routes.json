@@ -669,9 +669,9 @@
     "id": "CN42",
     "family": "数据与交易验证",
     "title": "资金档适配的 ETF/股票混合执行研究",
-    "verdict": "事前登记，尚未运行",
-    "finding": "先在固定 ETF 子池和冻结股票小池内区分 ETF-only、stock-only、ETF+stock，独立递推三档资金、整手、现金和执行状态；在股票限价精确覆盖不足前，不给出实盘准入结论。",
-    "source": "research/CN42-plan.md",
+    "verdict": "整体 blocked，ETF-only 保留为研究基准",
+    "finding": "CN42 已完成三档资金、三种组合和三种压力场景的逐笔撮合。ETF-only 年化约 5.2%–5.9%、最大回撤 13.6%–14.9%且跨资金档稳定；stock-only 在 10 万/100 万元档最大回撤约 30%/48%；70/30 混合组在 100 万元档最大回撤约 19%，但受到整手、现金和股票限价覆盖影响，整体 blocked。",
+    "source": "research/CN42.md",
     "methods": ["资金档独立撮合", "ETF-only", "stock-only", "ETF+stock", "精确限价与估算限价分层"]
   }
 ]
