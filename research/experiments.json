@@ -49,7 +49,7 @@
       "result_file": "research/CN29.md",
       "depends_on": [],
       "data_snapshot": "Historical A-share research snapshot used by CN29",
-      "source_commit": "working-tree",
+      "source_commit": "1ceb064",
       "development_end": "2026-12-15",
       "evaluation_window": "CN29 registered historical window",
       "capital_profiles": [
