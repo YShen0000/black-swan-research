@@ -490,7 +490,7 @@
         "CN35"
       ],
       "data_snapshot": "20261215 frozen FTShare stock panel and CN40 orders",
-      "source_commit": "cba0786",
+      "source_commit": "7460c4fefd6d6baa5c2be8c342aced1a91594854",
       "development_end": "2026-12-16",
       "evaluation_window": "2017-01-03 through 2026-12-15; execution coverage only",
       "capital_profiles": [
