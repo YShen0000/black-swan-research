@@ -414,7 +414,7 @@
         "CN35"
       ],
       "data_snapshot": "20261215 frozen FTShare stock panel",
-      "source_commit": "6b3956f",
+      "source_commit": "0a06df015d3878d1c3e116c51ac9f60038f560f4",
       "development_end": "2026-12-16",
       "evaluation_window": "2018-01-01 through 2026-12-15 monthly signal dates",
       "capital_profiles": [
@@ -451,7 +451,7 @@
         "CN35"
       ],
       "data_snapshot": "20261215 frozen FTShare stock panel",
-      "source_commit": "6b3956f",
+      "source_commit": "0a06df015d3878d1c3e116c51ac9f60038f560f4",
       "development_end": "2026-12-16",
       "evaluation_window": "2018-02-01 through 2026-12-15 monthly signal dates",
       "capital_profiles": [
