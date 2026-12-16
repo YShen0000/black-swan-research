@@ -12,7 +12,7 @@
 2. **新建实验**：选择 [CN21](CN21-plan.md)、[CN22](CN22-plan.md) 或 [CN23](CN23-plan.md) 的六 ETF 实验入口。保持预设可复跑相应对照；自选方法、改配比仅作探索。V 和 EQ6 强制同跑。可加一组整数百分比合计 100% 的混合，至少两个方法。没有实现的节点仅供查阅，不借用别的模型代跑。不能上传任意代码、改时间窗口或自动挑最优参数。
 3. **实验室**：本机串行运行，最多五个未完成任务。切换账户和执行情景，点方法看失败项；勾选曲线、切换净值或回撤、查看月末目标。完整结果下载含三情景的每日净值、指标、缺窗和计划，另有模拟委托 CSV。相同版本、快照和配置的复跑只算复现。配置复制会产生新记录；中断会标记失败，不补造结果。
 4. **记录**：分支、节点和实验均可追加本机笔记。任务配置、代码版本指纹、输入和产物哈希、笔记及输出只在 `research/output/studio/`，不提交。已完成的研究另更新分支、导图、协议、注册表与复盘，保留失败，不删除历史结论。不要在标题或笔记输入账号或凭证。运行 `python3 -m research.registry` 可单独检查注册表和依赖环。
-5. **输入与因子审计**：「数据与交易验证」可切换本金、单席预算和参与率，「多因子与因子库」可核对逐年缺失、切换下月风险分组的分期与逐年剔除、检查反例。各自链接事前规则、明细 CSV 与审计 JSON。离线生成用 `python3 -m research.seats`、`python3 -m research.rv60` 和 `python3 -m research.risk_order`，前者另需 CN05 分钟快照，后两者另需 CN24 外部停牌表。CN39 输入审计和 CN40 价格因子收益检验分别运行 `python3 -m research.price_factor_audit` 与 `python3 -m research.price_factor_backtest`。缺文件或明细校验失败不展示数字。
+5. **输入与因子审计**：「数据与交易验证」可切换本金、单席预算和参与率，「多因子与因子库」可核对逐年缺失、切换下月风险分组的分期与逐年剔除、检查反例。各自链接事前规则、明细 CSV 与审计 JSON。离线生成用 `python3 -m research.seats`、`python3 -m research.rv60` 和 `python3 -m research.risk_order`，前者另需 CN05 分钟快照，后两者另需 CN24 外部停牌表。CN39 输入审计、CN40 价格因子收益检验和 CN41 执行覆盖审计分别运行 `python3 -m research.price_factor_audit`、`python3 -m research.price_factor_backtest` 与 `python3 -m research.execution_coverage`。缺文件或明细校验失败不展示数字。
 6. **危机记录与增量**：同一因子页勾选「剔除疫情危机输入」，检查每个峰日之前有多少只股票具备可比历史；再查看 CN29 的控制后残差检验。`python3 -m research.swan_history` 复用 CN26 数据，`python3 -m research.swan_increment` 只在组别锁定后读取 CN27 未来标签。
 7. **资金容量**：查看 [CN32 · 资金档与股票席位可执行性](CN32.md)。它只检查历史冻结小池中一手是否买得起，不放行收益策略；1 万元优先用 3–8 个席位或 ETF，正式回测仍必须重新撮合整手和现金。
 
@@ -50,6 +50,7 @@ flowchart LR
   ordering --> swan[CN28 危机覆盖：去疫情输入仅一场可比]
   rv60 --> price_input[CN39 点时价格因子输入审计]
   price_input --> price_return[CN40 价格因子费后收益与执行检验：不准入]
+  price_return --> execution_audit[CN41 执行数据覆盖：估算可研究，实盘不准入]
   swan --> increment[CN29 Swan 增量：控制 RV60 和市场 β 后否决]
 ```
 
