@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from . import (catalog, events, lab, pool_clock, provenance, registry as experiment_registry, risk_order, rv60,
+from . import (catalog, etf_timing, events, lab, pool_clock, provenance, registry as experiment_registry, risk_order, rv60,
                sources, strategy_catalog, swan_history, swan_increment)
 from .forward import checksum
 from .freeze import ROOT, digest
@@ -23,7 +23,7 @@ HOST = '127.0.0.1:8876'
 POOL = ThreadPoolExecutor(max_workers=1)
 MUTEX = Lock()
 REPLAY_LOCK = Lock()
-REPLAYS = {'pool_clock': pool_clock.audit, 'rv60': rv60.audit, 'risk_order': risk_order.audit,
+REPLAYS = {'etf_timing': etf_timing.audit, 'pool_clock': pool_clock.audit, 'rv60': rv60.audit, 'risk_order': risk_order.audit,
            'swan_history': swan_history.audit, 'swan_increment': swan_increment.audit}
 ARCHIVE = {'index.html', 'forward.html', 'audit.json', *re.findall(r'href="([a-z_0-9]+\.csv)"',
            (HERE/'workbench.html').read_text())}
@@ -340,7 +340,8 @@ def main():
                        '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md',
                        '/plans/CN25': HERE/'CN25-plan.md', '/plans/CN26': HERE/'CN26-plan.md',
                        '/plans/CN27': HERE/'CN27-plan.md', '/plans/CN28': HERE/'CN28-plan.md',
-                       '/plans/CN29': HERE/'CN29-plan.md', '/plans/CN45': HERE/'CN45-plan.md'}
+                       '/plans/CN29': HERE/'CN29-plan.md', '/plans/CN45': HERE/'CN45-plan.md',
+                       '/plans/CN46': HERE/'CN46-plan.md'}
         for node in server.routes:
             source = (HERE.parent/node['source']).resolve()
             if not source.is_relative_to(HERE.parent) or source.suffix != '.md' or not source.is_file():

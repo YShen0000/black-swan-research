@@ -15,6 +15,9 @@ from .state_rules import STOCK_ETFS, exposures
 
 KEYS = ("P0", "P1", "P3")
 SCENARIOS = {"base": (1, 1), "stress": (2, 1), "delay": (1, 2)}
+HALTED_ETF = '159915.SZ'
+HALT_DAY = '20210208'
+RESUME_DAY = '20210209'
 
 
 def pool_rotation(adjusted: pd.DataFrame, day: str, symbols: tuple[str, ...]) -> dict[str, float]:
@@ -86,15 +89,30 @@ def overlay(base: dict[str, dict[str, float]], state: dict[str, dict[str, bool]]
     return result
 
 
+def check_halt(orders, holdings, bars):
+    if (orders.symbol.eq(HALTED_ETF) & orders.day.isin([HALT_DAY, RESUME_DAY])).any():
+        raise ValueError('Cannot assume a 09:30 order during the 159915 suspension')
+    stale = holdings.loc[holdings.stale.eq(True)]
+    for row in stale.itertuples():
+        if (row.day, row.symbol) != (HALT_DAY, HALTED_ETF):
+            raise ValueError(f'Unexpected stale ETF mark: {row.day} {row.symbol}')
+        if row.mark != bars['20210205'][HALTED_ETF].close:
+            raise ValueError('Incorrect halt valuation')
+    resumed = holdings.loc[holdings.day.eq(RESUME_DAY) & holdings.symbol.eq(HALTED_ETF)]
+    if not resumed.empty and not resumed.mark.eq(bars[RESUME_DAY][HALTED_ETF].close).all():
+        raise ValueError('Incorrect resumption valuation')
+
+
 def replay(capital, plan, days, bars, flags, limits, scenario):
     multiplier, delay = SCENARIOS[scenario]
     book = []
     daily, orders, _, gaps = simulate(capital, plan, days, bars, flags, multiplier, delay,
                                       limits=limits, position_log=book)
     stale = daily.index[daily.stale.gt(0)].tolist()
-    if gaps or daily.cash.min() < -1e-7 or set(stale) - {'20210208'}:
+    if gaps or daily.cash.min() < -1e-7 or set(stale) - {HALT_DAY}:
         raise ValueError(f'Account or valuation mismatch: {capital} {scenario}')
     holdings = pd.DataFrame(book, columns=POSITION_FIELDS)
+    check_halt(orders, holdings, bars)
     reconcile(daily, orders, holdings, capital)
     returns = daily.wealth.pct_change(fill_method=None).iloc[1:]
     years = (pd.Timestamp(days[-1]) - pd.Timestamp(days[0])).days / 365.25

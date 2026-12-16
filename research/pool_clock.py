@@ -10,7 +10,7 @@ from .model import fee
 from .run import metrics
 
 
-def eligible(history, capital):
+def eligible(history, capital, *, account_for_halt=False):
     day = history.index[-1]
     valid = (np.isfinite(history.close) & history.close.gt(0) &
              np.isfinite(history.adj_factor) & history.adj_factor.gt(0))
@@ -19,6 +19,11 @@ def eligible(history, capital):
     for symbol in ETFS:
         reasons = []
         coverage = valid[symbol].mean()
+        if (account_for_halt and symbol == pool.HALTED_ETF and day >= pool.RESUME_DAY
+                and pool.HALT_DAY in history.index):
+            if pd.notna(history.close.at[pool.HALT_DAY, symbol]):
+                raise ValueError('Unexpected quote during announced ETF halt')
+            coverage = valid[symbol].drop(pool.HALT_DAY).mean()
         if coverage < etf_pools.MIN_COVERAGE:
             reasons.append('coverage')
         if len(history) < 200 or not valid[symbol].tail(200).all():
@@ -38,11 +43,11 @@ def eligible(history, capital):
     return rows
 
 
-def decision(frame, day, capital):
+def decision(frame, day, capital, *, account_for_halt=False):
     history = frame.loc[:day]
     if history.index[-1] != day:
         raise ValueError('Missing signal date')
-    rows = eligible(history, capital)
+    rows = eligible(history, capital, account_for_halt=account_for_halt)
     symbols = tuple(row['symbol'] for row in rows if row['asof'])
     market = '510300.SH'
     factors = history.adj_factor[market]
@@ -62,6 +67,12 @@ def decision(frame, day, capital):
 def differences(details):
     changed = details['fixed'].ne(details['asof']).groupby([details.capital, details.day]).any()
     return {str(capital): int(group.sum()) for capital, group in changed.groupby(level=0)}
+
+
+def outside_bear(returns):
+    start, end = pool.CRISES['2021_2022_bear']
+    kept = returns[(returns.index <= start) | (returns.index > end)]
+    return metrics(kept, len(kept)/242)[0]
 
 
 def audit():
@@ -98,11 +109,8 @@ def audit():
                 targets = pool.overlay(plan, states if clock == 'fixed' else dynamic_states, key, skipped, ETFS)
                 for scenario in pool.SCENARIOS:
                     summary, returns = pool.replay(capital, targets, days, bars, flags, limits, scenario)
-                    start, end = pool.CRISES['2021_2022_bear']
-                    kept = returns[(returns.index <= start) | (returns.index > end)]
-                    outside, _ = metrics(kept, len(kept)/242)
                     results.append(dict(capital=capital, clock=clock, key=key, scenario=scenario,
-                                        ex_bear_cagr=outside, rejected=len(skipped), **summary))
+                                        ex_bear_cagr=outside_bear(returns), rejected=len(skipped), **summary))
     details = pd.DataFrame(rows)
     changed = differences(details)
     report = dict(sources={**lab.SNAPSHOT, 'CN14.lock.json': lab.forward.fingerprint()},
@@ -110,18 +118,20 @@ def audit():
     return report, details
 
 
-def main():
-    detail = ROOT/'pool_clock.csv'
-    summary = ROOT/'pool_clock.json'
+def archive(name, run):
+    detail = ROOT/f'{name}.csv'
+    summary = ROOT/f'{name}.json'
     if detail.exists() or summary.exists():
-        raise FileExistsError('CN45 already exists; use the studio read-only replay')
-    report, rows = audit()
+        raise FileExistsError(f'{name} already exists; use the studio read-only replay')
+    report, rows = run()
+    json.dumps(report, allow_nan=False)
     rows.to_csv(detail, index=False, mode='x')
     report['csv_sha256'] = digest(detail)
     with summary.open('x') as stream:
         json.dump(report, stream, ensure_ascii=False, indent=2, allow_nan=False)
-    print(f"Months with different pools: {report['changed']} out of {report['months']} per account")
+    return report
 
 
 if __name__ == '__main__':
-    main()
+    report = archive('pool_clock', audit)
+    print(f"Months with different pools: {report['changed']} out of {report['months']} per account")
