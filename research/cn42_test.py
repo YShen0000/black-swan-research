@@ -1,7 +1,8 @@
 import unittest
 
 from .cn42 import ETF_FRACTION, SCENARIOS, STOCK_FRACTION, STOCK_SEATS
-from .model import min_shares, reserve_buy
+from .execution import reserve_buy
+from .model import min_shares
 
 
 class CN42Test(unittest.TestCase):

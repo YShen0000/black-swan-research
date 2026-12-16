@@ -23,7 +23,7 @@ import pandas as pd
 from . import etf_pools, lab, pool_backtest, stock_panel
 from .component_ablation import CRISES
 from .freeze import ROOT, digest
-from .model import simulate
+from .execution import simulate
 from .run import POSITION_FIELDS, metrics, reconcile, segments
 
 

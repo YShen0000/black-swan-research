@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from .model import simulate
+from .execution import simulate
 
 
 def filter_target(weights, quotes, wealth, positions):

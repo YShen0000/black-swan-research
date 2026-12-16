@@ -12,8 +12,8 @@ from uuid import uuid4
 
 import pandas as pd
 
-from . import (catalog, lab, registry as experiment_registry, risk_order, rv60, sources,
-               strategy_catalog, swan_history, swan_increment)
+from . import (catalog, events, lab, provenance, registry as experiment_registry, risk_order, rv60,
+               sources, strategy_catalog, swan_history, swan_increment)
 from .forward import checksum
 from .freeze import ROOT, digest
 
@@ -77,6 +77,21 @@ def text(value, limit):
     return value.strip()
 
 
+def lock_only_difference(report, rows, archived):
+    before, after = archived['sources'], report['sources']
+    field = 'CN14.lock.json'
+    if before[field] == after[field] or {**before, field: after[field]} != after:
+        return False
+    comparison = dict(report, sources=before)
+    if 'source_sha256' in rows:
+        if report['source_sha256'] != checksum(after) or not rows.source_sha256.eq(checksum(after)).all():
+            return False
+        comparison['source_sha256'] = checksum(before)
+        detail = rows.assign(source_sha256=checksum(before)).to_csv(index=False).encode()
+        comparison['csv_sha256'] = hashlib.sha256(detail).hexdigest()
+    return comparison == archived
+
+
 def reproduce(name):
     if not isinstance(name, str) or name not in REPLAYS:
         raise ValueError('只支持已登记的因子审计')
@@ -87,38 +102,75 @@ def reproduce(name):
         fingerprint = hashlib.sha256(rows.to_csv(index=False).encode()).hexdigest()
         report['csv_sha256'] = fingerprint
         archived = json.loads((ROOT/f'{name}.json').read_bytes())
-        if (digest(ROOT/f'{name}.csv') != fingerprint or
-                json.loads(json.dumps(report, allow_nan=False)) != archived):
+        report = json.loads(json.dumps(report, allow_nan=False))
+        if digest(ROOT/f'{name}.csv') != archived['csv_sha256']:
+            raise ValueError('本机明细与归档摘要不一致')
+        if report != archived:
+            if lock_only_difference(report, rows, archived):
+                return dict(rows=len(rows), sha256=fingerprint, checked=stamp(), exact=False,
+                            previous=archived['sources']['CN14.lock.json'], current=report['sources']['CN14.lock.json'])
             raise ValueError('复算与本机明细或汇总不一致，原文件未改动')
-        return dict(rows=len(rows), sha256=fingerprint, checked=stamp())
+        return dict(rows=len(rows), sha256=fingerprint, checked=stamp(), exact=True)
     finally:
         REPLAY_LOCK.release()
+
+
+def finish(job, error=None):
+    run_dir = STORE/'runs'/job['id']
+    manifest_path = run_dir/'manifest.json'
+    job.update(status='failed' if error else 'done', finished=stamp(), progress=error or '已完成')
+    try:
+        files = {name: run_dir/(name + ('.json' if name == 'result' else '.csv'))
+                 for name in ('result', 'trades', 'cash', 'events')}
+        if error:
+            files = {name: path for name, path in files.items() if path.is_file()}
+        outputs = provenance.artifact_hashes(files, STORE)
+        manifest = provenance.build_manifest(job=job, status=job['status'], started=job.get('started'),
+                                             finished=job['finished'], inputs=job.get('inputs', {}),
+                                             outputs=outputs, error=error)
+        save(manifest_path, manifest)
+        job.update(manifest_hash=digest(manifest_path), artifact_dir=str(run_dir.relative_to(STORE)))
+        if not error:
+            job.update({name+'_hash': item['sha256'] for name, item in outputs.items()})
+    except OSError as failure:
+        job.update(status='failed', progress=f'无法保存审计文件：{type(failure).__name__}')
+    save(STORE/f"job-{job['id']}.json", job)
 
 
 def execute(job):
     path = STORE/f"job-{job['id']}.json"
     run_dir = STORE/'runs'/job['id']
-    run_dir.mkdir(parents=True, exist_ok=True)
 
     def progress(message):
         job.update(status='running', progress=message)
         save(path, job)
 
     try:
-        cash_log = []
-        result, trades = lab.experiment(job['selected'], job['blend'], progress, cash_log=cash_log)
+        job['started'] = stamp()
+        job['inputs'] = provenance.snapshot_inputs(job['snapshot'], ROOT/'cache'/job['development_end'], ROOT)
+        progress('检查冻结输入')
+        save(run_dir/'manifest.json', provenance.build_manifest(
+            job=job, status='running', started=job['started'], finished=None, inputs=job['inputs'], outputs={}))
+        invalid = [name for name, item in job['inputs'].items() if item['sha256'] != item['expected_sha256']]
+        if invalid:
+            raise ValueError('快照校验失败：' + ', '.join(invalid))
+        cash_log, ledger_log = [], []
+        result, trades = lab.experiment(job['selected'], job['blend'], progress, cash_log=cash_log,
+                                        ledger_log=ledger_log)
         data = run_dir/'result.json'
         trades_path = run_dir/'trades.csv'
         trades.to_csv(trades_path, index=False)
         cash = run_dir/'cash.csv'
-        pd.concat(cash_log, ignore_index=True).to_csv(cash, index=False, na_rep='0', float_format='%.12g')
+        cash_frame = pd.concat(cash_log, ignore_index=True)
+        cash_frame.to_csv(cash, index=False, na_rep='0', float_format='%.12g')
+        event_path = run_dir/'events.csv'
+        journal = events.build_events(result, trades, pd.concat(ledger_log, ignore_index=True))
+        journal.to_csv(event_path, index=False, float_format='%.17g')
         save(data, result)
-        job.update(status='done', progress='已完成', result_hash=digest(data), cash_hash=digest(cash),
-                   trades_hash=digest(trades_path), artifact_dir=str(run_dir.relative_to(STORE)))
     except Exception as error:
-        job.update(status='failed', progress=f'{type(error).__name__}: {error}')
-    job.update(finished=stamp())
-    save(path, job)
+        finish(job, f'{type(error).__name__}: {error}')
+    else:
+        finish(job)
 
 
 def submit(payload):
@@ -144,7 +196,9 @@ def submit(payload):
                    experiment_id=parent if registered else None,
                    registry_status='registered' if registered else 'historical_unregistered_route',
                    registry_hash=REGISTRY_HASH, version=VERSION, snapshot=lab.SNAPSHOT,
-                   status='queued', progress='排队中')
+                   development_end=lab.validation.DEVELOPMENT_END,
+                   status='queued', progress='排队中', schema_version=provenance.SCHEMA_VERSION,
+                   **provenance.run_settings())
         save(STORE/f"job-{job['id']}.json", job)
         POOL.submit(execute, job.copy())
     return job
@@ -198,19 +252,25 @@ class Handler(BaseHTTPRequestHandler):
             if suffix == 'csv':
                 return self.send(detail.read_bytes(), 'text/csv')
             return self.send(data)
-        match = re.fullmatch(r'/runs/([a-f0-9]{32})\.(json|csv|cash\.csv)', self.path)
+        match = re.fullmatch(r'/runs/([a-f0-9]{32})\.(json|csv|cash\.csv|events\.csv|manifest\.json)', self.path)
         if match:
             key, suffix = match.groups()
-            filenames = {'json': 'result.json', 'csv': 'trades.csv', 'cash.csv': 'cash.csv'}
+            filenames = {'json': 'result.json', 'csv': 'trades.csv', 'cash.csv': 'cash.csv',
+                         'events.csv': 'events.csv', 'manifest.json': 'manifest.json'}
             path = STORE/'runs'/key/filenames[suffix]
-            if not path.exists():
+            if suffix in ('json', 'csv', 'cash.csv') and not path.exists():
                 path = STORE/f'{key}.{suffix}'
             meta = STORE/f'job-{key}.json'
             if meta.exists():
                 job = json.loads(meta.read_text())
-                expected = job.get({'json':'result_hash', 'csv':'trades_hash', 'cash.csv':'cash_hash'}[suffix])
-                if job['status'] == 'done' and path.exists() and digest(path) == expected:
-                    return self.send(path.read_bytes(), 'application/json' if suffix == 'json' else 'text/csv')
+                expected = job.get({'json':'result_hash', 'csv':'trades_hash', 'cash.csv':'cash_hash',
+                                    'events.csv':'events_hash', 'manifest.json':'manifest_hash'}[suffix])
+                allowed = job['status'] == 'done' or (suffix == 'manifest.json' and job['status'] == 'failed')
+                if suffix == 'events.csv' and job.get('schema_version', 0) < 2:
+                    return self.send({'error': '旧版事件账本未通过核对，请复制配置复跑'}, code=409)
+                if allowed and path.is_file() and digest(path) == expected:
+                    kind = 'application/json' if suffix in ('json', 'manifest.json') else 'text/csv'
+                    return self.send(path.read_bytes(), kind)
                 return self.send({'error': '结果未完成或指纹不一致'}, code=409)
         name = self.path.removeprefix('/archive/')
         if self.path.startswith('/archive/') and name in ARCHIVE and (ROOT/name).is_file():
@@ -289,6 +349,9 @@ def main():
         STORE.mkdir(parents=True, exist_ok=True)
         for job in records('job'):
             if job['status'] in ('queued','running'):
+                if job.get('schema_version') == provenance.SCHEMA_VERSION:
+                    finish(job, '服务中断，未采纳；请重新发起')
+                    continue
                 job.update(status='failed', progress='服务中断，未采纳；请重新发起', finished=stamp())
                 save(STORE/f"job-{job['id']}.json", job)
         print('http://'+HOST, flush=True)

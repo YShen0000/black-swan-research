@@ -489,6 +489,7 @@
         ><button data-view="new">＋ 新建实验</button>
       </nav>
       <a href="/architecture" target="_blank">平台架构 ↗</a
+      ><a href="/platform-comparison" target="_blank">架构取舍 ↗</a
       ><a href="/archive/index.html" target="_blank">历史回测 ↗</a
       ><a href="/archive/forward.html" target="_blank">前瞻档案 ↗</a
       ><small style="margin-left: auto"><span class="dot">●</span> 本机模拟 · 不连接券商</small>
@@ -759,6 +760,10 @@
               message.textContent = '本机复算中…'
               try {
                 const actual = await api('/api/reproduce', {name: file})
+                if (actual.exact === false) {
+                  message.textContent = `未通过严格复现：CN14 版本不同（${actual.previous.slice(0, 8)} → ${actual.current.slice(0, 8)}），其余汇总与 ${money(actual.rows)} 行数据一致。`
+                  return
+                }
                 message.textContent = actual.sha256 === report.csv_sha256
                   ? `汇总与 ${money(actual.rows)} 行明细一致 · ${when(actual.checked)} · ${actual.sha256.slice(0,12)}`
                   : '数据已变化，请刷新后重新核验。'
@@ -1047,6 +1052,10 @@
           panel(
                 `<h2>实验留痕</h2><p>${esc(job.created.slice(0, 19).replace('T', ' '))} · ${job.parent}</p><small>分支 ${esc(job.branch_id || '—')} · 登记 ${esc(job.registry_status || 'legacy')}<br>代码版本 ${job.version.slice(0, 10)} ${job.version === state.version ? '' : '· 与当前版本不同'}<br>注册表 ${esc((job.registry_hash || '—').slice(0, 10))} · 快照 ${job.snapshot['cn01.parquet'].slice(0, 10)}</small>${mix ? `<p>组合：${esc(mix)}</p>` : ''}<hr><div class="row spread"><button id="copy">复制配置</button><button id="origin">查来源</button></div>${job.status === 'done' ? `<hr><div class="row spread"><a download href="/runs/${job.id}.json">完整结果 ↓</a><a download href="/runs/${job.id}.csv">模拟委托 ↓</a></div>` : ''}`,
           ) +
+          (job.manifest_hash ? panel(`<h2>运行审计</h2>
+            <div class="row spread"><a download href="/runs/${job.id}.manifest.json">运行清单 ↓</a>
+            ${job.events_hash && job.schema_version >= 2 ? `<a download href="/runs/${job.id}.events.csv">事件账本 ↓</a>` : ''}</div>
+            <small>${job.status === 'failed' ? '任务失败，未采纳产物' : job.schema_version >= 2 ? '委托只记意向，成交记费用，估值记当日分红。' : '旧版测试事件未通过核对，请复制配置复跑。'}</small>`) : '') +
           notes(job.id)
         $('origin').onclick = () => {
           query = family = verdict = ''

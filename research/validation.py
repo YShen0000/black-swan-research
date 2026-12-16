@@ -4,7 +4,8 @@ import pandas as pd
 
 from . import breadth, direction, forward, sector
 from .freeze import ETFS, SECTORS, STOCK
-from .model import SIZED, simulate, targets
+from .execution import simulate
+from .model import SIZED, targets
 
 DEVELOPMENT_END = '20261215'
 

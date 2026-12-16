@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from .freeze import ETFS, ROOT, digest
-from .model import reserve_buy
+from .execution import reserve_buy
 
 
 def freeze(folder, sessions, symbols=ETFS):

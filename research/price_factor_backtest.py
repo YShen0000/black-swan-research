@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .model import simulate
+from .execution import simulate
 from .price_factor_audit import FACTOR_NAMES, features, month_ends
 from .stock_panel import eligible, load
 

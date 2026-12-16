@@ -10,7 +10,7 @@ import pandas as pd
 from . import forward, lab, styles
 from .cash import cash_bridge
 from .freeze import ETFS, ROOT
-from .model import simulate
+from .execution import simulate
 from .paper import prices
 from .run import POSITION_FIELDS, metrics, reconcile, segments
 

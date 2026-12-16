@@ -7,7 +7,7 @@ import pandas as pd
 from . import forward, validation
 from .cash import cash_bridge
 from .freeze import ROOT, ETFS, digest
-from .model import simulate
+from .execution import simulate
 from .paper import prices
 from .run import POSITION_FIELDS, metrics, reconcile, segments
 from .styles import annual_sources, scale
@@ -192,8 +192,8 @@ def learning_checks(rows, annual):
     return results
 
 
-def experiment(selected, blend, progress=print, *, cash_log=None):
-    progress('核对 CN14 源码锁与四个数据指纹')
+def experiment(selected, blend, progress=print, *, cash_log=None, ledger_log=None):
+    progress('核对四个冻结数据指纹')
     calendar, panel, bars, flags, limits = load()
     keys = ['V', 'EQ6', *selected]
     progress('按月截断输入并构造目标')
@@ -235,6 +235,8 @@ def experiment(selected, blend, progress=print, *, cash_log=None):
                 cash[path], breakdown = cash_bridge(plan, rejected, delay, daily, orders, holdings, bars)
                 if cash_log is not None:
                     cash_log.append(breakdown.assign(**labels))
+                if ledger_log is not None:
+                    ledger_log.append(daily.reset_index().assign(**labels))
                 rows.append(dict(**labels, cagr=cagr, dd=dd, stale_days=len(stale), trades=int(orders.qty.ne(0).sum()),
                                  exposure=(1-daily.cash/daily.wealth).iloc[1:].mean(), fees=orders.cost.sum(),
                                  terminal=daily.wealth.iloc[-1], **segments(returns)))

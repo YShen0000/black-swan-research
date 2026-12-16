@@ -9,7 +9,7 @@ import pandas as pd
 from . import etf_pools, lab, styles
 from .component_ablation import CRISES
 from .freeze import ROOT
-from .model import simulate
+from .execution import simulate
 from .run import POSITION_FIELDS, metrics, reconcile, segments
 
 STOCK_ETFS = ("510300.SH", "510500.SH", "159915.SZ", "510880.SH")

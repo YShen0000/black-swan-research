@@ -11,7 +11,8 @@ from . import breadth, continuity, direction, sector, sessions, styles, topups, 
 from .freeze import ETFS, FUNDS, ROOT, SECTORS, STOCK, digest
 from .forward import POLICIES
 from .intraday import match, windows
-from .model import SIZED, STRATEGIES, min_shares, simulate, sized_target, targets
+from .execution import simulate
+from .model import SIZED, STRATEGIES, min_shares, sized_target, targets
 
 POSITION_FIELDS = ['day','symbol','qty','mark','value','stale','st']
 

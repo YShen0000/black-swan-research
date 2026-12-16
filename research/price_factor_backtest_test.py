@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pandas as pd
 
-from .model import simulate
+from .execution import simulate
 from .price_factor_audit import features
 
 
