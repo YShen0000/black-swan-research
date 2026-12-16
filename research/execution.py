@@ -23,7 +23,8 @@ def reserve_buy(day, symbol, requested, reference, upper, budget, multiplier):
 
 
 def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=None, same_open=False,
-             initial_holdings=None, position_log=None, window_match=None, sizing=None, cn04=False):
+             initial_holdings=None, position_log=None, window_match=None, sizing=None, cn04=False,
+             replay_cn42=False):
     if not np.isfinite(capital) or capital < 0 or delay < 1 or not days or days != sorted(set(days)):
         raise ValueError('Invalid starting cash, calendar or execution lag')
     cash = float(capital)
@@ -63,9 +64,16 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
                     pending[symbol] = (target, previous)
         for symbol, qty in holdings.items() if index else ():
             bar = quotes.get(symbol)
-            if bar and bar.adj_factor != 1:
+            strict = symbol not in FUNDS and not replay_cn42
+            if bar and strict:
+                if (not np.isfinite([bar.adj_factor, bar.split, bar.dividend, marks[symbol]]).all()
+                        or min(bar.adj_factor, marks[symbol]) <= 0):
+                    raise ValueError(f'Invalid stock action inputs: {day} {symbol}')
+            if bar and (bar.adj_factor != 1 or (strict and (bar.split or bar.dividend))):
                 gap = (1+bar.split)/bar.adj_factor + bar.dividend/marks[symbol] - 1
                 if abs(gap) > .01:
+                    if strict:
+                        raise ValueError(f'Unverified stock entitlement: {day} {symbol} gap={gap:.6f}')
                     discrepancies.append(dict(day=day, symbol=symbol, qty=qty, gap=gap))
             if bar and (bar.dividend or bar.split):
                 dividends += qty * bar.dividend
@@ -105,7 +113,7 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
             submitted, ceiling, reservation = 0, 0., 0.
             bounds = limits.get((day, symbol))
             if bar:
-                reference = marks[symbol] / bar.adj_factor if symbol in marks else bar.open
+                reference = marks[symbol] / bar.adj_factor
                 if bounds is None:
                     lower, upper = limit_prices(day, symbol, reference)
                 else:

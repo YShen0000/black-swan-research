@@ -143,7 +143,7 @@ def _exposure(book: pd.DataFrame, daily: pd.DataFrame) -> tuple[float, float]:
             float((values.get(True, 0) / nav).mean()))
 
 
-def run() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict]:
+def run(*, position_log=None) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict, list]:
     calendar, panel, manifest, bars, flags, limits = load_inputs()
     rows, targets, tickets, rejected, gap_examples = [], [], [], {}, []
     for capital in etf_pools.CAPITALS:
@@ -157,11 +157,13 @@ def run() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict]:
             for scenario, (multiplier, delay) in SCENARIOS.items():
                 book = []
                 daily, orders, _, gaps = simulate(capital, plan, days, bars, flags, multiplier, delay,
-                                                  limits=limits, position_log=book)
+                                                  limits=limits, position_log=book, replay_cn42=True)
                 holdings = pd.DataFrame(book, columns=POSITION_FIELDS)
                 if daily.cash.min() < -1e-7:
                     raise ValueError(f"account mismatch: {capital} {group} {scenario}")
                 reconcile(daily, orders, holdings, capital)
+                if position_log is not None:
+                    position_log.append(holdings.assign(group=group, capital=capital, scenario=scenario))
                 gap_examples.extend(dict(group=group, capital=capital, scenario=scenario, **gap)
                                      for gap in gaps[:5])
                 returns = daily.wealth.pct_change(fill_method=None).iloc[1:]
