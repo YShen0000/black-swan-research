@@ -340,7 +340,7 @@
         "CN34"
       ],
       "data_snapshot": "Registry metadata only; no new market data",
-      "source_commit": "working-tree",
+      "source_commit": "4b42adf",
       "development_end": "2026-12-16",
       "evaluation_window": "Not a return experiment",
       "capital_profiles": [
@@ -512,6 +512,47 @@
       "decision": "ST timing is consistent and the board-rule estimator matches all available non-ST exact stock-limit rows, but exact historical stock-limit coverage is insufficient for full execution admission.",
       "next_action": "Keep the estimate explicitly labeled and test capital-adaptive ETF/stock mixtures; supplement exact stock limits only where the selected strategy needs them.",
       "stop_condition": "Do not call the execution layer fully historical or live-eligible until exact coverage or an independently audited reconstruction covers the relevant trades."
+    },
+    {
+      "id": "CN42",
+      "branch": "core",
+      "status": "exploration",
+      "route_refs": [
+        "CN42"
+      ],
+      "plan_file": "research/CN42-plan.md",
+      "result_file": null,
+      "depends_on": [
+        "CN32",
+        "CN33",
+        "CN35",
+        "CN41"
+      ],
+      "data_snapshot": "20261215 frozen FTShare ETF and historical stock panel",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-16",
+      "evaluation_window": "2017-01-03 through 2026-12-15; capital-adaptive execution study",
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "double_cost",
+        "one_day_delay"
+      ],
+      "primary_baseline": "capital-specific ETF-only pool",
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
+      "decision": "Pre-registered; no result yet.",
+      "next_action": "Implement the three fixed comparisons and separate exact ETF limits from estimated stock-limit execution.",
+      "stop_condition": "Do not alter pools, seat rules, ratios or costs after seeing results; stop if the mixed increment cannot be separated from cash or execution artifacts."
     }
   ]
 }

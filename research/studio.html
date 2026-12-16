@@ -488,7 +488,8 @@
         <button data-view="lab">实验室</button><button data-view="map">研究导图</button
         ><button data-view="new">＋ 新建实验</button>
       </nav>
-      <a href="/archive/index.html" target="_blank">历史回测 ↗</a
+      <a href="/architecture" target="_blank">平台架构 ↗</a
+      ><a href="/archive/index.html" target="_blank">历史回测 ↗</a
       ><a href="/archive/forward.html" target="_blank">前瞻档案 ↗</a
       ><small style="margin-left: auto"><span class="dot">●</span> 本机模拟 · 不连接券商</small>
     </header>
@@ -774,8 +775,12 @@
       }
       function branchView() {
         const branch = state.branches.find(item => item.id === branchId)
+        const contract = state.catalog.branches.find(item => item.id === branchId)
+        const data = state.data_health || {}, manifest = data.manifest || {}, source = state.source_health || {}
+        const registered = state.experiments.filter(item => item.branch === branchId)
         const list = items => `<ul class="narrow">${items.map(item => `<li>${esc(item)}</li>`).join('')}</ul>`
-        $('side').innerHTML = panel(`<div class="row spread"><b>研究方向</b><a href="/framework" target="_blank">框架原文 ↗</a></div>
+        $('side').innerHTML = panel(`<div class="row spread"><b>研究方向</b><a href="/architecture" target="_blank">平台架构 ↗</a></div>
+          <div class="hint"><b>数据健康 · </b>${esc(data.status || 'unknown')} · 快照 ${esc(data.snapshot || '—')}<br><small>${esc(manifest.calendar_start || '—')}–${esc(manifest.calendar_end || '—')} · ${esc(manifest.stocks || '—')} 只股票 · 因子源 ${esc(source.status || '—')}</small></div>
           ${state.branches.map(item => `<button class="item ${item.id === branchId ? 'active' : ''}" data-branch="${item.id}"><b>${esc(item.name)}</b><small>${esc(item.stage)} · ${item.evidence.length} 条记录</small></button>`).join('')}`)
         const parent = 'branch:' + branch.id
         const pending = branch.needs.map((need, index) => {
@@ -784,6 +789,8 @@
         }).join('')
         $('stage').innerHTML = panel(`<div class="row spread bar"><h2>${esc(branch.name)}</h2>${tag(branch.stage)}</div>
           <p>${esc(branch.why)}</p><p><b>对照：</b>${esc(branch.baseline)}</p>
+          <div class="hint"><b>组件契约 · </b>${esc(contract.signal_module)} → ${esc(contract.portfolio_module)} → ${esc(contract.risk_module)}<br><small>首个 Gate：${esc(contract.first_gate)} · 状态：${esc(contract.status)}</small></div>
+          ${panel(`<div class="row spread"><b>关键实验登记 · ${registered.length}</b><a href="/registry" target="_blank">注册表 ↗</a></div>${registered.length ? `<ul class="narrow">${registered.map(item => `<li><a href="/docs/${esc(item.route_refs[0])}" target="_blank">${esc(item.id)}</a> · ${esc(item.status)}<br><small>${esc(item.next_action)}</small></li>`).join('')}</ul>` : '<small>暂无关键实验登记；先完成数据与规则准备。</small>'}`)}
           <div class="hint"><b>下一步 · </b>${esc(branch.next)}</div>
           <div class="cols"><div><h3>可复用</h3>${list(branch.reuse)}</div><div><h3>开测前要补齐</h3><ol class="narrow">${pending}</ol><small>数字为本机笔记数，记录不等于通过。</small></div></div>
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
@@ -824,7 +831,7 @@
           `<h2>路线筛选</h2><input class="full" id="search" type="search" placeholder="编号、方法、证据" value="${esc(query)}"><hr>${['', ...groups].map((group) => `<button class="item ${family === group ? 'active' : ''}" data-group="${esc(group)}">${esc(group || '所有流派')} · ${state.routes.filter((item) => !group || group === item.family).length}</button>`).join('')}<hr><select class="full" id="filter">${['', '保留', '观察', '否决', '审计', '受限'].map((key) => `<option value="${key}" ${key === verdict ? 'selected' : ''}>${key || '全部判断'}</option>`).join('')}</select>`,
         )
         $('stage').innerHTML = panel(
-          '<div class="row spread"><h2>策略研究</h2><small id="total"></small></div><div id="tree" class="tree"></div>',
+          '<div class="row spread"><h2>策略研究</h2><small id="total"></small></div><p class="muted">路线图记录全部历史尝试；注册表记录需要机器校验的关键实验。</p><div id="tree" class="tree"></div>',
         )
         $('search').oninput = (event) => {
           query = event.target.value
@@ -966,7 +973,7 @@
         }
       }
       function jobButton(job) {
-        return `<button class="item ${job.id === jobId ? 'active' : ''}" data-job="${job.id}"><small>${when(job.created)} · ${job.parent} · ${labels[job.status]}</small><b>${esc(job.title)}</b><small>${job.selected.join(' / ')}${Object.keys(job.blend).length ? ' + MIX' : ''}</small></button>`
+        return `<button class="item ${job.id === jobId ? 'active' : ''}" data-job="${job.id}"><small>${when(job.created)} · ${job.parent} · ${job.registry_status || 'legacy'} · ${labels[job.status]}</small><b>${esc(job.title)}</b><small>${job.selected.join(' / ')}${Object.keys(job.blend).length ? ' + MIX' : ''}</small></button>`
       }
       function bindJobs() {
         document
@@ -1038,7 +1045,7 @@
               )
             : '') +
           panel(
-            `<h2>实验留痕</h2><p>${esc(job.created.slice(0, 19).replace('T', ' '))} · ${job.parent}</p><small>版本 ${job.version.slice(0, 10)} ${job.version === state.version ? '' : '· 与当前版本不同'}<br>快照 ${job.snapshot['cn01.parquet'].slice(0, 10)}</small>${mix ? `<p>组合：${esc(mix)}</p>` : ''}<hr><div class="row spread"><button id="copy">复制配置</button><button id="origin">查来源</button></div>${job.status === 'done' ? `<hr><div class="row spread"><a download href="/runs/${job.id}.json">完整结果 ↓</a><a download href="/runs/${job.id}.csv">模拟委托 ↓</a></div>` : ''}`,
+                `<h2>实验留痕</h2><p>${esc(job.created.slice(0, 19).replace('T', ' '))} · ${job.parent}</p><small>分支 ${esc(job.branch_id || '—')} · 登记 ${esc(job.registry_status || 'legacy')}<br>代码版本 ${job.version.slice(0, 10)} ${job.version === state.version ? '' : '· 与当前版本不同'}<br>注册表 ${esc((job.registry_hash || '—').slice(0, 10))} · 快照 ${job.snapshot['cn01.parquet'].slice(0, 10)}</small>${mix ? `<p>组合：${esc(mix)}</p>` : ''}<hr><div class="row spread"><button id="copy">复制配置</button><button id="origin">查来源</button></div>${job.status === 'done' ? `<hr><div class="row spread"><a download href="/runs/${job.id}.json">完整结果 ↓</a><a download href="/runs/${job.id}.csv">模拟委托 ↓</a></div>` : ''}`,
           ) +
           notes(job.id)
         $('origin').onclick = () => {

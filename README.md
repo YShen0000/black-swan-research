@@ -22,7 +22,7 @@
 
 ## 🧭 The idea
 
-The research catalogs **14 Black Swan market crashes over the last 50 years** ("Swan1", "Swan2", …). For every stock it measures a **Swan Beta**: how hard the stock fell relative to the market in each of those events. Swan Betas are roughly Gaussian, which makes them usable for clustering, forecasting, and optimization.
+The research catalogs **15 recorded Black Swan windows** (the historical set plus the later `Swan11` window). For every stock it measures a **Swan Beta**: how hard the stock fell relative to the market in each of those events. Swan Beta is now treated as a candidate risk feature, not a standalone forecasting or optimization guarantee.
 
 The model has three jobs:
 

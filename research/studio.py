@@ -12,7 +12,8 @@ from uuid import uuid4
 
 import pandas as pd
 
-from . import catalog, lab, registry as experiment_registry, risk_order, rv60, sources, swan_history, swan_increment
+from . import (catalog, lab, registry as experiment_registry, risk_order, rv60, sources,
+               strategy_catalog, swan_history, swan_increment)
 from .forward import checksum
 from .freeze import ROOT, digest
 
@@ -27,9 +28,16 @@ REPLAYS = {'rv60': rv60.audit, 'risk_order': risk_order.audit,
 ARCHIVE = {'index.html', 'forward.html', 'audit.json', *re.findall(r'href="([a-z_0-9]+\.csv)"',
            (HERE/'workbench.html').read_text())}
 VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), *HERE.glob('CN*-plan.md'),
-                                                       HERE/'CN14.lock.json']})
+                                                       HERE/'CN14.lock.json', HERE/'ARCHITECTURE.md',
+                                                       HERE/'strategy_catalog.json', HERE/'routes.json',
+                                                       HERE/'branches.json', HERE/'experiments.json',
+                                                       HERE/'studio.html']})
 PRESETS = {'CN21': ['DS', 'BR', 'RV', 'ML'], 'CN22': ['ML', 'FIX'], 'CN23': ['DS'], 'CN21MIX': ['DS', 'ML'],
            **{'CN21'+key: [key] for key in ('DS', 'BR', 'RV', 'ML')}}
+SERVER_ROUTES = []
+SERVER_BRANCHES = []
+SERVER_EXPERIMENTS = []
+REGISTRY_HASH = ''
 
 
 def validate_branches(branches, routes):
@@ -51,7 +59,8 @@ def stamp():
 
 
 def save(path, payload):
-    with NamedTemporaryFile('w', dir=STORE, delete=False, encoding='utf8') as stream:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile('w', dir=path.parent, delete=False, encoding='utf8') as stream:
         json.dump(payload, stream, ensure_ascii=False, allow_nan=False)
     Path(stream.name).replace(path)
 
@@ -87,6 +96,8 @@ def reproduce(name):
 
 def execute(job):
     path = STORE/f"job-{job['id']}.json"
+    run_dir = STORE/'runs'/job['id']
+    run_dir.mkdir(parents=True, exist_ok=True)
 
     def progress(message):
         job.update(status='running', progress=message)
@@ -95,13 +106,14 @@ def execute(job):
     try:
         cash_log = []
         result, trades = lab.experiment(job['selected'], job['blend'], progress, cash_log=cash_log)
-        data = STORE/f"{job['id']}.json"
-        trades.to_csv(data.with_suffix('.csv'), index=False)
-        cash = data.with_suffix('.cash.csv')
+        data = run_dir/'result.json'
+        trades_path = run_dir/'trades.csv'
+        trades.to_csv(trades_path, index=False)
+        cash = run_dir/'cash.csv'
         pd.concat(cash_log, ignore_index=True).to_csv(cash, index=False, na_rep='0', float_format='%.12g')
         save(data, result)
         job.update(status='done', progress='已完成', result_hash=digest(data), cash_hash=digest(cash),
-                   trades_hash=digest(data.with_suffix('.csv')))
+                   trades_hash=digest(trades_path), artifact_dir=str(run_dir.relative_to(STORE)))
     except Exception as error:
         job.update(status='failed', progress=f'{type(error).__name__}: {error}')
     job.update(finished=stamp())
@@ -121,11 +133,16 @@ def submit(payload):
     parent = payload.get('parent')
     if not isinstance(parent, str) or parent not in PRESETS:
         raise ValueError('此节点没有对应的实验实现，只可查阅和复盘')
+    registered = next((item for item in SERVER_EXPERIMENTS if item['id'] == parent), None)
+    branch_id = next(item['id'] for item in SERVER_BRANCHES if parent in item['evidence'])
     with MUTEX:
         if sum(row['status'] in ('queued','running') for row in records('job')) >= 5:
             raise ValueError('本机队列已满，请稍后再试')
         job = dict(id=uuid4().hex, created=stamp(), title=text(payload.get('title'), 100),
-                   selected=selected, blend=blend, parent=parent, version=VERSION, snapshot=lab.SNAPSHOT,
+                   selected=selected, blend=blend, parent=parent, branch_id=branch_id,
+                   experiment_id=parent if registered else None,
+                   registry_status='registered' if registered else 'historical_unregistered_route',
+                   registry_hash=REGISTRY_HASH, version=VERSION, snapshot=lab.SNAPSHOT,
                    status='queued', progress='排队中')
         save(STORE/f"job-{job['id']}.json", job)
         POOL.submit(execute, job.copy())
@@ -152,8 +169,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send((HERE/'studio.html').read_bytes(), 'text/html')
         if self.path == '/api/state':
             return self.send(dict(routes=self.server.routes, branches=self.server.branches, presets=PRESETS,
-                                  models=lab.MODELS, jobs=records('job'),
-                                  notes=records('note'), version=VERSION, end=lab.validation.DEVELOPMENT_END))
+                                  catalog=self.server.strategy_catalog, experiments=self.server.experiments,
+                                  registry_hash=REGISTRY_HASH, data_health=self.server.data_health,
+                                  source_health=self.server.source_health, models=lab.MODELS,
+                                  jobs=records('job'), notes=records('note'), version=VERSION,
+                                  end=lab.validation.DEVELOPMENT_END))
+        if self.path == '/api/catalog':
+            return self.send(self.server.strategy_catalog)
         if self.path == '/api/data':
             return self.send(catalog.inspect())
         if self.path == '/api/sources':
@@ -178,7 +200,10 @@ class Handler(BaseHTTPRequestHandler):
         match = re.fullmatch(r'/runs/([a-f0-9]{32})\.(json|csv|cash\.csv)', self.path)
         if match:
             key, suffix = match.groups()
-            path = STORE/f'{key}.{suffix}'
+            filenames = {'json': 'result.json', 'csv': 'trades.csv', 'cash.csv': 'cash.csv'}
+            path = STORE/'runs'/key/filenames[suffix]
+            if not path.exists():
+                path = STORE/f'{key}.{suffix}'
             meta = STORE/f'job-{key}.json'
             if meta.exists():
                 job = json.loads(meta.read_text())
@@ -230,13 +255,26 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    global SERVER_ROUTES, SERVER_BRANCHES, SERVER_EXPERIMENTS, REGISTRY_HASH
     with ThreadingHTTPServer(('127.0.0.1', 8876), Handler) as server:
         server.routes = json.loads((HERE/'routes.json').read_text())
         server.branches = json.loads((HERE/'branches.json').read_text())
+        SERVER_ROUTES, SERVER_BRANCHES = server.routes, server.branches
         validate_branches(server.branches, server.routes)
         experiment_registry.check(routes=server.routes, branches=server.branches)
         server.experiments = experiment_registry.load()['experiments']
-        server.docs = {'/protocol': HERE/'CN21-plan.md', '/learning': HERE/'CN22-plan.md',
+        SERVER_EXPERIMENTS = server.experiments
+        REGISTRY_HASH = digest(HERE/'experiments.json')
+        server.strategy_catalog = strategy_catalog.load()
+        errors = strategy_catalog.validate(server.strategy_catalog, server.branches)
+        if errors:
+            raise ValueError("\n".join(errors))
+        server.data_health = catalog.inspect()
+        server.source_health = sources.inspect()
+        server.docs = {'/protocol': HERE/'PROTOCOL.md', '/learning': HERE/'CN22-plan.md',
+                       '/architecture': HERE/'ARCHITECTURE.md',
+                       '/registry': HERE/'experiments.json', '/catalog': HERE/'strategy_catalog.json',
+                       '/plans/CN21': HERE/'CN21-plan.md',
                        '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md',
                        '/plans/CN25': HERE/'CN25-plan.md', '/plans/CN26': HERE/'CN26-plan.md',
                        '/plans/CN27': HERE/'CN27-plan.md', '/plans/CN28': HERE/'CN28-plan.md',

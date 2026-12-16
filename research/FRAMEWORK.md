@@ -2,6 +2,8 @@
 
 研究对象不是一张收益排行榜，而是 **一个机制 × 一个预先指定的资金档 × 一种可以执行的账户规则**。目标是费后回撤可控、收益来源可解释。允许持有现金，不靠杠杆补收益。15% 是历史回撤观察线，不是保证，也不自动取代各轮已登记的门槛。没有一条新路线获准实盘。
 
+本文件定义研究原则；可复用层和各分支专属组件的机器可校验契约见[平台架构](ARCHITECTURE.md)与[strategy_catalog.json](strategy_catalog.json)。`branches.json` 仍是工作台的分支责任清单，三者必须保持一致。
+
 ## 哪些东西应该分开
 
 ```mermaid
@@ -37,7 +39,7 @@ flowchart TD
 | 信号 | 现有 `styles.py`、`direction.py`、`lab.signals` | 只读取决策时刻已知记录，输出日期 → 证券 → 非负目标权重，合计不超过 1，剩余为现金。另留拒选原因。新数据源不强塞进六 ETF 实验室。|
 | 执行 | `model.simulate`、`intraday.py` | 每档独立递推，收盘后信号不可按当日收盘成交；盘前锁量，不按实际开盘价倒算下单量。检查整手、最低买量、可卖数量、现金、停牌、限价、费用及容量。禁北交所、ST、两融及衍生品。|
 | 审计 | `validation.py`、`styles.annual_sources`、`lab.experiment` | 截断重算、未来数据扰动、订单与持仓对账、逐日损益归因；缺数时按事前规则停止或留现。历史股票与六 ETF 不能假定享受同一覆盖。|
-| 证据 | `CNxx-plan.md` → `CNxx.md` → `routes.json` → `branches.json` | 保留失败、取消、事后追加和版本差异。工作台本机笔记用于准备，不能替代提交在结果之前的协议。|
+| 证据 | `CNxx-plan.md` → `CNxx.md` → `routes.json` → `branches.json` → `experiments.json` | 保留失败、取消、事后追加和版本差异。`experiments.json` 只登记关键实验，不要求覆盖全部历史路线；工作台本机笔记用于准备，不能替代提交在结果之前的协议。|
 
 ### 因子分支从哪里开始
 

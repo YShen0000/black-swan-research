@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "description": "Branch-specific strategy contracts layered on the shared A-share research platform.",
+  "shared_layers": [
+    {"id": "data", "name": "point-in-time data", "entrypoints": ["research.freeze", "research.catalog", "research.sources"], "required_outputs": ["snapshot_hashes", "coverage_denominators", "availability_cutoff", "missingness"], "status": "ready_with_limits"},
+    {"id": "signal", "name": "decision-date signal", "entrypoints": ["branch-specific"], "required_outputs": ["date_symbol_weight", "rejection_reasons", "signal_version"], "status": "contract_defined"},
+    {"id": "portfolio", "name": "target construction", "entrypoints": ["research.model", "branch-specific"], "required_outputs": ["target_weights", "cash_budget", "risk_exposures"], "status": "partly_reusable"},
+    {"id": "execution", "name": "A-share lot-aware execution", "entrypoints": ["research.model", "research.intraday"], "required_outputs": ["orders", "fills", "cash_ledger", "reject_reasons"], "status": "audited_with_coverage_limits"},
+    {"id": "evidence", "name": "registration and review", "entrypoints": ["research.registry", "research.studio"], "required_outputs": ["protocol", "result", "route", "decision"], "status": "ready"}
+  ],
+  "capital_profiles": {
+    "10000": {"priority": "ETF-first", "stock_seats": "3-8 only after lot test", "risk": "cash is valid"},
+    "100000": {"priority": "ETF core plus stock satellite", "stock_seats": "capital-adaptive", "risk": "minimum fee and concentration"},
+    "1000000": {"priority": "broader executable universe", "stock_seats": "capacity-tested", "risk": "impact and participation"}
+  },
+  "branches": [
+    {"id": "core", "signal_module": "data eligibility and executable universe", "portfolio_module": "capital-adaptive lot-aware sizing", "risk_module": "execution and accounting controls", "data_requirements": ["point-in-time security master", "limits", "suspension", "risk-warning"], "first_gate": "CN42", "status": "foundation"},
+    {"id": "trend", "signal_module": "absolute and relative trend", "portfolio_module": "rotation or volatility budget", "risk_module": "exit, re-entry and cash state", "data_requirements": ["daily ETF prices", "turnover", "execution windows"], "first_gate": "CN34", "status": "baseline_ready"},
+    {"id": "factor", "signal_module": "versioned cross-sectional factors", "portfolio_module": "simple equal-weight before optimizer", "risk_module": "exposure, sector and turnover controls", "data_requirements": ["point-in-time prices", "historical membership", "factor availability"], "first_gate": "CN39", "status": "data_limited"},
+    {"id": "dividend", "signal_module": "cash-distribution events with identity", "portfolio_module": "ETF or verified event basket", "risk_module": "yield trap and sector concentration checks", "data_requirements": ["announcement time", "revision chain", "payment identity"], "first_gate": "CN30", "status": "blocked"},
+    {"id": "reversal", "signal_module": "temporary pressure and liquidity", "portfolio_module": "short-horizon executable basket", "risk_module": "delay, spread and capacity controls", "data_requirements": ["intraday or reliable execution proxy", "suspension", "limits"], "first_gate": "CN21RV", "status": "paused"},
+    {"id": "learning", "signal_module": "rolling model on frozen features", "portfolio_module": "model versus fixed-score pair", "risk_module": "nested selection and stability checks", "data_requirements": ["independent labels", "non-overlapping evaluation", "feature timestamps"], "first_gate": "CN22", "status": "deferred"},
+    {"id": "risk", "signal_module": "market state and realized risk", "portfolio_module": "risk budget and cash allocation", "risk_module": "drawdown, volatility and recovery opportunity cost", "data_requirements": ["complete price history", "asset correlations", "cash proxy"], "first_gate": "CN38", "status": "forward_observation"},
+    {"id": "blend", "signal_module": "independent sleeves only", "portfolio_module": "target merge before execution", "risk_module": "common drawdown and marginal contribution", "data_requirements": ["passed child strategies", "overlap map", "combined turnover"], "first_gate": "CN21MIX", "status": "deferred"}
+  ]
+}

@@ -4,7 +4,7 @@
 
 ## 研究实验室
 
-先读[分支架构、数据要求与复盘模板](FRAMEWORK.md)。[分支清单](branches.json)回答接下来研究什么、还缺什么；[历史导图](routes.json)回答试过什么、为什么保留或否决；[实验注册表](experiments.json)记录每个关键节点的状态、依赖、数据版本、资金档、成本情景和公共 Gate；股票因子从[FACTOR_DATA.md](FACTOR_DATA.md)的点时面板入口开始。分支不等于可交易策略。
+先读[平台架构](ARCHITECTURE.md)和[分支架构、数据要求与复盘模板](FRAMEWORK.md)。[分支清单](branches.json)回答接下来研究什么、还缺什么；[策略组件契约](strategy_catalog.json)说明每类策略能复用哪些层、缺什么数据；[历史导图](routes.json)回答试过什么、为什么保留或否决；[实验注册表](experiments.json)记录每个关键节点的状态、依赖、数据版本、资金档、成本情景和公共 Gate；股票因子从[FACTOR_DATA.md](FACTOR_DATA.md)的点时面板入口开始。分支不等于可交易策略。
 
 从仓库根目录运行 `python3 -m research.studio`，打开 [本机工作台](http://127.0.0.1:8876/)。仅监听本机；关闭服务后可以用同一命令恢复。`/api/data` 可只读检查当前 FTShare 快照的文件、哈希、覆盖日期和 manifest；`/api/sources` 可检查相邻 `strat-factorResearch` 的 FTShare 文件、因子注册表和质量报告；命令行等价检查是 `python3 -m research.catalog` 与 `python3 -m research.sources`。旧 `output/index.html` 的「研究实验室」也通往该入口。历史复盘页和前瞻档案仍可独立查看。**这不是实盘系统**：不需要账户、密钥或券商权限，不自动更新数据，不写前瞻档案。
 
@@ -14,9 +14,9 @@
 4. **记录**：分支、节点和实验均可追加本机笔记。任务配置、代码版本指纹、输入和产物哈希、笔记及输出只在 `research/output/studio/`，不提交。已完成的研究另更新分支、导图、协议、注册表与复盘，保留失败，不删除历史结论。不要在标题或笔记输入账号或凭证。运行 `python3 -m research.registry` 可单独检查注册表和依赖环。
 5. **输入与因子审计**：「数据与交易验证」可切换本金、单席预算和参与率，「多因子与因子库」可核对逐年缺失、切换下月风险分组的分期与逐年剔除、检查反例。各自链接事前规则、明细 CSV 与审计 JSON。离线生成用 `python3 -m research.seats`、`python3 -m research.rv60` 和 `python3 -m research.risk_order`，前者另需 CN05 分钟快照，后两者另需 CN24 外部停牌表。CN39 输入审计、CN40 价格因子收益检验和 CN41 执行覆盖审计分别运行 `python3 -m research.price_factor_audit`、`python3 -m research.price_factor_backtest` 与 `python3 -m research.execution_coverage`。缺文件或明细校验失败不展示数字。
 6. **危机记录与增量**：同一因子页勾选「剔除疫情危机输入」，检查每个峰日之前有多少只股票具备可比历史；再查看 CN29 的控制后残差检验。`python3 -m research.swan_history` 复用 CN26 数据，`python3 -m research.swan_increment` 只在组别锁定后读取 CN27 未来标签。
-7. **资金容量**：查看 [CN32 · 资金档与股票席位可执行性](CN32.md)。它只检查历史冻结小池中一手是否买得起，不放行收益策略；1 万元优先用 3–8 个席位或 ETF，正式回测仍必须重新撮合整手和现金。
+7. **资金容量**：查看 [CN32 · 资金档与股票席位可执行性](CN32.md) 和 [CN42 · ETF/股票混合执行事前计划](CN42-plan.md)。它们只检查历史冻结池中一手是否买得起和不同资金档的可执行差异，不放行收益策略；1 万元优先用 ETF 或 3–8 个席位，正式回测仍必须重新撮合整手和现金。
 
-只依赖现有 Python、NumPy、pandas、PyArrow。运行新实验需要本机 `research/output/cache/20261215/` 中原始 `cn01.json`、`cn01.parquet`、`limits.parquet`、`recent_halts.json` 与 `lab.SNAPSHOT` 的 SHA-256 完全一致，并通过 CN14 源码锁；没有原快照的另一台机器只能查研究材料，不能靠新下载冒充同一次实验。旧结果页另须先有 `research.run` 的输出。跨版本比较先复跑共同对照。
+只依赖现有 Python、NumPy、pandas、PyArrow。运行新实验需要本机 `research/output/cache/20261215/` 中原始 `cn01.json`、`cn01.parquet`、`limits.parquet`、`recent_halts.json` 与 `lab.SNAPSHOT` 的 SHA-256 完全一致；CN14 源码锁只约束前瞻信号留档，不阻断开发回测。没有原快照的另一台机器只能查研究材料，不能靠新下载冒充同一次实验。旧结果页另须先有 `research.run` 的输出。跨版本比较先复跑共同对照。
 
 ```mermaid
 flowchart LR

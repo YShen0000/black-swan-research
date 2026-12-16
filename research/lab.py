@@ -71,7 +71,6 @@ def allocate(key, window):
 
 
 def load():
-    forward.fingerprint()
     end = validation.DEVELOPMENT_END
     folder = ROOT/'cache'/end
     for name, expected in SNAPSHOT.items():
