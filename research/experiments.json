@@ -554,6 +554,43 @@
       "decision": "The three fixed comparisons and stress scenarios reconcile at all capital levels. ETF-only is the stable research baseline; stock-only and mixed remain blocked by high drawdown, passive cash from lots, incomplete stock limit history, and one corporate-action consistency exception.",
       "next_action": "Repair or isolate stock corporate-action and exact-limit coverage before testing trend, factor, or multi-strategy fusion; keep ETF-only as the capital-adaptive control.",
       "stop_condition": "Do not alter pools, seat rules, ratios or costs after seeing results; stop if the mixed increment cannot be separated from cash or execution artifacts."
+    },
+    {
+      "id": "CN43",
+      "branch": "core",
+      "status": "blocked",
+      "route_refs": [
+        "CN43"
+      ],
+      "plan_file": "research/CN43-plan.md",
+      "result_file": "research/CN43.md",
+      "depends_on": [
+        "CN42",
+        "CN41"
+      ],
+      "data_snapshot": "20261215 frozen FTShare stock panel",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-16",
+      "evaluation_window": "all frozen stock corporate-action rows; CN42 order cross-check",
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "not applicable"
+      ],
+      "primary_baseline": "adj_factor versus split/dividend event identity",
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": false,
+        "capital": true,
+        "robustness": true
+      },
+      "decision": "The audit is reproducible, but 15 large events remain unresolved; 600518 is both a large gap and a calendar-gap event. Do not upgrade stock execution.",
+      "next_action": "Verify the FTShare corporate-action field semantics and independently reconcile the affected events before changing the freeze logic.",
+      "stop_condition": "Do not overwrite adjustment factors, divide event fields by an assumed unit, or backfill returns without an independently verified event source."
     }
   ]
 }
