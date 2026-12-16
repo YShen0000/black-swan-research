@@ -738,11 +738,25 @@
         $('incrementPeriod').onchange = draw
         change()
       }
+      function poolTable(root, report) {
+        root.innerHTML = `<div class="row spread"><b>CN45 · ${capital / 10000} 万元 ETF 选池审计</b><select aria-label="撮合情景">${['base','stress','delay'].map(key => `<option value="${key}">${labels[key]}</option>`).join('')}</select></div>
+          <p>按当时数据筛选，${esc(report.changed[capital])} / ${esc(report.months)} 个月的产品池与期末固定池不同。P0 不退出，P1 一个月确认，P3 连续两个月确认。</p>
+          <div class="scroll"><table><thead><tr><th>池 / 规则</th><th>年化</th><th>回撤</th><th>去 2020 年化</th><th>去熊市年化</th><th>股票</th><th>黄金</th><th>国债</th><th>现金</th><th>旧价天数</th></tr></thead><tbody></tbody></table></div>
+          <p class="hint">仓位按收盘市值日均计算。去熊市仅剔除 2021-02-10 收盘至 2022-10-31 收盘的收益，不重置账户。逐月池含 2021-02-08 旧价，仅供诊断。<a href="/docs/CN45" target="_blank">查看复盘 ↗</a></p>`
+        const choice = root.querySelector('select')
+        const draw = () => {
+          const rows = report.results.filter(row => row.capital === capital && row.scenario === choice.value)
+          root.querySelector('tbody').innerHTML = rows.map(row => `<tr><td>${row.clock === 'fixed' ? '固定' : '逐月'} ${esc(row.key)}</td>${['cagr','dd','ex2020_cagr','ex_bear_cagr','stock_exposure','gold_exposure','bond_exposure','cash_exposure'].map(field => `<td>${pct(row[field])}</td>`).join('')}<td>${esc(row.stale_days)}</td></tr>`).join('')
+        }
+        choice.onchange = draw
+        draw()
+      }
       async function auditPanel(root, file, id) {
         try {
           const report = await api(`/checks/${file}.json`)
           if (!root.isConnected) return
           if (file === 'seats') seatTable(root, report.rows)
+          else if (file === 'pool_clock') poolTable(root, report)
           else if (file === 'risk_order') riskTable(root, report)
           else if (file === 'swan_history') historyTable(root, report)
           else if (file === 'swan_increment') incrementTable(root, report)
@@ -801,7 +815,7 @@
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
           panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
             <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
-        const audits = { core: [['seats','CN25']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
+        const audits = { core: [['seats','CN25']], risk: [['pool_clock','CN45']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
         for (const [file, id] of audits[branch.id] || []) {
           $('stage').insertAdjacentHTML('beforeend', panel(`<div id="audit${id}">核验本机明细…</div>`))
           auditPanel($('audit'+id), file, id)

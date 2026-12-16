@@ -11,9 +11,8 @@ from .component_ablation import CRISES
 from .freeze import ROOT
 from .execution import simulate
 from .run import POSITION_FIELDS, metrics, reconcile, segments
+from .state_rules import STOCK_ETFS, exposures
 
-STOCK_ETFS = ("510300.SH", "510500.SH", "159915.SZ", "510880.SH")
-DEFENSIVE_ETFS = {"511010.SH", "518880.SH"}
 KEYS = ("P0", "P1", "P3")
 SCENARIOS = {"base": (1, 1), "stress": (2, 1), "delay": (1, 2)}
 
@@ -57,11 +56,11 @@ def states(panel: pd.DataFrame, calendar: list[str], days: list[str], symbols: t
     data = panel.loc[:, ["close", "adj_factor"]]
     values = data.close * data.adj_factor.groupby(level="symbol").cumprod()
     adjusted = values.unstack().reindex(calendar).loc[:, list(symbols)]
-    monthly = adjusted.groupby(adjusted.index.str[:6]).last()
+    monthly = adjusted.loc[~adjusted.index.str[:6].duplicated(keep='last')]
     result = {}
     for day in days:
-        history = monthly.loc[monthly.index <= day[:6]]
-        if len(history) < 10 or not history.iloc[-10:].notna().all().all():
+        history = monthly.loc[:day].tail(10)
+        if day not in monthly.index or len(history) < 10 or not (np.isfinite(history) & history.gt(0)).all().all():
             raise ValueError(f"Insufficient state history at {day}")
         above = history.iloc[-1] > history.iloc[-10:].mean()
         result[day] = {"c1": bool(above["510300.SH"]), "below_market": not bool(above["510300.SH"])}
@@ -87,6 +86,27 @@ def overlay(base: dict[str, dict[str, float]], state: dict[str, dict[str, bool]]
     return result
 
 
+def replay(capital, plan, days, bars, flags, limits, scenario):
+    multiplier, delay = SCENARIOS[scenario]
+    book = []
+    daily, orders, _, gaps = simulate(capital, plan, days, bars, flags, multiplier, delay,
+                                      limits=limits, position_log=book)
+    stale = daily.index[daily.stale.gt(0)].tolist()
+    if gaps or daily.cash.min() < -1e-7 or set(stale) - {'20210208'}:
+        raise ValueError(f'Account or valuation mismatch: {capital} {scenario}')
+    holdings = pd.DataFrame(book, columns=POSITION_FIELDS)
+    reconcile(daily, orders, holdings, capital)
+    returns = daily.wealth.pct_change(fill_method=None).iloc[1:]
+    years = (pd.Timestamp(days[-1]) - pd.Timestamp(days[0])).days / 365.25
+    cagr, dd = metrics(returns, years)
+    row = dict(cagr=cagr, dd=dd, sharpe=returns.mean() / returns.std() * np.sqrt(242) if returns.std() else 0.,
+               **exposures(daily, holdings), trades=int(orders.qty.ne(0).sum()), fees=float(orders.cost.sum()),
+               stale_days=len(stale), **segments(returns))
+    row.update({name: float(daily.wealth.loc[end] / daily.wealth.loc[start] - 1)
+                for name, (start, end) in CRISES.items()})
+    return row, returns
+
+
 def evaluate() -> tuple[pd.DataFrame, dict]:
     calendar, panel, bars, flags, limits = lab.load()
     rows, rejected_summary = [], {}
@@ -99,28 +119,10 @@ def evaluate() -> tuple[pd.DataFrame, dict]:
                     "P3": overlay(base, state, "P3", rejected, symbols)}
         rejected_summary[str(capital)] = sorted(rejected)
         days = calendar[calendar.index(min(base)):]
-        years = (pd.Timestamp(days[-1]) - pd.Timestamp(days[0])).days / 365.25
         for key, plan in policies.items():
-            for scenario, (multiplier, delay) in SCENARIOS.items():
-                book = []
-                daily, orders, _, gaps = simulate(capital, plan, days, bars, flags, multiplier, delay,
-                                                  limits=limits, position_log=book)
-                stale = daily.index[daily.stale.gt(0)].tolist()
-                if gaps or daily.cash.min() < -1e-7 or set(stale) - {"20210208"}:
-                    raise ValueError(f"Account or valuation mismatch: {capital} {key} {scenario}")
-                holdings = pd.DataFrame(book, columns=POSITION_FIELDS)
-                reconcile(daily, orders, holdings, capital)
-                returns = daily.wealth.pct_change(fill_method=None).iloc[1:]
-                cagr, dd = metrics(returns, years)
-                row = dict(capital=capital, key=key, scenario=scenario, cagr=cagr, dd=dd,
-                           sharpe=returns.mean() / returns.std() * np.sqrt(242) if returns.std() else 0.,
-                           stock_exposure=float((1 - daily.cash / daily.wealth).iloc[1:].mean()),
-                           trades=int(orders.qty.ne(0).sum()), fees=float(orders.cost.sum()),
-                           rejected=len(rejected), **segments(returns))
-                row.update({name: float(daily.wealth.loc[end] / daily.wealth.loc[start] - 1)
-                            if start in daily.index and end in daily.index else np.nan
-                            for name, (start, end) in CRISES.items()})
-                rows.append(row)
+            for scenario in SCENARIOS:
+                row, _ = replay(capital, plan, days, bars, flags, limits, scenario)
+                rows.append(dict(capital=capital, key=key, scenario=scenario, rejected=len(rejected), **row))
     return pd.DataFrame(rows), rejected_summary
 
 

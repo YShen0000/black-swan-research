@@ -19,6 +19,21 @@ SCENARIOS = {"base": (1, 1), "stress": (2, 1), "delay": (1, 2)}
 CRISES = component_ablation.CRISES
 
 
+def exposures(daily, holdings):
+    groups = {**dict.fromkeys(STOCK_ETFS, 'stock'), '518880.SH': 'gold', '511010.SH': 'bond'}
+    labels = holdings.symbol.map(groups)
+    if labels.isna().any():
+        raise ValueError('Unclassified ETF position')
+    fractions = pd.DataFrame(index=daily.index)
+    for group in ('stock', 'gold', 'bond'):
+        values = holdings[labels.eq(group)].groupby('day').value.sum()
+        fractions[group] = values.reindex(daily.index, fill_value=0.) / daily.wealth
+    fractions['cash'] = daily.cash / daily.wealth
+    if not np.isfinite(fractions).all().all() or not np.allclose(fractions.sum(axis=1), 1, rtol=0, atol=1e-9):
+        raise ValueError('ETF weights do not reconcile')
+    return {key + '_exposure': float(value) for key, value in fractions.iloc[1:].mean().items()}
+
+
 def signal_days(calendar: pd.Index) -> list[str]:
     return [day for index, day in enumerate(calendar[:-1])
             if calendar[index + 1] >= "20180101" and day[:6] != calendar[index + 1][:6]]
@@ -113,7 +128,7 @@ def evaluate() -> tuple[pd.DataFrame, pd.DataFrame, dict, pd.DataFrame]:
                 tickets.append(orders.assign(key=key, capital=capital, scenario=scenario))
                 row = dict(key=key, capital=capital, scenario=scenario, cagr=cagr, dd=dd,
                            sharpe=returns.mean() / returns.std() * np.sqrt(242) if returns.std() else 0.,
-                           stock_exposure=float((1 - daily.cash / daily.wealth).iloc[1:].mean()),
+                           **exposures(daily, holdings),
                            trades=int(orders.qty.ne(0).sum()), fees=float(orders.cost.sum()),
                            stale_days=len(stale), **segments(returns))
                 row.update({name: float(daily.wealth.loc[end] / daily.wealth.loc[start] - 1)
