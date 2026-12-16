@@ -83,7 +83,7 @@
       "result_file": "research/CN30.md",
       "depends_on": [],
       "data_snapshot": "FTShare dividend audit snapshot",
-      "source_commit": "working-tree",
+      "source_commit": "0fb950c",
       "development_end": "2026-12-15",
       "evaluation_window": "Dividend records available in the audit snapshot",
       "capital_profiles": [
