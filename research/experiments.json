@@ -629,8 +629,28 @@
       "primary_baseline": "P0 in each fixed and decision-date eligibility pool",
       "acceptance_gate": {"data": false, "temporal": false, "execution": true, "capital": true, "robustness": false},
       "decision": "Defensive observation only: 18/18 paired improvements, but none of six 10k gains survive excluding the 2021-22 bear.",
-      "next_action": "Resolve the stale 159915 quote and isolate lower equity exposure from timing.",
+      "next_action": "Refer to CN46 for verified 159915 suspension and the lower equity exposure control.",
       "stop_condition": "No live approval or parameter changes from retrospective product selection, stale prices or event dependence."
+    },
+    {
+      "id": "CN46",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": ["CN46"],
+      "plan_file": "research/CN46-plan.md",
+      "result_file": "research/CN46.md",
+      "depends_on": ["CN45"],
+      "data_snapshot": "CN14 locked 20261215 ETF panel plus confirmed 159915 suspension and resumption dates",
+      "source_commit": "e786bf0",
+      "development_end": "2026-12-15",
+      "evaluation_window": "2017-12-29 through 2026-12-15; development only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "S75 static equity haircut; also compare P0 in each pool",
+      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "Retain only the slow timing hypothesis: P3 beats S75 over the full period but only in one of five base stress windows in the halt-adjusted pool.",
+      "next_action": "Attribute avoided losses, missed rebounds and re-entry costs by actual exit episode.",
+      "stop_condition": "No window or haircut search, no live adoption from development data, no use of the resumption-day open."
     }
   ]
 }
