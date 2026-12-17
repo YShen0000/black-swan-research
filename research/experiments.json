@@ -851,6 +851,26 @@
       "decision": "Equity contribution remains positive when removing top three months, but shrinks by two thirds. Defense lacks coverage.",
       "next_action": "Test equity-only replacement under execution constraints.",
       "stop_condition": "Stop defense ranking work; no filter or parameter changes based on attribution."
+    },
+    {
+      "id": "CN57",
+      "branch": "trend",
+      "status": "rejected",
+      "route_refs": ["CN57"],
+      "plan_file": "research/CN57-plan.md",
+      "result_file": "research/CN57.md",
+      "depends_on": ["CN55", "CN56"],
+      "data_snapshot": "CN14 market data, CN46 eligibility and hash-pinned CN55 and CN56 archives",
+      "source_commit": "46e46ba",
+      "development_end": "2026-12-15",
+      "evaluation_window": "2017-12-29 through 2026-12-15, 50 equity choice months; development only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "P0 equity selection versus eligible equity equal weights and equal-seat random paths, fixed defense",
+      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "Positive historical net spread, but all profiles win only two of five crises and fail a drawdown check.",
+      "next_action": "Keep P0 as a reference and return to data and execution validation.",
+      "stop_condition": "End this ranking iteration; no reverse ranking, window tuning or live promotion."
     }
   ]
 }
