@@ -929,6 +929,46 @@
       "decision": "D+1 through D+10 are funding-safe in the frozen replay, but distribution settlement is unverified; locked-cash stress fails on 18 paths.",
       "next_action": "Obtain independent ETF distribution identity and availability evidence before live use.",
       "stop_condition": "Do not rewrite CN14 or approve live execution from inferred ETF distributions."
+    },
+    {
+      "id": "CN61",
+      "branch": "factor",
+      "status": "blocked",
+      "route_refs": ["CN61"],
+      "plan_file": "research/CN61-plan.md",
+      "result_file": "research/CN61.md",
+      "depends_on": ["CN59", "CN43", "CN44"],
+      "data_snapshot": "CN14 frozen stock panel, point-in-time annual pool, FTShare limits, and CN43/CN44 corporate-action audits",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-17",
+      "evaluation_window": "2017-01-03 through 2026-12-15; fixed monthly signals and three capital profiles",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "double_cost", "one_day_delay"],
+      "primary_baseline": "POOL20_EW fixed equal-weight stock basket",
+      "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": false, "robustness": false},
+      "decision": "Block before return evaluation because a held 600030.SH adjustment event cannot be mapped to executable shares or cash from the frozen fields.",
+      "next_action": "Use FTShare corporate-action and announcement records to construct a point-in-time special-entitlement mapping, then rerun without changing factor rules.",
+      "stop_condition": "Do not infer rights, bonus shares, or cash from adj_factor alone; do not tune factor windows, seat count, or exclude the symbol to make the test pass."
+    },
+    {
+      "id": "CN62",
+      "branch": "index",
+      "status": "rejected",
+      "route_refs": ["CN62"],
+      "plan_file": "research/CN62-plan.md",
+      "result_file": "research/CN62.md",
+      "depends_on": ["CN60", "CN42"],
+      "data_snapshot": "CN14 frozen ETF panel, FTShare limits, and CN42 execution model",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-18",
+      "evaluation_window": "2018-01-11 through 2026-12-15; fixed stress-entry and daily T proxy",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "CN60 CT: 50% core plus daily tactical sleeve",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "The price-only stress proxy slightly lowers drawdown but lowers return and increases friction; it is not evidence of a national-team signal.",
+      "next_action": "Keep as a transparent ETF control. Reopen only with point-in-time national-team events or minute-level executable T data.",
+      "stop_condition": "Do not tune the stress threshold, moving-average windows, or T rules after seeing the result; do not label the proxy as observed national-team following."
     }
   ]
 }
