@@ -103,7 +103,7 @@ def check_halt(orders, holdings, bars):
         raise ValueError('Incorrect resumption valuation')
 
 
-def replay(capital, plan, days, bars, flags, limits, scenario):
+def account(capital, plan, days, bars, flags, limits, scenario):
     multiplier, delay = SCENARIOS[scenario]
     book = []
     daily, orders, _, gaps = simulate(capital, plan, days, bars, flags, multiplier, delay,
@@ -114,6 +114,12 @@ def replay(capital, plan, days, bars, flags, limits, scenario):
     holdings = pd.DataFrame(book, columns=POSITION_FIELDS)
     check_halt(orders, holdings, bars)
     reconcile(daily, orders, holdings, capital)
+    return daily, orders, holdings
+
+
+def replay(capital, plan, days, bars, flags, limits, scenario):
+    daily, orders, holdings = account(capital, plan, days, bars, flags, limits, scenario)
+    stale = daily.index[daily.stale.gt(0)]
     returns = daily.wealth.pct_change(fill_method=None).iloc[1:]
     years = (pd.Timestamp(days[-1]) - pd.Timestamp(days[0])).days / 365.25
     cagr, dd = metrics(returns, years)

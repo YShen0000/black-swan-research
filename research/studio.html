@@ -763,11 +763,41 @@
         view.onchange = draw
         draw()
       }
+      function exitTable(root, report) {
+        root.innerHTML = `<div class="row spread"><b>CN47 · ${capital / 10000} 万元 · 逐段撤销股票退出</b><div class="row">
+          <select aria-label="CN47 撮合情景">${['base','stress','delay'].map(key => `<option value="${key}">${labels[key]}</option>`).join('')}</select>
+          <select aria-label="CN47 对照"><option value="P0">P0 不额外退出</option><option value="S75">S75 固定降仓</option></select></div></div>
+          <p></p><div class="scroll"><table></table></div><div class="hint"></div>
+          <p class="hint">仅把所选一段的 P3 目标恢复为 P0，之后照常撮合。净差为 P3 减撤销路径，单位元，各段终值差不可相加。要通过，撤销后全期年化仍须高于对照且回撤不扩大。<a href="/docs/CN47" target="_blank">查看复盘 ↗</a></p>`
+        const [scenario, baseline] = root.querySelectorAll('select')
+        const draw = () => {
+          const row = report.results.find(item => item.capital === capital && item.scenario === scenario.value)
+          const control = row.controls[baseline.value]
+          const complete = row.events.filter(event => event.affected && event.release)
+          root.querySelector('p').textContent = `全期年化 / 最大回撤：P3 ${pct(row.cagr)} / ${pct(row.dd)}，${baseline.value} ${pct(control.cagr)} / ${pct(control.dd)}。${row.events.length} 段中完整有效 ${complete.length} 段，退出窗净差为正 ${complete.filter(event => event.net > 0).length} 段。${complete.length < 5 ? '样本不足。' : ''}`
+          root.querySelector('table').innerHTML = `<thead><tr><th>确认 → 解除</th><th>影响月</th><th>退出窗净差</th><th>撤销后年化</th><th>撤销后回撤</th><th>撤销检验</th></tr></thead><tbody>${row.events.map((event, index) => {
+            const failed = control.failures.includes(event.start)
+            const verdict = !event.affected ? '无差异' : !event.release ? '未结束' : failed ? '翻转' : '保留'
+            return `<tr class="${failed ? 'focus' : ''}"><td><button data-event="${index}">${esc(event.start)} → ${esc(event.release || '未结束')}</button></td><td>${event.affected}/${event.months}</td><td>${money(event.net)}</td><td>${pct(event.without_cagr)}</td><td>${pct(event.without_dd)}</td><td>${verdict}</td></tr>`
+          }).join('')}</tbody>`
+          const inspect = event => {
+            const entry = item => item.first ? `${esc(item.first)} 起买入 ${money(item.amount)}，费用 ${money(item.fees)}` : '未买入'
+            root.querySelector('div.hint').innerHTML = `<b>${esc(event.start)} · ${event.affected ? '首次改变目标 ' + esc(event.first_change) : '未改变目标，不能归功于退出'}</b><br>
+              股票避损 ${money(event.avoided)} − 错失 ${money(event.missed)}；防御资产差 ${money(event.defensive)}；费用差 ${money(event.fees)}。<br>
+              ${event.recovery_days ? `解除后 ${event.recovery_days} 日：P3 ${entry(event.actual_entry)}；撤销路径${entry(event.alternative_entry)}。净差 ${money(event.recovery_net)}。` : '尚无恢复窗。'}后续差 ${money(event.later)}，终值差 ${money(event.terminal)}。`
+          }
+          root.querySelectorAll('[data-event]').forEach(button => button.onclick = () => inspect(row.events[button.dataset.event]))
+          inspect(complete[0] || row.events[0])
+        }
+        scenario.onchange = baseline.onchange = draw
+        draw()
+      }
       async function auditPanel(root, file, id) {
         try {
           const report = await api(`/checks/${file}.json`)
           if (!root.isConnected) return
           if (file === 'seats') seatTable(root, report.rows)
+          else if (file === 'exit_events') exitTable(root, report)
           else if (file === 'pool_clock' || file === 'etf_timing') poolTable(root, report, id)
           else if (file === 'risk_order') riskTable(root, report)
           else if (file === 'swan_history') historyTable(root, report)
@@ -827,7 +857,7 @@
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
           panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
             <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
-        const audits = { core: [['seats','CN25']], risk: [['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
+        const audits = { core: [['seats','CN25']], risk: [['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
         for (const [file, id] of audits[branch.id] || []) {
           $('stage').insertAdjacentHTML('beforeend', panel(`<div id="audit${id}">核验本机明细…</div>`))
           auditPanel($('audit'+id), file, id)

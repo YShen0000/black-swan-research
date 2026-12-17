@@ -70,14 +70,19 @@ def compare(results, control):
     return comparisons
 
 
-def audit():
-    calendar, panel, bars, flags, limits = lab.load()
-    check_panel(calendar, panel)
-    frame = panel[['close', 'adj_factor', 'turnover']].unstack().reindex(calendar)
+def schedule(calendar):
     dates = [day for day, following in zip(calendar, calendar[1:])
              if following >= '20180101' and following[:6] != day[:6]]
     if len(dates) != 108 or dates[0] != '20171229' or dates[-1] != '20261130':
         raise ValueError('Changed monthly calendar')
+    return dates
+
+
+def audit():
+    calendar, panel, bars, flags, limits = lab.load()
+    check_panel(calendar, panel)
+    frame = panel[['close', 'adj_factor', 'turnover']].unstack().reindex(calendar)
+    dates = schedule(calendar)
     days = calendar[calendar.index(dates[0]):]
     results, detail = [], []
     for capital in etf_pools.CAPITALS:
