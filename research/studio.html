@@ -244,7 +244,8 @@
         left: 0;
         background: white;
       }
-      tr.focus td {
+      tr.focus td,
+      td.focus {
         background: #eaf7f4;
       }
       td button {
@@ -792,11 +793,37 @@
         scenario.onchange = baseline.onchange = draw
         draw()
       }
+      function capitalTable(root, report) {
+        const sizes = [10000, 100000, 1000000]
+        const dates = [...new Set(report.results.map(row => row.start))].sort().reverse()
+        root.innerHTML = `<div class="row spread"><b>CN48 · 换产品池还是换本金？</b><div class="row">
+          <select aria-label="CN48 退出事件">${dates.map(day => `<option>${esc(day)}</option>`).join('')}</select>
+          <select aria-label="CN48 撮合情景">${['base','stress','delay'].map(key => `<option value="${key}">${labels[key]}</option>`).join('')}</select></div></div>
+          <p>单元格 = 退出窗内 P3 相对撤销路径的净损益差 ÷ 确认日资产，单位基点（100 基点 = 1%）。每行固定选池规则，每列固定账户本金。高亮列为当前资金档。</p>
+          <div class="scroll"><table></table></div><p class="parts"></p>
+          <div class="hint">跨档只作诊断，买不起一手就留现金。选池贡献按两个本金下换池的差值取平均，撮合贡献含取整、费用及持仓路径。<a href="/docs/CN48" target="_blank">查看复盘 ↗</a></div>`
+        const [date, scenario] = root.querySelectorAll('select')
+        const draw = () => {
+          const matches = row => row.start === date.value && row.scenario === scenario.value
+          const rows = report.results.filter(matches)
+          const cell = (budget, principal) => {
+            const row = rows.find(item => item.budget === budget && item.capital === principal)
+            return `<td ${principal === capital ? 'class="focus"' : ''}>${row.net.toFixed(2)}</td>`
+          }
+          root.querySelector('table').innerHTML = `<thead><tr><th>选池本金 ↓</th>${sizes.map(size => `<th>${size/10000} 万账户</th>`).join('')}</tr></thead>
+            <tbody>${sizes.map(size => `<tr><td>${size/10000} 万池</td>${sizes.map(principal => cell(size, principal)).join('')}</tr>`).join('')}</tbody>`
+          root.querySelector('.parts').innerHTML = report.attribution.filter(matches).map(row =>
+            `1 万 → ${row.larger/10000} 万：选池 ${row.selection.toFixed(2)}，撮合 ${row.execution.toFixed(2)}。${row.explains ? '仅换池就翻转方向。' : '换池未通过方向翻转检验。'}`).join('<br>')
+        }
+        date.onchange = scenario.onchange = draw
+        draw()
+      }
       async function auditPanel(root, file, id) {
         try {
           const report = await api(`/checks/${file}.json`)
           if (!root.isConnected) return
           if (file === 'seats') seatTable(root, report.rows)
+          else if (file === 'exit_capital') capitalTable(root, report)
           else if (file === 'exit_events') exitTable(root, report)
           else if (file === 'pool_clock' || file === 'etf_timing') poolTable(root, report, id)
           else if (file === 'risk_order') riskTable(root, report)
@@ -857,7 +884,7 @@
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
           panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
             <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
-        const audits = { core: [['seats','CN25']], risk: [['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
+        const audits = { core: [['seats','CN25']], risk: [['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
         for (const [file, id] of audits[branch.id] || []) {
           $('stage').insertAdjacentHTML('beforeend', panel(`<div id="audit${id}">核验本机明细…</div>`))
           auditPanel($('audit'+id), file, id)

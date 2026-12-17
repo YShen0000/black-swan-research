@@ -138,7 +138,7 @@ def attribute(actual, alternative, dates, release, removed):
     return event, monthly
 
 
-def audit():
+def inputs():
     for name, expected in CN46.items():
         if digest(ROOT/name) != expected:
             raise ValueError(f'CN46 input changed: {name}')
@@ -153,32 +153,37 @@ def audit():
     years = (pd.Timestamp(days[-1]) - pd.Timestamp(days[0])).days / 365.25
     prices = panel[['close', 'adj_factor', 'turnover']].unstack().reindex(calendar)
     dividends = panel.dividend.unstack()
-    results, details = [], []
     for capital in etf_pools.CAPITALS:
         plans, rows = etf_timing.targets(prices, dates, capital, 'halt')
         saved = targets[targets.capital.eq(capital) & targets.clock.eq('halt')].reset_index(drop=True)
         pd.testing.assert_frame_equal(pd.DataFrame(rows), saved, check_exact=True)
         signals = saved.groupby('day').agg(above=('above','first'), reset=('reset','first'), removed=('removed','sum'))
         groups = episodes(signals)
-        phase = windows(pd.Index(days), groups)
-        for scenario in pool.SCENARIOS:
-            def replay(plan):
-                daily, orders, holdings = pool.account(capital, plan, days, bars, flags, limits, scenario)
-                flows = daily_flows(daily, orders, holdings, dividends)
-                cagr, dd = metrics(daily.wealth.pct_change(fill_method=None).iloc[1:], years)
-                return Account(daily, orders, holdings, flows, cagr, dd)
+        def replay(principal, scenario, plan):
+            daily, orders, holdings = pool.account(principal, plan, days, bars, flags, limits, scenario)
+            flows = daily_flows(daily, orders, holdings, dividends)
+            cagr, dd = metrics(daily.wealth.pct_change(fill_method=None).iloc[1:], years)
+            return Account(daily, orders, holdings, flows, cagr, dd)
 
-            accounts = {key: replay(plan) for key, plan in plans.items()}
+        yield capital, plans, saved, signals, groups, replay, reference
+
+
+def audit():
+    results, details = [], []
+    for capital, plans, _, signals, groups, replay, reference in inputs():
+        for scenario in pool.SCENARIOS:
+            accounts = {key: replay(capital, scenario, plan) for key, plan in plans.items()}
             for key, account in accounts.items():
                 prior = reference[capital, scenario, key]
                 if (account.cagr, account.dd) != (prior['cagr'], prior['dd']):
                     raise ValueError(f'CN46 replay mismatch: {capital} {scenario} {key}')
             actual = accounts['P3']
+            phase = windows(actual.daily.index, groups)
             events = []
             for months, release in groups:
                 override = {day: plans['P0'][day] for day in months}
                 adjusted = {**plans['P3'], **override}
-                alternative = replay(adjusted) if adjusted != plans['P3'] else actual
+                alternative = replay(capital, scenario, adjusted) if adjusted != plans['P3'] else actual
                 event, monthly = attribute(actual, alternative, months, release, signals.removed)
                 events.append(event)
                 details.extend(dict(capital=capital, scenario=scenario, start=months[0], release=release, **row)
