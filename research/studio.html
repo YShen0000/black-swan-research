@@ -898,6 +898,35 @@
         section.onchange = draw
         draw()
       }
+      function accountTable(root, accounts, rules, name) {
+        const annual = 'cagr' in Object.values(accounts)[0][name]
+        root.querySelector('table').innerHTML = `<thead><tr><th>规则</th><th>${annual?'净年化':'区间收益'}</th><th>最大回撤</th><th>总仓位</th><th>权益仓位</th><th>成交 / 未成</th><th>费用（元）</th></tr></thead>
+          <tbody>${Object.entries(rules).map(([key,label]) => {
+            const item = accounts[key][name]
+            return `<tr><td>${key} ${label}</td><td>${pct(annual?item.cagr:item.total)}</td><td>${pct(item.dd)}</td><td>${pct(item.exposure)}</td><td>${pct(item.stock)}</td><td>${item.trades} / ${item.missed}</td><td>${money(item.fees)}</td></tr>`
+          }).join('')}</tbody>`
+      }
+      function rankTable(root, report) {
+        const data = report.results[capital], {draws, theory} = data
+        const periods = {...budgetPeriods, ex_bear:'剔除 2021–22 熊市'}
+        const fields = {...periods, ...labels, theory:'理论差', rank:'随机胜率', cagr:'年化', dd:'回撤', exposure:'仓位差', crises:'危机胜数', late_cagr:'后段年化', ex2020_cagr:'删 2020 年化'}
+        const describe = key => fields[key] || key.replace('omit','剔除 ')
+        root.innerHTML = `<div class="row spread"><b>CN55 · ${capital/10000} 万元 · 选最强两只是否有效？</b>${riskSelectors('CN55',periods)}</div>
+          <p>108 次决策中，${data.choices} 次有三只以上候选。各组沿用 P0 总目标仓位，实际暴露和风险可不同。</p>
+          <div class="scroll"><table></table></div>
+          <p class="hint">全期正常费用参照（不随上方筛选变化）：J 年化胜过 ${draws.wins}/${draws.paths} 条随机路径，门槛 ${Math.ceil(.9*draws.paths)} 条。随机年化中位数 ${pct(draws.median.cagr)}，第 10–90 百分位 ${draws.interval.map(pct).join(' 至 ')}。不是显著性检验。</p>
+          <hr><div class="row spread"><b>理论归因 · 有选择的完整月</b><select aria-label="CN55 理论分期">${Object.keys(theory).filter(key=>key!=='omit2020').map(key=>`<option value="${key}">${describe(key)}</option>`).join('')}</select></div>
+          <p data-parts></p><p class="hint">只按收盘价、分配及份额变化计算，不含费用或整手。类别指权益与防御两组，1 基点 = 0.01 个百分点。<a href="/docs/CN55" target="_blank">查看复盘 ↗</a></p>
+          <details><summary>本档全局检查 · 未通过项</summary>${esc(data.failed.map(reason=>reason.split(':').map(describe).join('·')).join('、') || '无')}</details>`
+        const [period, scenario, slice] = root.querySelectorAll('select')
+        period.onchange = scenario.onchange = () => accountTable(root, data.accounts[scenario.value], {J:'最强两只', E:'全部等权', P:'最弱两只'}, period.value)
+        slice.onchange = () => {
+          const item = theory[slice.value], bp = value => (value*10000).toFixed(2)
+          root.querySelector('[data-parts]').textContent = `J 胜 E ${item.positive}/${item.months} 月。平均差 ${bp(item.difference)} 基点，其中类别配置 ${bp(item.allocation)}，同类选择 ${bp(item.selection)}。`
+        }
+        period.onchange()
+        slice.onchange()
+      }
       function budgetTable(root, report, id) {
         const periods = {...budgetPeriods, ex_bear:'剔除 2021–22 熊市'}
         const replay = id === 'CN54', decision = report.decisions?.[capital]
@@ -909,13 +938,9 @@
         const [section, scenario] = root.querySelectorAll('select')
         const draw = () => {
           const data = report.results.find(row => row.capital === capital && row.scenario === scenario.value)
-          const name = section.value, annual = 'cagr' in data.rules.P0[name]
+          const name = section.value
           const rules = replay ? {P0:'60 日', M:'20 / 60 日'} : {P0:'动态预算', H:'历史同席均值', R:'不降仓'}
-          root.querySelector('table').innerHTML = `<thead><tr><th>规则</th><th>${annual?'净年化':'区间收益'}</th><th>最大回撤</th><th>总仓位</th><th>权益仓位</th><th>成交 / 未成</th><th>费用（元）</th></tr></thead>
-            <tbody>${Object.entries(rules).map(([key,label]) => {
-              const item = data.rules[key][name]
-              return `<tr><td>${key} ${label}</td><td>${pct(annual?item.cagr:item.total)}</td><td>${pct(item.dd)}</td><td>${pct(item.exposure)}</td><td>${pct(item.stock)}</td><td>${item.trades} / ${item.missed}</td><td>${money(item.fees)}</td></tr>`
-            }).join('')}</tbody>`
+          accountTable(root, data.rules, rules, name)
           if (replay) {
             const fields = {dd:'回撤',cagr:'年化',over10:'超标月数',peak:'最高波动',crises:'危机胜数',exposure:'总仓位',stock:'权益仓位'}
             const failed = data.failed.map(value=>value.split(':').map(key=>periods[key] || fields[key] || key).join('·'))
@@ -966,6 +991,7 @@
           const report = await api(`/checks/${file}.json`)
           if (!root.isConnected) return
           if (file === 'seats') seatTable(root, report.rows)
+          else if (file === 'pool_rank') rankTable(root, report)
           else if (file === 'pool_budget' || file === 'risk_replay') budgetTable(root, report, id)
           else if (file === 'pool_risk') realizedTable(root, report)
           else if (file === 'risk_forecast') forecastTable(root, report)
@@ -1032,7 +1058,7 @@
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
           panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
             <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
-        const audits = { core: [['defensive_gate','CN49'], ['seats','CN25']], risk: [['risk_replay','CN54'], ['risk_forecast','CN53'], ['pool_risk','CN52'], ['pool_budget','CN51'], ['pool_cash','CN50'], ['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
+        const audits = { trend: [['pool_rank','CN55']], core: [['defensive_gate','CN49'], ['seats','CN25']], risk: [['risk_replay','CN54'], ['risk_forecast','CN53'], ['pool_risk','CN52'], ['pool_budget','CN51'], ['pool_cash','CN50'], ['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
         if (branch.id === 'risk') {
           $('stage').insertAdjacentHTML('beforeend', panel(`<label>风险实验<select id="riskAudit" class="full">${audits.risk.map(([,id]) => `<option value="${id}" ${id===riskAudit?'selected':''}>${id} · ${esc(state.routes.find(row=>row.id===id).title)}</option>`).join('')}</select></label><hr><div id="riskResult"></div>`))
           const select = $('riskAudit')

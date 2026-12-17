@@ -13,7 +13,7 @@ from uuid import uuid4
 import pandas as pd
 
 from . import (catalog, defensive_gate, etf_timing, events, exit_capital, exit_events, lab, pool_budget, pool_cash, pool_clock, provenance,
-               pool_risk, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
+               pool_rank, pool_risk, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                strategy_catalog, swan_history, swan_increment)
 from .forward import checksum
 from .freeze import ROOT, digest
@@ -27,7 +27,7 @@ REPLAY_LOCK = Lock()
 REPLAYS = {'defensive_gate': defensive_gate.audit, 'exit_capital': exit_capital.audit, 'exit_events': exit_events.audit,
            'etf_timing': etf_timing.audit, 'pool_clock': pool_clock.audit, 'pool_cash': pool_cash.audit,
            'pool_budget': pool_budget.audit, 'rv60': rv60.audit, 'risk_order': risk_order.audit,
-           'pool_risk': pool_risk.audit, 'risk_forecast': risk_forecast.audit, 'risk_replay': risk_replay.audit,
+           'pool_rank': pool_rank.audit, 'pool_risk': pool_risk.audit, 'risk_forecast': risk_forecast.audit, 'risk_replay': risk_replay.audit,
            'swan_history': swan_history.audit, 'swan_increment': swan_increment.audit}
 ARCHIVE = {'index.html', 'forward.html', 'audit.json', *re.findall(r'href="([a-z_0-9]+\.csv)"',
            (HERE/'workbench.html').read_text())}
@@ -355,7 +355,7 @@ def main():
                        '/plans/CN50': HERE/'CN50-plan.md', '/plans/CN51': HERE/'CN51-plan.md',
                        '/plans/CN51-sensitivity': HERE/'CN51-sensitivity-plan.md',
                        '/plans/CN52': HERE/'CN52-plan.md', '/plans/CN53': HERE/'CN53-plan.md',
-                       '/plans/CN54': HERE/'CN54-plan.md'}
+                       '/plans/CN54': HERE/'CN54-plan.md', '/plans/CN55': HERE/'CN55-plan.md'}
         for node in server.routes:
             source = (HERE.parent/node['source']).resolve()
             if not source.is_relative_to(HERE.parent) or source.suffix != '.md' or not source.is_file():

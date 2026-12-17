@@ -811,6 +811,26 @@
       "decision": "Reject M. Better normal full-sample results conceal worse subperiod drawdowns and small-account delay sensitivity.",
       "next_action": "Retain P0 as reference; revisit evidence for ranking in the trend branch.",
       "stop_condition": "No further sizing window search or promotion on this development sample."
+    },
+    {
+      "id": "CN55",
+      "branch": "trend",
+      "status": "rejected",
+      "route_refs": ["CN55"],
+      "plan_file": "research/CN55-plan.md",
+      "result_file": "research/CN55.md",
+      "depends_on": ["CN46", "CN51"],
+      "data_snapshot": "CN14 market data, CN46 eligibility, CN51 reference accounts",
+      "source_commit": "46a509b",
+      "development_end": "2026-12-15",
+      "evaluation_window": "2017-12-29 through 2026-12-15, 107 complete months for attribution; development only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "P0 leaders vs all and weakest at equal total target; 199 random paths at base cost per capital",
+      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "Reject independent ranking claim. All profiles fail early theoretical spread and random rank.",
+      "next_action": "Diagnose concentration of within-class selection conditional on P0 seats.",
+      "stop_condition": "No window search, reverse ranking or live promotion."
     }
   ]
 }
