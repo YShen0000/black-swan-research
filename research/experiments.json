@@ -873,6 +873,25 @@
       "stop_condition": "End this ranking iteration; no reverse ranking, window tuning or live promotion."
     }
     ,{
+      "id": "CN60",
+      "branch": "index",
+      "status": "rejected",
+      "route_refs": ["CN60"],
+      "plan_file": "research/CN60-plan.md",
+      "result_file": "research/CN60.md",
+      "depends_on": ["CN14", "CN42"],
+      "data_snapshot": "CN14 frozen ETF panel, FTShare limits, and CN42 execution model",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-17",
+      "evaluation_window": "2017-12-29 signal through 2026-12-15; three fixed daily/monthly variants",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "510300.SH monthly buy-and-hold",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "Keep as a broad-index benchmark; reject B, T, and CT as live candidates because returns are low and drawdown/cost gates fail.",
+      "next_action": "Only reopen after point-in-time national-team events and minute-level ETF execution data are added.",
+      "stop_condition": "Do not tune thresholds, expand the ETF pool, or infer national-team signals from later announcements."
+    },{
       "id": "CN59",
       "branch": "factor",
       "status": "audited",
@@ -881,7 +900,7 @@
       "result_file": "research/CN59.md",
       "depends_on": ["CN39", "CN41"],
       "data_snapshot": "CN14 stock panel and hash-pinned strat-factorResearch factor registry and quality report",
-      "source_commit": "35efa45",
+      "source_commit": "1465382",
       "development_end": "2026-12-15",
       "evaluation_window": "2017-01-03 through 2026-12-15 input audit only",
       "capital_profiles": ["10000", "100000", "1000000"],
@@ -889,7 +908,7 @@
       "primary_baseline": "Frozen point-in-time stock panel and explicit dependency classification",
       "acceptance_gate": {"data": true, "temporal": true, "execution": false, "capital": false, "robustness": false},
       "decision": "Allow price/trading inputs into a separately predeclared return test; keep missing and unverified factors out.",
-      "next_action": "Predeclare CN60 factor definitions, baselines, time splits and execution gates.",
+      "next_action": "Predeclare CN61 factor definitions, baselines, time splits and execution gates.",
       "stop_condition": "Do not promote registry status to alpha, optimizer input or live signal."
     },{
       "id": "CN58",
