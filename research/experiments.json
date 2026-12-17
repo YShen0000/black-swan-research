@@ -969,6 +969,26 @@
       "decision": "The price-only stress proxy slightly lowers drawdown but lowers return and increases friction; it is not evidence of a national-team signal.",
       "next_action": "Keep as a transparent ETF control. Reopen only with point-in-time national-team events or minute-level executable T data.",
       "stop_condition": "Do not tune the stress threshold, moving-average windows, or T rules after seeing the result; do not label the proxy as observed national-team following."
+    },
+    {
+      "id": "CN63",
+      "branch": "index",
+      "status": "rejected",
+      "route_refs": ["CN63"],
+      "plan_file": "research/CN63-plan.md",
+      "result_file": "research/CN63.md",
+      "depends_on": ["CN45", "CN46", "CN60"],
+      "data_snapshot": "CN14 frozen ETF panel, capital-specific ETF pools, FTShare limits, and CN42 execution model",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-18",
+      "evaluation_window": "2018-01 through 2026-12; monthly, quarterly and semiannual fixed rebalance dates",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "CN45/CN46 monthly P0/P3",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "Lower frequency saves trades but materially worsens drawdown and return; keep monthly as the default.",
+      "next_action": "Use monthly signals in the paper-trading workflow and keep quarterly/semiannual only as controls.",
+      "stop_condition": "Do not search intermediate frequencies or change the P3 confirmation rule to rescue low-frequency results."
     }
   ]
 }

@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from . import (catalog, cn61, defensive_gate, equity_rank, etf_funding, etf_timing, events, exit_capital, exit_events, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
+from . import (catalog, cn61, defensive_gate, equity_rank, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                strategy_catalog, swan_history, swan_increment)
 from .forward import checksum
@@ -31,6 +31,7 @@ REPLAYS = {'defensive_gate': defensive_gate.audit, 'exit_capital': exit_capital.
            'pool_rank': pool_rank.audit, 'pool_risk': pool_risk.audit, 'risk_forecast': risk_forecast.audit, 'risk_replay': risk_replay.audit,
            'swan_history': swan_history.audit, 'swan_increment': swan_increment.audit, 'index_track': index_track.audit,
            'index_support': index_support.audit,
+           'etf_frequency': etf_frequency.audit,
            'cn61': cn61.audit}
 ARCHIVE = {'index.html', 'forward.html', 'audit.json', *re.findall(r'href="([a-z_0-9]+\.csv)"',
            (HERE/'workbench.html').read_text())}
@@ -362,7 +363,7 @@ def main():
                        '/plans/CN56': HERE/'CN56-plan.md', '/plans/CN57': HERE/'CN57-plan.md',
                        '/plans/CN58': HERE/'CN58-plan.md', '/plans/CN59': HERE/'CN59-plan.md',
                        '/plans/CN60': HERE/'CN60-plan.md', '/plans/CN61': HERE/'CN61-plan.md',
-                       '/plans/CN62': HERE/'CN62-plan.md'}
+                       '/plans/CN62': HERE/'CN62-plan.md', '/plans/CN63': HERE/'CN63-plan.md'}
         for node in server.routes:
             source = (HERE.parent/node['source']).resolve()
             if not source.is_relative_to(HERE.parent) or source.suffix != '.md' or not source.is_file():

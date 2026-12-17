@@ -1058,6 +1058,13 @@
               <tbody>${rows.map(row => `<tr><td>${esc(row.strategy)}</td><td>${money(row.capital)}</td><td>${pct(row.cagr)}</td><td>${pct(row.max_drawdown)}</td><td>${Number(row.sharpe).toFixed(2)}</td><td>${pct(row.exposure)}</td><td>${esc(row.trades)}</td></tr>`).join('')}</tbody></table></div>
               <p class="hint">CN62 是价格压力区代理，不是国家队事件重建；固定规则、三档资金、基础/压力/延迟情景。</p>`
           }
+          else if (file === 'etf_frequency') {
+            const rows = report.base || []
+            root.innerHTML = `<b>CN63 · ETF-only 调仓频率稳健性</b><p>${esc(report.future_data_check || '')}</p>
+              <div class="scroll"><table><thead><tr><th>资金</th><th>频率</th><th>规则</th><th>年化</th><th>最大回撤</th><th>交易数</th><th>费用</th></tr></thead>
+              <tbody>${rows.map(row => `<tr><td>${money(row.capital)}</td><td>${esc(row.frequency)}</td><td>${esc(row.key)}</td><td>${pct(row.cagr)}</td><td>${pct(row.dd)}</td><td>${esc(row.trades)}</td><td>${money(row.fees)}</td></tr>`).join('')}</tbody></table></div>
+              <p class="hint">低频调仓只减少交易，不改变规则；当前月度仍是 ETF-only 默认频率。</p>`
+          }
           else if (file === 'cn61') {
             const gate = report.data_gate || {}, gaps = gate.events || []
             root.innerHTML = `<b>CN61 · 固定价格因子与市场趋势现金对照</b><p>${esc(report.decision || '')}</p>
@@ -1121,7 +1128,7 @@
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
           panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
             <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
-          const audits = { trend: [['equity_rank','CN57'], ['rank_pairs','CN56'], ['pool_rank','CN55']], core: [['etf_funding','CN58'], ['defensive_gate','CN49'], ['seats','CN25']], risk: [['risk_replay','CN54'], ['risk_forecast','CN53'], ['pool_risk','CN52'], ['pool_budget','CN51'], ['pool_cash','CN50'], ['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['cn61','CN61'], ['factor_gate','CN59'], ['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']], index: [['index_track','CN60'], ['index_support','CN62']] }
+          const audits = { trend: [['equity_rank','CN57'], ['rank_pairs','CN56'], ['pool_rank','CN55']], core: [['etf_funding','CN58'], ['defensive_gate','CN49'], ['seats','CN25']], risk: [['risk_replay','CN54'], ['risk_forecast','CN53'], ['pool_risk','CN52'], ['pool_budget','CN51'], ['pool_cash','CN50'], ['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['cn61','CN61'], ['factor_gate','CN59'], ['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']], index: [['index_track','CN60'], ['index_support','CN62'], ['etf_frequency','CN63']] }
         if (selectedAudit[branch.id]) {
           const choices = audits[branch.id]
           $('stage').insertAdjacentHTML('beforeend', panel(`<label>${branch.id==='risk'?'风险':'轮动'}实验<select id="${branch.id}Audit" class="full">${choices.map(([,id]) => `<option value="${id}" ${id===selectedAudit[branch.id]?'selected':''}>${id} · ${esc(state.routes.find(row=>row.id===id).title)}</option>`).join('')}</select></label><hr><div id="auditResult"></div>`))
