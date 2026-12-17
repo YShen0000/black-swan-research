@@ -849,11 +849,33 @@
         choice.onchange = draw
         draw()
       }
+      function cashTable(root, report) {
+        const periods = {full:'全期', early:'2022 年前', late:'2022 年起', ex2020:'剔除 2020', '2018_selloff':'2018 下跌',
+          '2020_covid':'2020 疫情','2021_2022_bear':'2021–22 熊市','2023_2024_bear':'2023–24 熊市','2024_2025_pullback':'2024–25 回落'}
+        root.innerHTML = `<div class="row spread"><b>CN50 · ${capital/10000} 万元 · 现金从哪里来？</b><div class="row">
+          <select aria-label="CN50 时段">${Object.entries(periods).map(([key,label]) => `<option value="${key}">${label}</option>`).join('')}</select>
+          <select aria-label="CN50 撮合情景">${['base','stress','delay'].map(key => `<option value="${key}">${labels[key]}</option>`).join('')}</select></div></div>
+          <p></p><div class="scroll"><table></table></div><p class="hint">P0 原轮动，S75 固定降仓，P3 连续两月确认后退出。空席可能来自准入或趋势，不能都算成避险。各项为余额占比，不是损益。<a href="/docs/CN50" target="_blank">查看复盘 ↗</a></p>`
+        const [section, scenario] = root.querySelectorAll('select')
+        const draw = () => {
+          const data = report.results.filter(row => row.capital === capital && row.scenario === scenario.value)
+          const fields = {actual:'收盘现金',empty:'未选满两席',volatility:'波动率降仓',overlay:'额外降仓',below_lot:'目标不足一手',rounding:'整手尾差',waiting:'分步等待',budget:'预留预算',blocked:'成交受阻'}
+          const other = ['initial','missing','odd','execution','dividends','fees','denominator']
+          const rows = data.map(row => row.sections[section.value])
+          root.querySelector('p').textContent = `${rows[0].days} 个收盘日的平均占比。其余净额含初始与缺窗现金、零股、成交价差、分配、费用及分母变化。`
+          root.querySelector('table').innerHTML = `<thead><tr><th>每日余额分项</th>${data.map(row => `<th>${esc(row.key)}</th>`).join('')}</tr></thead>
+            <tbody>${Object.entries(fields).map(([field,label]) => `<tr class="${field === 'actual' ? 'focus' : ''}"><td>${label}</td>${rows.map(row => `<td>${pct(row[field])}</td>`).join('')}</tr>`).join('')}
+            <tr><td>其余净额</td>${rows.map(row => `<td>${pct(other.reduce((total,key) => total + row[key],0))}</td>`).join('')}</tr></tbody>`
+        }
+        section.onchange = scenario.onchange = draw
+        draw()
+      }
       async function auditPanel(root, file, id) {
         try {
           const report = await api(`/checks/${file}.json`)
           if (!root.isConnected) return
           if (file === 'seats') seatTable(root, report.rows)
+          else if (file === 'pool_cash') cashTable(root, report)
           else if (file === 'defensive_gate') defensiveTable(root, report)
           else if (file === 'exit_capital') capitalTable(root, report)
           else if (file === 'exit_events') exitTable(root, report)
@@ -865,7 +887,7 @@
             <div class="scroll"><table><thead><tr><th>执行年</th><th>合格 / 全池</th><th>覆盖率</th><th>风险警示</th><th>停牌</th><th>缺行</th></tr></thead>
             <tbody>${report.years.map(row => `<tr><td>${esc(row.year)}</td><td>${esc(row.eligible)} / ${esc(row.total)}</td><td>${pct(row.coverage)}</td><td>${esc(row.st)}</td><td>${esc(row.suspended)}</td><td>${esc(row.missing)}</td></tr>`).join('')}</tbody></table></div>
             <p class="hint">${esc(report.timing)} 未测试收益预测能力。</p>`
-          root.insertAdjacentHTML('beforeend', `<div class="row"><a href="/plans/${id}" target="_blank">事前规则 ↗</a><a href="/checks/${file}.csv" download>逐月明细 CSV ↓</a><a href="/checks/${file}.json" download>审计 JSON ↓</a></div>`)
+          root.insertAdjacentHTML('beforeend', `<div class="row"><a href="/plans/${id}" target="_blank">事前规则 ↗</a><a href="/checks/${file}.csv" download>${file === 'pool_cash' ? '逐日' : '逐月'}明细 CSV ↓</a><a href="/checks/${file}.json" download>审计 JSON ↓</a></div>`)
           if (file !== 'seats') {
             root.insertAdjacentHTML('beforeend', '<hr><div class="row"><button class="verify">从冻结数据复算</button><small role="status">只读核对汇总和明细，不覆盖本机文件。</small></div>')
             const verify = root.querySelector('.verify')
@@ -916,7 +938,7 @@
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
           panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
             <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
-        const audits = { core: [['defensive_gate','CN49'], ['seats','CN25']], risk: [['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
+        const audits = { core: [['defensive_gate','CN49'], ['seats','CN25']], risk: [['pool_cash','CN50'], ['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
         for (const [file, id] of audits[branch.id] || []) {
           $('stage').insertAdjacentHTML('beforeend', panel(`<div id="audit${id}">核验本机明细…</div>`))
           auditPanel($('audit'+id), file, id)

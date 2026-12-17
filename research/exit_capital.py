@@ -74,7 +74,7 @@ def audit():
                 for row in previous['results'] for event in row['events'] if event['release'] and event['affected']}
     results, details, changes = [], [], {}
     matrices = {}
-    for budget, plans, saved, signals, groups, replay, _ in exit_events.inputs():
+    for budget, plans, saved, signals, groups, replay, _, _ in exit_events.inputs():
         if budget == SMALL:
             small = saved
         else:

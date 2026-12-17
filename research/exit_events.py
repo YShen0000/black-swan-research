@@ -165,12 +165,12 @@ def inputs():
             cagr, dd = metrics(daily.wealth.pct_change(fill_method=None).iloc[1:], years)
             return Account(daily, orders, holdings, flows, cagr, dd)
 
-        yield capital, plans, saved, signals, groups, replay, reference
+        yield capital, plans, saved, signals, groups, replay, reference, bars
 
 
 def audit():
     results, details = [], []
-    for capital, plans, _, signals, groups, replay, reference in inputs():
+    for capital, plans, _, signals, groups, replay, reference, _ in inputs():
         for scenario in pool.SCENARIOS:
             accounts = {key: replay(capital, scenario, plan) for key, plan in plans.items()}
             for key, account in accounts.items():
