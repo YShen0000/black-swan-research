@@ -79,11 +79,15 @@ def sensitivity(table):
                 without_product=(contributions.sum()-contributions).to_dict(), without_months=remaining)
 
 
-def archived_sensitivity():
+def archived_months():
     path = ROOT/'pool_budget.csv'
     if digest(path) != '0e643f42ab7950dbaea388ec49199ef01f943b677d20c3ad06801d5bdd41b21d':
         raise ValueError('Unexpected CN51 archive')
-    data = pd.read_csv(path, dtype={'until': str}, float_precision='round_trip')
+    return pd.read_csv(path, dtype={'until': str, 'signal': str}, float_precision='round_trip')
+
+
+def archived_sensitivity():
+    data = archived_months()
     return {str(capital): sensitivity(group.set_index('until'))
             for capital, group in data[data.scenario.eq('base')].groupby('capital')}
 
