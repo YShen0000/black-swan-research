@@ -97,14 +97,14 @@ def rank_plans(original, diagnostics):
         yield name, plan
 
 
-def rank_checks(table):
+def rank_checks(table, controls=('E', 'P')):
     results = []
     for capital, group in table.groupby('capital'):
         fixed = group.set_index('variant')
         draws = group[group.variant.str.startswith('random-')]
         fields = ['cagr','early_cagr','late_cagr','ex2020_cagr']
         failed = [field for field in fields if fixed.at['J',field] <= max(
-            fixed.at['E',field], fixed.at['P',field], draws[field].median())]
+            fixed.loc[list(controls), field].max(), draws[field].median())]
         wins = int((draws.cagr < fixed.at['J','cagr']).sum())
         if wins/len(draws) < .9:
             failed.append('rank')
@@ -112,7 +112,7 @@ def rank_checks(table):
             failed.append('dd')
         metrics = fields+['dd','fees','turnover']
         results.append(dict(capital=int(capital), wins=wins, paths=len(draws), failed=failed,
-                            fixed=fixed.loc[['J','E','P'],metrics].to_dict(orient='index'),
+                            fixed=fixed.loc[['J',*controls],metrics].to_dict(orient='index'),
                             median=draws[metrics].median().to_dict(),
                             interval=draws.cagr.quantile([.1,.9]).tolist()))
     return results
