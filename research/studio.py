@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from . import (catalog, defensive_gate, equity_rank, etf_funding, etf_timing, events, exit_capital, exit_events, lab, pool_budget, pool_cash, pool_clock,
+from . import (catalog, defensive_gate, equity_rank, etf_funding, etf_timing, events, exit_capital, exit_events, factor_gate, lab, pool_budget, pool_cash, pool_clock,
                pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                strategy_catalog, swan_history, swan_increment)
 from .forward import checksum
@@ -25,7 +25,7 @@ POOL = ThreadPoolExecutor(max_workers=1)
 MUTEX = Lock()
 REPLAY_LOCK = Lock()
 REPLAYS = {'defensive_gate': defensive_gate.audit, 'exit_capital': exit_capital.audit, 'exit_events': exit_events.audit,
-           'equity_rank': equity_rank.audit, 'etf_funding': etf_funding.audit, 'rank_pairs': rank_pairs.audit,
+           'equity_rank': equity_rank.audit, 'etf_funding': etf_funding.audit, 'factor_gate': factor_gate.audit, 'rank_pairs': rank_pairs.audit,
            'etf_timing': etf_timing.audit, 'pool_clock': pool_clock.audit, 'pool_cash': pool_cash.audit,
            'pool_budget': pool_budget.audit, 'rv60': rv60.audit, 'risk_order': risk_order.audit,
            'pool_rank': pool_rank.audit, 'pool_risk': pool_risk.audit, 'risk_forecast': risk_forecast.audit, 'risk_replay': risk_replay.audit,
@@ -358,7 +358,7 @@ def main():
                        '/plans/CN52': HERE/'CN52-plan.md', '/plans/CN53': HERE/'CN53-plan.md',
                        '/plans/CN54': HERE/'CN54-plan.md', '/plans/CN55': HERE/'CN55-plan.md',
                        '/plans/CN56': HERE/'CN56-plan.md', '/plans/CN57': HERE/'CN57-plan.md',
-                       '/plans/CN58': HERE/'CN58-plan.md'}
+                       '/plans/CN58': HERE/'CN58-plan.md', '/plans/CN59': HERE/'CN59-plan.md'}
         for node in server.routes:
             source = (HERE.parent/node['source']).resolve()
             if not source.is_relative_to(HERE.parent) or source.suffix != '.md' or not source.is_file():

@@ -932,6 +932,14 @@
           <p class="hint">D+1、D+3、D+5、D+10 没有预留不足；D+20 有 ${rows.filter(item => item.lags['20'].days).length}/9 条本档路径出现预留不足，但实际支出不足为 0。始终不入账是压力上界，不是到账事实。<a href="/docs/CN58" target="_blank">查看复盘 ↗</a></p>
           <details><summary>有持仓的事件</summary><div class="hint">${actions.filter(item=>item.held_paths).map(item=>`${item.day} ${item.symbol} · ${item.held_paths} 条路径 · ${money0(item.inferred)} 元/份`).join('；') || '没有路径持有事件日产品'}</div></details>`
       }
+      function factorGateTable(root, report) {
+        const summary = report.summary
+        const labels = {price_trading_input_ready:'可进入收益检验', missing_input:'缺输入', implementation_unverified:'实现未复现'}
+        root.innerHTML = `<div class="row spread"><b>CN59 · 多因子输入 Gate</b></div>
+          <p>冻结股票面板 ${summary.panel_rows.toLocaleString()} 行、${summary.stocks} 只股票，覆盖 ${summary.panel_start} 至 ${summary.panel_end}；最新交易日可交易 ${summary.latest_eligible} 只。${summary.factors} 个登记因子中 ${summary.next_stage} 个可进入价格/成交量收益检验，${summary.missing_input} 个缺输入，${summary.implementation_unverified} 个实现未复现。</p>
+          <div class="scroll"><table><thead><tr><th>ID</th><th>名称</th><th>组别</th><th>依赖</th><th>预热</th><th>分类</th></tr></thead><tbody>${report.factors.map(item=>`<tr><td>${esc(item.id)}</td><td>${esc(item.name)}</td><td>${esc(item.group)}</td><td>${esc(item.deps.join(', '))}</td><td>${item.warmup}</td><td>${labels[item.classification] || item.classification}</td></tr>`).join('')}</tbody></table></div>
+          <p class="hint">输入 Gate 不评价收益，不进入 Barra、HRP/HERC、ML 或实盘。相邻分钟样本仅为 2024-12-31 单日未复权数据。<a href="/docs/CN59" target="_blank">查看复盘 ↗</a></p>`
+      }
       function rankTable(root, report, id) {
         const data = report.results[capital], {draws, theory} = data
         const equity = id === 'CN57'
@@ -1024,6 +1032,7 @@
           else if (file === 'pool_rank' || file === 'equity_rank') rankTable(root, report, id)
           else if (file === 'rank_pairs') pairTable(root, report)
           else if (file === 'etf_funding') fundingTable(root, report)
+          else if (file === 'factor_gate') factorGateTable(root, report)
           else if (file === 'pool_budget' || file === 'risk_replay') budgetTable(root, report, id)
           else if (file === 'pool_risk') realizedTable(root, report)
           else if (file === 'risk_forecast') forecastTable(root, report)
@@ -1091,7 +1100,7 @@
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
           panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
             <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
-        const audits = { trend: [['equity_rank','CN57'], ['rank_pairs','CN56'], ['pool_rank','CN55']], core: [['etf_funding','CN58'], ['defensive_gate','CN49'], ['seats','CN25']], risk: [['risk_replay','CN54'], ['risk_forecast','CN53'], ['pool_risk','CN52'], ['pool_budget','CN51'], ['pool_cash','CN50'], ['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
+        const audits = { trend: [['equity_rank','CN57'], ['rank_pairs','CN56'], ['pool_rank','CN55']], core: [['etf_funding','CN58'], ['defensive_gate','CN49'], ['seats','CN25']], risk: [['risk_replay','CN54'], ['risk_forecast','CN53'], ['pool_risk','CN52'], ['pool_budget','CN51'], ['pool_cash','CN50'], ['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['factor_gate','CN59'], ['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
         if (selectedAudit[branch.id]) {
           const choices = audits[branch.id]
           $('stage').insertAdjacentHTML('beforeend', panel(`<label>${branch.id==='risk'?'风险':'轮动'}实验<select id="${branch.id}Audit" class="full">${choices.map(([,id]) => `<option value="${id}" ${id===selectedAudit[branch.id]?'selected':''}>${id} · ${esc(state.routes.find(row=>row.id===id).title)}</option>`).join('')}</select></label><hr><div id="auditResult"></div>`))

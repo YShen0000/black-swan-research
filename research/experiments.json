@@ -873,6 +873,25 @@
       "stop_condition": "End this ranking iteration; no reverse ranking, window tuning or live promotion."
     }
     ,{
+      "id": "CN59",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": ["CN59"],
+      "plan_file": "research/CN59-plan.md",
+      "result_file": "research/CN59.md",
+      "depends_on": ["CN39", "CN41"],
+      "data_snapshot": "CN14 stock panel and hash-pinned strat-factorResearch factor registry and quality report",
+      "source_commit": "35efa45",
+      "development_end": "2026-12-15",
+      "evaluation_window": "2017-01-03 through 2026-12-15 input audit only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["not a return test"],
+      "primary_baseline": "Frozen point-in-time stock panel and explicit dependency classification",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": false, "capital": false, "robustness": false},
+      "decision": "Allow price/trading inputs into a separately predeclared return test; keep missing and unverified factors out.",
+      "next_action": "Predeclare CN60 factor definitions, baselines, time splits and execution gates.",
+      "stop_condition": "Do not promote registry status to alpha, optimizer input or live signal."
+    },{
       "id": "CN58",
       "branch": "core",
       "status": "blocked",
