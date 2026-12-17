@@ -651,6 +651,26 @@
       "decision": "Retain only the slow timing hypothesis: P3 beats S75 over the full period but only in one of five base stress windows in the halt-adjusted pool.",
       "next_action": "Attribute avoided losses, missed rebounds and re-entry costs by actual exit episode.",
       "stop_condition": "No window or haircut search, no live adoption from development data, no use of the resumption-day open."
+    },
+    {
+      "id": "CN47",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": ["CN47"],
+      "plan_file": "research/CN47-plan.md",
+      "result_file": "research/CN47.md",
+      "depends_on": ["CN46"],
+      "data_snapshot": "CN14 ETF snapshot and CN46 halt-adjusted targets and results pinned by SHA-256",
+      "source_commit": "a4d62ef",
+      "development_end": "2026-12-15",
+      "evaluation_window": "2017-12-29 through 2026-12-15; retrospective event attribution only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "Undo one P3 exit at a time, compare full paths to P0 and S75",
+      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "Only three complete effective exits. Without the August 2021 decision 8/9 comparisons fail against P0 and 9/9 against S75.",
+      "next_action": "Trace opposite September 2023 episode outcomes across account sizes without tuning P3.",
+      "stop_condition": "Fewer than five complete effective exits and a single reversal rule out promotion. No tuning or forward lock."
     }
   ]
 }
