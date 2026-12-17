@@ -102,6 +102,7 @@ flowchart LR
 - [CN62 · 国家队压力区代理 + 宽基 ETF 底仓做 T](CN62.md)：用固定的 252 日高点回撤压力区代理国家队叙事，首次触发后保留 50% 底仓并用 50% 日线机动；相对 CN60 `CT` 只小幅降回撤、收益下降，不接入实盘。[事前计划](CN62-plan.md)
 - [CN63 · ETF-only 调仓频率稳健性](CN63.md)：把 CN45/CN46 的月度 P0/P3 固定改为季度和半年；低换手没有换来更好风险收益，月度仍是默认研究频率。[事前计划](CN63-plan.md)
 - [纸上 ETF 目标生成](PAPER_ETF.md)：按冻结数据或 FTShare 只读数据生成下一交易日的目标权重、整手数量、费用和现金；支持 P0/P3，不连接券商、不提交订单。它是人工复核入口，不是自动实盘系统。
+- [宽基指数纸上跟踪](PAPER_INDEX.md)：固定 `510300.SH`，支持 `B/T/CT/S` 四种透明规则；`S` 只是价格压力区代理，不是已验证的国家队事件跟踪。
 - [CN61 · 固定价格因子与市场趋势现金对照](CN61.md)：先做公司行为数据 Gate，再进入三档资金和成本/延迟回测；当前被 `600030.SH` 的未解释特殊权益事件阻塞，未输出收益比较。
   - [CN61 公司行为证据](CN61-evidence.md)：记录冻结面板与 FTShare 只读补查，不把未验证事件写回回测数据。
 - [CN28 · Swan β 历史可得性](CN28.md)：仅排除疫情评价期与剔除疫情特征是不同检查。[事前范围和追加检查](CN28-plan.md)。
@@ -203,6 +204,7 @@ python3 -m research.paper --asof 20261215 --frozen
 - `limits --sized` 在基础限价和既有 CN09 增量载入后，先回放生成三档账户的补位目标，再运行一次 `python3 -m research.limits --end 20261215 --sized`，补齐主情景、双倍费、晚一天的新增证券年。最后重跑 `research.run`，实际缺失的限价仍标记估算。已有 `cn10/limits.parquet` 不重复下载。
 - `intraday` 在完成带限价的主回测后按需执行一次 `python3 -m research.intraday --download --end 20261215`，用 FTShare 冻结调仓早盘分钟线，不覆盖既有快照。重跑 `research.run` 自动加入 CN05。选择 V、H 或 R 可查看早盘执行压力测试，下载 `intraday.csv` 和 `minute_trades.csv`。无该日期分钟快照时不展示这项测试。`paper` 采用 CN12，不使用窗口均价。
 - 纸上 ETF 预览使用 `python3 -m research.paper_etf --asof 20261215 --capital 10000 --policy P3 --frozen`。`--asof` 必须是已完成交易日；程序自动取此前最近的完整月末作为信号日，并以次一交易日为执行日。输出可保存为 `target.csv`，其中包含整手取整、预计费用、剩余现金和只读标记。实时模式只读调用 FTShare，仍不会提交订单。
+- 宽基指数纸上预览使用 `python3 -m research.paper_index --asof 20261215 --capital 10000 --policy S --frozen`。这里 `--asof` 是执行日，规则只使用前一个交易日收盘前的数据；目标按下一交易日执行，不假设新买份额当天可卖。该入口不连接券商、不提交订单。
 - `sector` 在 CN05 快照完成后按需运行 `python3 -m research.sector --download --end 20261215`。在原快照的 `sectors/` 子目录追加七只 ETF，不修改原行情；新的未知复权事件需审核后才能冻结。重跑 `python3 -m research.run --end 20261215` 后，CN07 自动加入同一工作台和各张表，G 也加入分时对照。无行业清单时仍运行原研究。行业历史仅复盘，不向 `paper` 输出交易建议。
 - 新建股票快照时，`research.freeze` 对同证券同除权日重复分红记录 fail-closed；在 CN30 补证前不会静默取最大值或求和。既有冻结快照不被回写，红利个股研究保持暂停。
 

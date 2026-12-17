@@ -1,0 +1,134 @@
+"""Read-only paper target generator for the fixed broad-index ETF rules.
+
+The signal is formed from the previous completed session and is previewed for
+the requested execution session.  This is a T+1 target preview, not an
+intraday T+0 engine and not an observed national-team signal.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+
+from . import index_support, index_track, paper
+from .freeze import ETFS, ROOT, candles, digest
+
+INDEX = index_track.INDEX
+POLICIES = ("B", "T", "CT", "S")
+HISTORY = 260
+
+
+def inputs(asof: str, *, frozen: bool = False) -> tuple[pd.DataFrame, list[str], str]:
+    """Load history through ``asof`` and use the prior session as signal."""
+    today = datetime.now(ZoneInfo("Asia/Shanghai"))
+    end = datetime.strptime(asof, "%Y%m%d").date()
+    if end > today.date() or (end == today.date() and today.hour < 16):
+        raise ValueError("Use a completed execution day after 16:00 Shanghai time")
+    if frozen:
+        folder = ROOT / "cache" / asof
+        manifest = json.loads((folder / "cn01.json").read_text())
+        source = folder / "cn01.parquet"
+        calendar = list(manifest["calendar"])
+        if manifest["end"] != asof or calendar[-1] != asof or digest(source) != manifest["sha256"]:
+            raise ValueError("Frozen ETF snapshot mismatch")
+        frame = pd.read_parquet(source, filters=[("day", "<=", asof), ("symbol", "=", INDEX)])
+        source_name = f"frozen:{asof}"
+    else:
+        import ftshare
+
+        api = ftshare.market_api(timeout=45)
+        calendar = list(map(str, api.trading_calendar(
+            market="cn", start_date="20170101", end_date=asof, raw=True
+        )["data"]["trade_dates"]))
+        if len(calendar) < HISTORY + 1 or calendar[-1] != asof:
+            raise ValueError("Cannot verify a completed execution day")
+        frame = candles(api, [INDEX], calendar[-(HISTORY + 1)], asof, "etf")
+        source_name = "ftshare:read-only"
+    if not calendar or calendar[-1] != asof or len(calendar) < HISTORY + 1:
+        raise ValueError("Insufficient completed-session history")
+    signal, execution = calendar[-2], calendar[-1]
+    frame = frame[frame.day.isin(calendar[-(HISTORY + 1):]) & frame.symbol.eq(INDEX)].copy()
+    if set(frame.day) != set(calendar[-(HISTORY + 1):]) or frame.day.duplicated().any():
+        raise ValueError("Index ETF history is incomplete")
+    prices = frame.set_index("day").close.astype(float).sort_index()
+    prices = prices.reindex(calendar[-(HISTORY + 1):])
+    if not np.isfinite(prices).all() or not prices.gt(0).all():
+        raise ValueError("Index ETF prices are incomplete or invalid")
+    return pd.DataFrame({"price": prices}), [signal, execution], source_name
+
+
+def weights(data: pd.DataFrame, signal: str, policy: str) -> dict[str, float]:
+    """Return the fixed target for a signal day using only its history."""
+    if policy == "B":
+        return {INDEX: 1.0}
+    calendar = list(data.index)
+    if policy == "T":
+        plan = index_track.trend_plan(data, calendar)
+    elif policy == "CT":
+        plan = index_track.core_t_plan(data, calendar)
+    elif policy == "S":
+        plan = index_support.support_t_plan(data, calendar)
+    else:
+        raise ValueError(f"Unknown index paper policy: {policy}")
+    return dict(plan.get(signal, {}))
+
+
+def run(asof: str, capital: int, policy: str, *, frozen: bool = False,
+        holdings: Path | None = None, output: Path | None = None) -> tuple[pd.DataFrame, dict]:
+    data, sessions, source = inputs(asof, frozen=frozen)
+    signal, execution = sessions
+    target = weights(data.loc[:signal], signal, policy)
+    prices = {INDEX: float(data.loc[signal, "price"])}
+    if holdings:
+        cash, positions = paper.account(holdings)
+    else:
+        cash, positions = float(capital), {}
+    preview = paper.preview(sessions, prices, target, cash, positions)
+    preview.insert(0, "policy", policy)
+    preview.insert(1, "capital_profile", capital)
+    preview.insert(2, "signal", signal)
+    preview.insert(3, "execution", execution)
+    preview.insert(4, "source", source)
+    report = {
+        "policy": policy,
+        "capital_profile": capital,
+        "signal": signal,
+        "execution": execution,
+        "source": source,
+        "weights": target,
+        "read_only": True,
+        "broker_order_submitted": False,
+        "national_team_boundary": "No point-in-time national-team event chain is used; S is a price-only pressure proxy.",
+        "t1_boundary": "The target is formed after the signal close and previewed for the next session; no same-day T+0 sale is assumed.",
+    }
+    if output is None:
+        output = ROOT / f"paper_index_{policy}_{signal}.csv"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    preview.to_csv(output, index=False, float_format="%.10g")
+    output.with_suffix(".json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+    return preview, report
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--asof", required=True, help="Completed execution day YYYYMMDD")
+    parser.add_argument("--capital", type=int, choices=(10_000, 100_000, 1_000_000), required=True)
+    parser.add_argument("--policy", choices=POLICIES, default="S")
+    parser.add_argument("--frozen", action="store_true", help="Use a local frozen snapshot")
+    parser.add_argument("--holdings", type=Path, help="CSV with symbol,qty and CASH")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    table, report = run(**vars(args))
+    print(json.dumps({key: report[key] for key in (
+        "policy", "signal", "execution", "weights", "read_only", "broker_order_submitted"
+    )}, ensure_ascii=False, indent=2))
+    print(table.to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
