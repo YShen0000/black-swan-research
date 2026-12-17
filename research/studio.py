@@ -363,7 +363,8 @@ def main():
                        '/plans/CN56': HERE/'CN56-plan.md', '/plans/CN57': HERE/'CN57-plan.md',
                        '/plans/CN58': HERE/'CN58-plan.md', '/plans/CN59': HERE/'CN59-plan.md',
                        '/plans/CN60': HERE/'CN60-plan.md', '/plans/CN61': HERE/'CN61-plan.md',
-                       '/plans/CN62': HERE/'CN62-plan.md', '/plans/CN63': HERE/'CN63-plan.md'}
+                       '/plans/CN62': HERE/'CN62-plan.md', '/plans/CN63': HERE/'CN63-plan.md',
+                       '/paper-etf': HERE/'PAPER_ETF.md', '/paper-index': HERE/'PAPER_INDEX.md'}
         for node in server.routes:
             source = (HERE.parent/node['source']).resolve()
             if not source.is_relative_to(HERE.parent) or source.suffix != '.md' or not source.is_file():
