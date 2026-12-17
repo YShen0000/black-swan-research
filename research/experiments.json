@@ -731,6 +731,26 @@
       "decision": "Mixed drivers: rounding dominates early capital gaps, target differences dominate later. Do not equate balances with gains.",
       "next_action": "Compare volatility scaling to a slow past-only exposure control, without tuning P3.",
       "stop_condition": "No inference of alpha from cash balances, no promotion or retroactive change to forward records."
+    },
+    {
+      "id": "CN51",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": ["CN51"],
+      "plan_file": "research/CN51-plan.md",
+      "result_file": "research/CN51.md",
+      "depends_on": ["CN46", "CN50"],
+      "data_snapshot": "CN14 market data, hash-pinned CN46 targets and accounts; supplementary deletions on pinned CN51 CSV",
+      "source_commit": "d387af4",
+      "development_end": "2026-12-15",
+      "evaluation_window": "2017-12-29 through 2026-12-15; 108 months, development only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "Same-seat expanding historical sizing H; unscaled R as secondary control",
+      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "P0 beats H across five crises but actual exposure differences exceed 2pp in every capital profile. No independent timing claim.",
+      "next_action": "Separate forecast, holding and execution risk without tuning the volatility target.",
+      "stop_condition": "No new forward lock or live promotion from overlapping development periods or retrospective concentration tests."
     }
   ]
 }

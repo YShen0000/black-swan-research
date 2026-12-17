@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from . import (catalog, defensive_gate, etf_timing, events, exit_capital, exit_events, lab, pool_cash, pool_clock, provenance,
+from . import (catalog, defensive_gate, etf_timing, events, exit_capital, exit_events, lab, pool_budget, pool_cash, pool_clock, provenance,
                registry as experiment_registry, risk_order, rv60, sources, strategy_catalog, swan_history, swan_increment)
 from .forward import checksum
 from .freeze import ROOT, digest
@@ -25,7 +25,7 @@ MUTEX = Lock()
 REPLAY_LOCK = Lock()
 REPLAYS = {'defensive_gate': defensive_gate.audit, 'exit_capital': exit_capital.audit, 'exit_events': exit_events.audit,
            'etf_timing': etf_timing.audit, 'pool_clock': pool_clock.audit, 'pool_cash': pool_cash.audit,
-           'rv60': rv60.audit, 'risk_order': risk_order.audit,
+           'pool_budget': pool_budget.audit, 'rv60': rv60.audit, 'risk_order': risk_order.audit,
            'swan_history': swan_history.audit, 'swan_increment': swan_increment.audit}
 ARCHIVE = {'index.html', 'forward.html', 'audit.json', *re.findall(r'href="([a-z_0-9]+\.csv)"',
            (HERE/'workbench.html').read_text())}
@@ -237,6 +237,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(catalog.inspect())
         if self.path == '/api/sources':
             return self.send(sources.inspect())
+        if self.path == '/api/budget-sensitivity':
+            try:
+                return self.send(pool_budget.archived_sensitivity())
+            except (OSError, ValueError):
+                return self.send({'error': '缺少原始 CN51 月度明细或指纹不符。'}, code=409)
         if self.path in self.server.docs:
             return self.send(self.server.docs[self.path].read_bytes(), 'text/plain')
         check = re.fullmatch(r'/checks/([a-z0-9_]+)\.(json|csv)', self.path)
@@ -345,7 +350,8 @@ def main():
                        '/plans/CN29': HERE/'CN29-plan.md', '/plans/CN45': HERE/'CN45-plan.md',
                        '/plans/CN46': HERE/'CN46-plan.md', '/plans/CN47': HERE/'CN47-plan.md',
                        '/plans/CN48': HERE/'CN48-plan.md', '/plans/CN49': HERE/'CN49-plan.md',
-                       '/plans/CN50': HERE/'CN50-plan.md'}
+                       '/plans/CN50': HERE/'CN50-plan.md', '/plans/CN51': HERE/'CN51-plan.md',
+                       '/plans/CN51-sensitivity': HERE/'CN51-sensitivity-plan.md'}
         for node in server.routes:
             source = (HERE.parent/node['source']).resolve()
             if not source.is_relative_to(HERE.parent) or source.suffix != '.md' or not source.is_file():

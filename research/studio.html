@@ -849,9 +849,46 @@
         choice.onchange = draw
         draw()
       }
-      function cashTable(root, report) {
-        const periods = {full:'全期', early:'2022 年前', late:'2022 年起', ex2020:'剔除 2020', '2018_selloff':'2018 下跌',
+      const budgetPeriods = {full:'全期', early:'2022 年前', late:'2022 年起', ex2020:'剔除 2020', '2018_selloff':'2018 下跌',
           '2020_covid':'2020 疫情','2021_2022_bear':'2021–22 熊市','2023_2024_bear':'2023–24 熊市','2024_2025_pullback':'2024–25 回落'}
+      function budgetTable(root, report) {
+        const periods = {...budgetPeriods, ex_bear:'剔除 2021–22 熊市'}
+        const decision = report.decisions[capital]
+        root.innerHTML = `<div class="row spread"><b>CN51 · ${capital/10000} 万元 · 动态降仓是否有效？</b><div class="row">
+          <select aria-label="CN51 时段">${Object.entries(periods).map(([key,label]) => `<option value="${key}">${label}</option>`).join('')}</select>
+          <select aria-label="CN51 撮合情景">${['base','stress','delay'].map(key => `<option value="${key}">${labels[key]}</option>`).join('')}</select></div></div>
+          <p>正常费用下，P0 对 H 危机胜出 ${decision.wins}/5。跨情景及分期最大仓位差 ${(Math.abs(decision.largest_gap)*100).toFixed(2)} 个百分点，${decision.failed.includes('exposure') ? '超出 2 点限制，不能确认独立择时能力。' : '通过仓位检查。'}</p>
+          <div class="scroll"><table></table></div><p class="hint" data-parts></p>
+          <details><summary>探索性检查 · 删除产品、年份或最佳三个月</summary><div class="hint" data-delete></div>
+          <a href="/plans/CN51-sensitivity" target="_blank">补充规则 ↗</a></details><p class="hint">模拟记录按成交量非零计成交；未成交不等于券商拒单。<a href="/docs/CN51" target="_blank">查看复盘 ↗</a></p>`
+        const [section, scenario] = root.querySelectorAll('select')
+        const draw = () => {
+          const data = report.results.find(row => row.capital === capital && row.scenario === scenario.value)
+          const name = section.value, annual = 'cagr' in data.rules.P0[name]
+          const rules = {P0:'动态预算', H:'历史同席均值', R:'不降仓'}
+          root.querySelector('table').innerHTML = `<thead><tr><th>规则</th><th>${annual?'净年化':'区间收益'}</th><th>最大回撤</th><th>总仓位</th><th>权益仓位</th><th>成交 / 未成</th><th>费用（元）</th></tr></thead>
+            <tbody>${Object.entries(rules).map(([key,label]) => {
+              const item = data.rules[key][name]
+              return `<tr><td>${key} ${label}</td><td>${pct(annual?item.cagr:item.total)}</td><td>${pct(item.dd)}</td><td>${pct(item.exposure)}</td><td>${pct(item.stock)}</td><td>${item.trades} / ${item.missed}</td><td>${money(item.fees)}</td></tr>`
+            }).join('')}</tbody>`
+          const parts = data.attribution[name]
+          root.querySelector('[data-parts]').textContent = parts ? `P0 − H，${parts.months} 个月收益差算术和 ${pct(parts.net)}：产品内仓位水平 ${pct(parts.level)}，时点 ${pct(parts.timing)}，执行残差 ${pct(parts.execution)}。不是年化或复合收益。` : '按日收益截取，不重建持仓。月度归因只看全期和 2022 年前后。'
+        }
+        section.onchange = scenario.onchange = draw
+        draw()
+        const detail = root.querySelector('details')
+        detail.ontoggle = async () => {
+          if (!detail.open) return
+          const box = detail.querySelector('[data-delete]')
+          try {
+            const check = (await api('/api/budget-sensitivity'))[capital]
+            const list = values => Object.entries(values).map(([key,value]) => `${key === 'top3'?'最高三月':key} ${pct(value)}`).join(' · ')
+            box.textContent = `全期理论时点项剩余值（非账户回报，不随撮合和时段切换）：逐只剔除 ${list(check.without_product)}。逐年或整组剔除 ${list(check.without_months)}。最高三个月末 ${check.largest.join('、')}。`
+          } catch (error) { box.textContent = error.message }
+        }
+      }
+      function cashTable(root, report) {
+        const periods = budgetPeriods
         root.innerHTML = `<div class="row spread"><b>CN50 · ${capital/10000} 万元 · 现金从哪里来？</b><div class="row">
           <select aria-label="CN50 时段">${Object.entries(periods).map(([key,label]) => `<option value="${key}">${label}</option>`).join('')}</select>
           <select aria-label="CN50 撮合情景">${['base','stress','delay'].map(key => `<option value="${key}">${labels[key]}</option>`).join('')}</select></div></div>
@@ -875,6 +912,7 @@
           const report = await api(`/checks/${file}.json`)
           if (!root.isConnected) return
           if (file === 'seats') seatTable(root, report.rows)
+          else if (file === 'pool_budget') budgetTable(root, report)
           else if (file === 'pool_cash') cashTable(root, report)
           else if (file === 'defensive_gate') defensiveTable(root, report)
           else if (file === 'exit_capital') capitalTable(root, report)
@@ -938,7 +976,7 @@
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
           panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
             <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
-        const audits = { core: [['defensive_gate','CN49'], ['seats','CN25']], risk: [['pool_cash','CN50'], ['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
+        const audits = { core: [['defensive_gate','CN49'], ['seats','CN25']], risk: [['pool_budget','CN51'], ['pool_cash','CN50'], ['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
         for (const [file, id] of audits[branch.id] || []) {
           $('stage').insertAdjacentHTML('beforeend', panel(`<div id="audit${id}">核验本机明细…</div>`))
           auditPanel($('audit'+id), file, id)
