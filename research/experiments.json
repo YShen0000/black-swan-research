@@ -671,6 +671,26 @@
       "decision": "Only three complete effective exits. Without the August 2021 decision 8/9 comparisons fail against P0 and 9/9 against S75.",
       "next_action": "Trace opposite September 2023 episode outcomes across account sizes without tuning P3.",
       "stop_condition": "Fewer than five complete effective exits and a single reversal rule out promotion. No tuning or forward lock."
+    },
+    {
+      "id": "CN48",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": ["CN48"],
+      "plan_file": "research/CN48-plan.md",
+      "result_file": "research/CN48.md",
+      "depends_on": ["CN47"],
+      "data_snapshot": "CN14 ETF snapshot and CN46-47 archived targets and exit attribution pinned by SHA-256",
+      "source_commit": "f2e1bb4",
+      "development_end": "2026-12-15",
+      "evaluation_window": "2017-12-29 through 2026-12-15; three complete effective exit episodes, retrospective only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "Same individual exit withdrawal under crossed universe budgets and trading capital",
+      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "September 2023 exit flips with pool alone in all six comparisons. No direct cost sign reversal or promotion.",
+      "next_action": "Audit lower-lot defensive instruments for historical identity, liquidity and distribution coverage before further research.",
+      "stop_condition": "Crossed accounts are diagnostic only. No extrapolation, tuning or live approval."
     }
   ]
 }
