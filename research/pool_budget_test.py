@@ -38,6 +38,18 @@ class BudgetTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             budget.decomposition(gaps, gains.fillna(0), net)
 
+    def test_exclusions_recenter_each_remaining_product(self):
+        table = pd.DataFrame({'P0': 0., 'H': 0., 'gap_a': [.1, .2, .3, .4], 'gain_a': [.1, .2, .3, .4],
+                              'full_timing': [-.015, -.01, .015, .06]},
+                             index=['20191231', '20200131', '20200228', '20200331'])
+        result = budget.sensitivity(table)
+        self.assertAlmostEqual(result['without_months']['2019'], .02)
+        self.assertAlmostEqual(result['without_months']['top3'], 0.)
+        self.assertEqual(result['without_product']['a'], 0.)
+        table['full_timing'] = 0.
+        with self.assertRaises(ValueError):
+            budget.sensitivity(table)
+
     def test_subperiod_exposure_and_crisis_ties_block_acceptance(self):
         actual, control = {}, {}
         for name in ('full', 'early', 'late', 'ex2020', 'ex_bear', *budget.pool.CRISES):

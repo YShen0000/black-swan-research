@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 
 from . import exit_events, lab, pool_backtest as pool, pool_cash, pool_clock
+from .freeze import ROOT, digest
 from .run import metrics
 
 
@@ -54,6 +55,39 @@ def decomposition(gaps, gains, net):
     return parts
 
 
+def product_inputs(table):
+    gaps = table.filter(regex='^gap_').rename(columns=lambda key: key.removeprefix('gap_'))
+    gains = table.filter(regex='^gain_').rename(columns=lambda key: key.removeprefix('gain_'))
+    return gaps, gains
+
+
+def sensitivity(table):
+    gaps, gains = product_inputs(table)
+    parts = decomposition(gaps, gains, table.P0-table.H)
+    if not np.allclose(parts.timing, table.full_timing, atol=1e-12, rtol=0):
+        raise ValueError('Timing differs from archive')
+    contributions = ((gaps-gaps.mean())*gains).sum(min_count=1).dropna()
+    years = table.index.str[:4]
+    exclusions = {year: years != year for year in years.unique()}
+    largest = parts.timing.nlargest(3).index
+    exclusions['top3'] = ~table.index.isin(largest)
+    remaining = {}
+    for key, keep in exclusions.items():
+        selected = gaps.loc[keep]
+        remaining[key] = float(((selected-selected.mean())*gains.loc[keep]).sum().sum())
+    return dict(contributions=contributions.to_dict(), largest=largest.tolist(),
+                without_product=(contributions.sum()-contributions).to_dict(), without_months=remaining)
+
+
+def archived_sensitivity():
+    path = ROOT/'pool_budget.csv'
+    if digest(path) != '0e643f42ab7950dbaea388ec49199ef01f943b677d20c3ad06801d5bdd41b21d':
+        raise ValueError('Unexpected CN51 archive')
+    data = pd.read_csv(path, dtype={'until': str}, float_precision='round_trip')
+    return {str(capital): sensitivity(group.set_index('until'))
+            for capital, group in data[data.scenario.eq('base')].groupby('capital')}
+
+
 def attribution(plans, accounts, bars):
     days = accounts['P0'].daily.index
     dates = [*plans['P0'], days[-1]]
@@ -75,8 +109,7 @@ def attribution(plans, accounts, bars):
     summary = {}
     for section, subset in [('full', table), ('early', table.loc[:'20211231']), ('late', table.loc['20220101':])]:
         net = subset.P0 - subset.H
-        gaps = subset.filter(regex='^gap_').rename(columns=lambda key: key.removeprefix('gap_'))
-        gains = subset.filter(regex='^gain_').rename(columns=lambda key: key.removeprefix('gain_'))
+        gaps, gains = product_inputs(subset)
         parts = decomposition(gaps, gains, net)
         summary[section] = dict(months=len(parts), net=float(net.sum()), **parts.sum().to_dict())
         table[section+'_level'] = parts.level
