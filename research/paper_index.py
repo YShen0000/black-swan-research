@@ -15,11 +15,11 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from . import index_support, index_track, paper
+from . import index_events, index_support, index_t, index_track, paper
 from .freeze import ETFS, ROOT, candles, digest
 
 INDEX = index_track.INDEX
-POLICIES = ("B", "T", "CT", "S")
+POLICIES = ("B", "T", "CT", "S", "NT")
 HISTORY = 260
 
 
@@ -62,7 +62,8 @@ def inputs(asof: str, *, frozen: bool = False) -> tuple[pd.DataFrame, list[str],
     return pd.DataFrame({"price": prices}), [signal, execution], source_name
 
 
-def weights(data: pd.DataFrame, signal: str, policy: str) -> dict[str, float]:
+def weights(data: pd.DataFrame, signal: str, policy: str,
+            events: pd.DataFrame | None = None) -> dict[str, float]:
     """Return the fixed target for a signal day using only its history."""
     if policy == "B":
         return {INDEX: 1.0}
@@ -73,16 +74,22 @@ def weights(data: pd.DataFrame, signal: str, policy: str) -> dict[str, float]:
         plan = index_track.core_t_plan(data, calendar)
     elif policy == "S":
         plan = index_support.support_t_plan(data, calendar)
+    elif policy == "NT":
+        if events is None:
+            raise ValueError("NT policy requires a validated event table")
+        plan = index_t.plan(data, calendar, events)
     else:
         raise ValueError(f"Unknown index paper policy: {policy}")
     return dict(plan.get(signal, {}))
 
 
 def run(asof: str, capital: int, policy: str, *, frozen: bool = False,
-        holdings: Path | None = None, output: Path | None = None) -> tuple[pd.DataFrame, dict]:
+        holdings: Path | None = None, events: Path | None = None,
+        output: Path | None = None) -> tuple[pd.DataFrame, dict]:
     data, sessions, source = inputs(asof, frozen=frozen)
     signal, execution = sessions
-    target = weights(data.loc[:signal], signal, policy)
+    event_table = index_events.read(events) if events else None
+    target = weights(data.loc[:signal], signal, policy, event_table)
     prices = {INDEX: float(data.loc[signal, "price"])}
     if holdings:
         cash, positions = paper.account(holdings)
@@ -103,7 +110,9 @@ def run(asof: str, capital: int, policy: str, *, frozen: bool = False,
         "weights": target,
         "read_only": True,
         "broker_order_submitted": False,
-        "national_team_boundary": "No point-in-time national-team event chain is used; S is a price-only pressure proxy.",
+        "national_team_boundary": (
+            "NT uses only the supplied validated event table; B/T/CT/S do not use national-team events."
+        ),
         "t1_boundary": "The target is formed after the signal close and previewed for the next session; no same-day T+0 sale is assumed.",
     }
     if output is None:
@@ -121,6 +130,7 @@ def main() -> None:
     parser.add_argument("--policy", choices=POLICIES, default="S")
     parser.add_argument("--frozen", action="store_true", help="Use a local frozen snapshot")
     parser.add_argument("--holdings", type=Path, help="CSV with symbol,qty and CASH")
+    parser.add_argument("--events", type=Path, help="Validated point-in-time national-team event CSV/Parquet")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     table, report = run(**vars(args))
