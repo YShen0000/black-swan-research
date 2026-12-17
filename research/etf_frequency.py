@@ -11,7 +11,7 @@ from . import etf_pools, lab, pool_backtest as pool
 from .freeze import ROOT, digest
 
 FREQUENCIES = {"monthly": 1, "quarterly": 3, "semiannual": 6}
-OUTPUT = ROOT / "output"
+OUTPUT = ROOT
 
 
 def sampled_plan(months, base, states, every, key, symbols):
