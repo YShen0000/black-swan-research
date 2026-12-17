@@ -818,11 +818,43 @@
         date.onchange = scenario.onchange = draw
         draw()
       }
+      function defensiveTable(root, report) {
+        const totals = report.totals.filter(row => row.capital === capital)
+        const matches = Object.values(report.windows).filter(row => row.truncated.matches).length
+        root.innerHTML = `<div class="row spread"><b>CN49 · ${capital / 10000} 万元 · 防御工具准入</b>
+          <select aria-label="CN49 核查内容"><option value="lot">511010 月末可买性</option><option value="clock">日历交叉核对</option><option value="cost">原价日费用修正</option></select></div>
+          <p></p><div class="scroll"><table></table></div>
+          <p class="hint">159002 是份额代码，不把 159001 的行情回填给它。预算和成交额通过不代表分配、停牌和上市身份均已核实。<a href="/docs/CN49" target="_blank">查看复盘 ↗</a></p>`
+        const choice = root.querySelector('select')
+        const draw = () => {
+          let title, columns, rows
+          if (choice.value === 'lot') {
+            title = `108 个月末一手含费 ${money(report.low)}–${money(report.high)} 元；成交额门槛为近 60 日第 10 百分位不低于 1 亿元。`
+            columns = ['单席预算','买得起（月）','成交额达标（月）','两项均通过']
+            rows = totals.map(row => [`${row.slot}%`,row.affordable,row.liquid,`${row.both}/${row.months}`])
+          } else if (choice.value === 'clock') {
+            title = `排除 ${report.omitted.join('、')} 后，${matches} 只重合产品与旧档汇总吻合。未补写原始数据。`
+            columns = ['代码','冻结日数','截断日数','截断末日','复原旧汇总']
+            rows = Object.entries(report.windows).map(([code, item]) => [code,item.full.bars,item.truncated.bars,item.truncated.last_day,item.truncated.matches ? '是' : '否'])
+          } else {
+            title = '仅列费用变化的产品。按原价日和本金的一半计算，不代表最新报价。'
+            columns = ['代码','原价日','原一手成本','修正后','50% 预算']
+            rows = report.budgets.filter(row => row.capital === capital && row.slot === 50 && row.delta !== 0).map(row =>
+              [row.symbol,row.day,money(row.old),money(row.cost),row.reachable ? '可达' : '不足'])
+          }
+          root.querySelector('p').textContent = title
+          root.querySelector('table').innerHTML = `<thead><tr>${columns.map(label => `<th>${label}</th>`).join('')}</tr></thead>
+            <tbody>${rows.map(row => `<tr>${row.map(value => `<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</tbody>`
+        }
+        choice.onchange = draw
+        draw()
+      }
       async function auditPanel(root, file, id) {
         try {
           const report = await api(`/checks/${file}.json`)
           if (!root.isConnected) return
           if (file === 'seats') seatTable(root, report.rows)
+          else if (file === 'defensive_gate') defensiveTable(root, report)
           else if (file === 'exit_capital') capitalTable(root, report)
           else if (file === 'exit_events') exitTable(root, report)
           else if (file === 'pool_clock' || file === 'etf_timing') poolTable(root, report, id)
@@ -884,7 +916,7 @@
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
           panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
             <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
-        const audits = { core: [['seats','CN25']], risk: [['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
+        const audits = { core: [['defensive_gate','CN49'], ['seats','CN25']], risk: [['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']] }
         for (const [file, id] of audits[branch.id] || []) {
           $('stage').insertAdjacentHTML('beforeend', panel(`<div id="audit${id}">核验本机明细…</div>`))
           auditPanel($('audit'+id), file, id)

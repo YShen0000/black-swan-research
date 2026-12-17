@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import pandas as pd
@@ -30,11 +31,11 @@ def audit(path: Path = AUDIT) -> tuple[pd.DataFrame, dict]:
             row = frame.loc[symbol]
             lot_cost = float(row.buy_one_lot_cost)
             reasons = []
-            if float(row.calendar_coverage) < MIN_COVERAGE:
+            if not MIN_COVERAGE <= float(row.calendar_coverage) <= 1:
                 reasons.append("coverage")
-            if float(row.turnover_p10_60) < MIN_P10_TURNOVER:
+            if not math.isfinite(row.turnover_p10_60) or row.turnover_p10_60 < MIN_P10_TURNOVER:
                 reasons.append("turnover_p10")
-            if lot_cost > capital * SLOT_FRACTION:
+            if not 0 < lot_cost <= capital * SLOT_FRACTION:
                 reasons.append("one_lot_budget")
             rows.append(dict(capital=capital, symbol=symbol, group=row.group,
                               coverage=float(row.calendar_coverage), turnover_p10=float(row.turnover_p10_60),
