@@ -117,7 +117,7 @@
       "result_file": "research/CN31.md",
       "depends_on": [],
       "data_snapshot": "FTShare current list plus historical name and pool evidence",
-      "source_commit": "working-tree",
+      "source_commit": "8bd202b",
       "development_end": "2026-12-15",
       "evaluation_window": "Current universe audit and available historical mapping",
       "capital_profiles": [
