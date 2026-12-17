@@ -711,6 +711,26 @@
       "decision": "No new cash substitute. Six common window ends explain overlapping aggregate discrepancies. No budget flips.",
       "next_action": "Separate intentional cash from implementation shortfall before considering new funds.",
       "stop_condition": "No expansion without trading identity, point-in-time history, distributions and execution checks."
+    },
+    {
+      "id": "CN50",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": ["CN50"],
+      "plan_file": "research/CN50-plan.md",
+      "result_file": "research/CN50.md",
+      "depends_on": ["CN46", "CN49"],
+      "data_snapshot": "CN46 halt-adjusted targets, CN14 market data and CN23 cash reconciliation",
+      "source_commit": "8849170",
+      "development_end": "2026-12-15",
+      "evaluation_window": "2017-12-29 through 2026-12-15; daily balances only, development sample",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "P0 two-seat policy versus S75 and P3 under identical eligibility",
+      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "Mixed drivers: rounding dominates early capital gaps, target differences dominate later. Do not equate balances with gains.",
+      "next_action": "Compare volatility scaling to a slow past-only exposure control, without tuning P3.",
+      "stop_condition": "No inference of alpha from cash balances, no promotion or retroactive change to forward records."
     }
   ]
 }
