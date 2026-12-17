@@ -16,9 +16,7 @@ def volatility(returns):
     return float(np.std(returns, ddof=1) * np.sqrt(242))
 
 
-def forecast(history, bars, weights):
-    if not weights:
-        return 0., 0.
+def nominal_returns(history, bars, weights):
     dates = history[-61:]
     if len(dates) != 61:
         raise ValueError('Missing risk history')
@@ -35,6 +33,13 @@ def forecast(history, bars, weights):
             marks[symbol] = quote.close
         if day != dates[0]:
             returns.append(change)
+    return returns
+
+
+def forecast(history, bars, weights):
+    if not weights:
+        return 0., 0.
+    returns = nominal_returns(history, bars, weights)
     nominal = volatility(returns)
     scale = styles.scale(pd.Series(returns))
     if len(weights) > 2 or not all(abs(weight - .5*scale) < 1e-12 for weight in weights.values()):
