@@ -762,7 +762,7 @@
           blocked:'受阻', audited:'已审计', rejected:'已否决', retired:'已退役', live_eligible:'具备准入资格', live:'实盘'}
         const filtered = statuses => state.experiments.filter(item => !statuses.length || statuses.includes(item.status))
         const largest = Math.max(1, ...state.branches.map(item => item.evidence.length))
-        $('stage').innerHTML = `<section id="performance" class="panel" aria-label="策略表现"></section>
+        $('stage').innerHTML = `<section id="performance" class="panel" aria-label="策略表现"><div class="hint">正在读取策略净值与同期基准…</div></section>
           <div class="metrics" role="group" aria-label="按登记状态筛选实验">${groups.map(([key,label,statuses]) =>
           `<button data-filter="${key}" aria-controls="tracking" aria-pressed="${key === tracking}">${label}<b>${filtered(statuses).length}</b></button>`).join('')}</div>
           <div class="dashboard"><div>${panel(`<div class="row spread"><h2 id="trackingTitle"></h2><a href="/registry" target="_blank">注册表 ↗</a></div>
@@ -868,7 +868,9 @@
           $('perfGroup').onchange = event => { comparison.group = event.target.value; listRecords() }
           listRecords()
         } catch (reason) {
-          if (body.isConnected) body.textContent = '策略表现不可用：' + reason.message
+          if (body.isConnected) body.innerHTML = `<div class="hint"><b>策略表现暂不可用</b> · ${esc(reason.message)}<br>
+            请确认已在仓库根目录启动 <code>python3 -m research.studio</code>，并通过
+            <code>http://127.0.0.1:8876/</code> 或 <code>http://localhost:8876/</code> 访问。</div>`
         }
       }
       function comparePerformance(data) {
@@ -1996,7 +1998,14 @@
           $('period').textContent = `FTShare 冻结开发集 · 截至 ${String(data.end).replace(/^(\d{4})(\d\d)(\d\d)$/, '$1.$2.$3')} · 不是独立样本外`
           show('home')
         })
-        .catch(error)
+        .catch((reason) => {
+          $('title').textContent = '工作台连接失败'
+          $('period').textContent = ''
+          $('stage').innerHTML = `<div class="panel"><h2>无法载入研究记录</h2>
+            <p>${esc(reason.message || reason)}</p>
+            <p>请在仓库根目录运行 <code>python3 -m research.studio</code>，然后打开
+              <code>http://127.0.0.1:8876/</code>。</p></div>`
+        })
     </script>
   </body>
 </html>

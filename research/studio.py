@@ -21,6 +21,8 @@ from .freeze import ROOT, digest
 HERE = Path(__file__).resolve().parent
 STORE = ROOT/'studio'
 HOST = '127.0.0.1:8876'
+ALLOWED_HOSTS = {HOST, 'localhost:8876', '[::1]:8876'}
+ALLOWED_ORIGINS = {'http://'+host for host in ALLOWED_HOSTS if not host.startswith('[')}
 POOL = ThreadPoolExecutor(max_workers=1)
 MUTEX = Lock()
 REPLAY_LOCK = Lock()
@@ -233,7 +235,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
     def do_GET(self):
-        if self.headers.get('Host') != HOST:
+        if self.headers.get('Host') not in ALLOWED_HOSTS:
             return self.send_error(403)
         if self.path == '/':
             return self.send((HERE/'studio.html').read_bytes(), 'text/html')
@@ -308,7 +310,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
-        if (self.headers.get('Host') != HOST or self.headers.get('Origin') != 'http://'+HOST
+        if (self.headers.get('Host') not in ALLOWED_HOSTS or self.headers.get('Origin') not in ALLOWED_ORIGINS
                 or self.headers.get_content_type() != 'application/json'):
             return self.send_error(403)
         try:
