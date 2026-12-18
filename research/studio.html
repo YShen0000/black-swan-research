@@ -851,10 +851,10 @@
           function listRecords() {
             const subset = keys.filter(key => !comparison.group || key.startsWith(comparison.group+':'))
             if (!subset.includes(comparison.key)) comparison.key = subset[0]
-            $('records').innerHTML = `<table><thead><tr><th>策略 / 结论</th><th>累计</th><th>基准</th><th>相对</th><th>年化</th><th>最大回撤</th></tr></thead><tbody>${subset.map(key => {
+            $('records').innerHTML = `<table><thead><tr><th>策略 / 结论</th><th>累计</th><th>基准</th><th>相对</th><th>年化</th><th>最大回撤</th><th>平均仓位</th></tr></thead><tbody>${subset.map(key => {
               const row = data.accounts[key], benchmark = data.accounts[row.benchmark], [title,status] = data.strategies[key]
               const nav = row.nav.at(-1) - 1, base = benchmark.nav.at(-1) - 1
-              return `<tr><td><button data-strategy="${esc(key)}">${esc(title)}<small>${esc(key.replace(':',' · '))} · ${esc(status)}</small></button></td><td>${pct(nav)}</td><td>${pct(base)}</td><td class="${nav-base >= 0 ? '' : 'risk'}">${pct(nav-base)}</td><td>${pct(row.cagr)}</td><td class="${row.dd > 0.15 ? 'risk' : ''}">${pct(row.dd)}</td></tr>`
+              return `<tr><td><button data-strategy="${esc(key)}">${esc(title)}<small>${esc(key.replace(':',' · '))} · ${esc(status)}</small></button></td><td>${pct(nav)}</td><td>${pct(base)}</td><td class="${nav-base >= 0 ? '' : 'risk'}">${pct(nav-base)}</td><td>${pct(row.cagr)}</td><td class="${row.dd > 0.15 ? 'risk' : ''}">${pct(row.dd)}</td><td>${pct(row.exposure)}</td></tr>`
             }).join('')}</tbody></table>`
             $('records').querySelectorAll('[data-strategy]').forEach(button => button.onclick = () => {
               comparison.key = button.dataset.strategy

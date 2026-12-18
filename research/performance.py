@@ -74,7 +74,9 @@ def account(days, capital, daily, reference=None):
     if reference is not None:
         if not np.allclose([cagr, dd, exposure], reference, atol=1e-8, rtol=0):
             raise ValueError(f'曲线与原年化、最大回撤或平均仓位不符：{reference}')
-    return dict(start=days[0], cagr=cagr, dd=dd, exposure=exposure, nav=(wealth/capital).round(10).tolist())
+    return dict(start=days[0], cagr=cagr, dd=dd, exposure=exposure,
+                nav=(wealth/capital).round(10).tolist(),
+                cash_nav=(daily.cash/capital).round(10).tolist())
 
 
 def references(hashes):

@@ -1109,6 +1109,26 @@
       "decision": "LOW_DOWN20 and COMPOSITE20 are the strongest fixed price-factor controls, but no method passes all capital profiles and the defensive drawdown target.",
       "next_action": "Do not tune factor windows or add an optimizer. If the stock execution evidence remains valid, compare one predeclared factor signal under Barra/MVO/HRP/HERC as a separate portfolio-construction experiment.",
       "stop_condition": "Do not use the 10000 yuan cash-heavy drawdown as evidence of factor protection; stop if unknown corporate actions, future data, or capital-specific cash dominate the result."
+    },
+    {
+      "id": "CN70",
+      "branch": "index",
+      "status": "audited",
+      "route_refs": ["CN70"],
+      "plan_file": "research/CN70-plan.md",
+      "result_file": "research/CN70.md",
+      "depends_on": ["CN46", "CN60", "CN62"],
+      "data_snapshot": "Performance accounts generated from the frozen CN14/FTShare snapshot",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-18",
+      "evaluation_window": "2017-12-29 through 2026-12-15; account-specific start dates",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "same executable 510300.SH account with previous-day exposure",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "CN46:P3 and CN21:V show protection beyond the simple cash/exposure explanation; CN60:T does not. Keep the first two as forward-observation controls, not live approval.",
+      "next_action": "Lock CN46:P3 and CN21:V rules for a new-date forward observation and repeat the diagnostic without changing thresholds.",
+      "stop_condition": "Do not treat the diagnostic as a tradable return series or use it to search exposure, trend, or risk-budget parameters."
     }
   ]
 }
