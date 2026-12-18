@@ -841,6 +841,9 @@
         $('perfScenario').onchange = event => { scenario = event.target.value; performanceView() }
         try {
           const data = await api(`/api/performance/${capital}/${scenario}`)
+          if (!Array.isArray(data.days) || !data.accounts || !data.strategies) {
+            throw Error(`净值响应结构不完整（${capital} 元 / ${scenario}）`)
+          }
           if (!body.isConnected) return
           body.removeAttribute('role')
           body.className = 'performance-body'
