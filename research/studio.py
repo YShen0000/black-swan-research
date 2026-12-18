@@ -12,9 +12,9 @@ from uuid import uuid4
 
 import pandas as pd
 
-from . import (catalog, cn61, defensive_gate, equity_rank, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
+from . import (catalog, cn61, cn65, cn66, defensive_gate, equity_rank, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
-               strategy_catalog, swan_history, swan_increment)
+               limit_gaps, strategy_catalog, swan_history, swan_increment)
 from .forward import checksum
 from .freeze import ROOT, digest
 
@@ -33,7 +33,7 @@ REPLAYS = {'defensive_gate': defensive_gate.audit, 'exit_capital': exit_capital.
            'index_support': index_support.audit,
            index_volume.ARCHIVE_NAME: index_volume.audit,
            'etf_frequency': etf_frequency.audit,
-           'cn61': cn61.audit}
+           'cn61': cn61.audit, 'cn65': cn65.audit, 'cn66': cn66.audit, 'limit_gaps': limit_gaps.audit}
 ARCHIVE = {'index.html', 'forward.html', 'audit.json', *re.findall(r'href="([a-z_0-9]+\.csv)"',
            (HERE/'workbench.html').read_text())}
 VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), *HERE.glob('CN*-plan.md'),
@@ -41,7 +41,7 @@ VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), *HE
                                                        HERE/'PLATFORM_COMPARISON.md',
                                                        HERE/'strategy_catalog.json', HERE/'routes.json',
                                                        HERE/'branches.json', HERE/'experiments.json',
-                                                       HERE/'studio.html']})
+                                                       HERE/'etf_distributions.csv', HERE/'studio.html']})
 PRESETS = {'CN21': ['DS', 'BR', 'RV', 'ML'], 'CN22': ['ML', 'FIX'], 'CN23': ['DS'], 'CN21MIX': ['DS', 'ML'],
            **{'CN21'+key: [key] for key in ('DS', 'BR', 'RV', 'ML')}}
 SERVER_ROUTES = []

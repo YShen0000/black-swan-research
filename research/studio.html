@@ -1269,18 +1269,34 @@
               <tbody>${rows.map(row => `<tr><td>${money(row.capital)}</td><td>${esc(row.frequency)}</td><td>${esc(row.key)}</td><td>${pct(row.cagr)}</td><td>${pct(row.dd)}</td><td>${esc(row.trades)}</td><td>${money(row.fees)}</td></tr>`).join('')}</tbody></table></div>
               <p class="hint">低频调仓只减少交易，不改变规则；当前月度仍是 ETF-only 默认频率。</p>`
           }
+          else if (file === 'limit_gaps') {
+            root.innerHTML = `<b>CN41 · 股票限价补查</b><p>合并本机三批限价后可核对的记录，未重算成交或收益。</p>
+              <div class="scroll"><table><thead><tr><th>范围</th><th>有精确限价</th><th>总记录</th><th>覆盖率</th></tr></thead><tbody>${[['股票面板',report.panel],['模拟成交',report.traded],['限价拒单',report.rejected]].map(([title,row]) => `<tr><td>${title}</td><td>${money(row.exact_rows)}</td><td>${money(row.rows)}</td><td>${pct(row.coverage)}</td></tr>`).join('')}</tbody></table></div>
+              <p class="hint">按证券日去重，仍缺 ${money(report.missing_reject_days)} 个拒单日、${money(report.missing_fill_days)} 个成交日。清单优先列出拒单。<a href="/docs/CN41" target="_blank">核对口径 ↗</a></p>`
+          }
+          else if (file === 'cn66') {
+            root.innerHTML = `<b>CN66 · ETF 公告与买单资金</b><p>派发日之后释放分红 · ${money(report.days)} 个预留账户日 · 预留不足 ${report.reserved_failures}/${report.accounts} 条路径，实际支出不足 ${report.spent_failures}/${report.accounts} 条。</p>
+              <div class="scroll"><table><thead><tr><th>标的</th><th>登记</th><th>除息</th><th>派发</th><th>原估每份</th><th>公告每份</th></tr></thead><tbody>${report.events.map(item => `<tr><td>${esc(item.symbol)}</td><td>${esc(item.record)}</td><td>${esc(item.ex_day)}</td><td>${esc(item.pay_day)}</td><td>${item.inferred.toFixed(4)}</td><td class="${Math.abs(item.inferred-item.per_share)>1e-8?'risk':''}">${item.per_share.toFixed(4)}</td></tr>`).join('')}</tbody></table></div>
+              <p class="hint">仅核对原订单资金，不是券商到账证明。<a href="/docs/CN66" target="_blank">逐笔公告来源 ↗</a></p>`
+          }
+          else if (file === 'cn65') {
+            const rows = report.gate.filter(item => item.capital === capital)
+            root.innerHTML = `<b>CN65 · 放弃配股的固定因子对照</b><p>登记持仓：${Object.entries(report.held_paths).map(([symbol,count]) => `${esc(symbol)} ${count} 条`).join('，')}。全资金档通过 ${Object.values(report.passed_by_method).filter(Boolean).length}/${Object.keys(report.passed_by_method).length} 个变体。</p>
+              <div class="scroll"><table><thead><tr><th>方法 · ${money(capital)} 元</th><th>本档相对门槛</th><th>未通过项</th></tr></thead><tbody>${rows.map(item => `<tr><td>${esc(item.method)}</td><td>${item.passed?'通过':'未通过'}</td><td><details><summary>${item.failed.length} 项</summary>${item.failed.map(esc).join('<br>')}</details></td></tr>`).join('')}</tbody></table></div>
+              <p class="hint">不是实盘准入。首个危机起点早于账户，不补零。<a href="/docs/CN65" target="_blank">看收益、暴露与配股原件 ↗</a></p>`
+          }
           else if (file === 'cn61') {
             const gate = report.data_gate || {}, gaps = gate.events || []
             root.innerHTML = `<b>CN61 · 固定价格因子与市场趋势现金对照</b><p>${esc(report.decision || '')}</p>
               <p class="hint">未来数据扰动：${report.future_data_check && report.future_data_check.passed ? '通过' : '未通过'}；数据 Gate：${gate.passed ? '通过' : '阻塞'}</p>
               ${gaps.length ? `<div class="scroll"><table><thead><tr><th>方法</th><th>信号日</th><th>事件日</th><th>标的</th><th>权益缺口</th></tr></thead><tbody>${gaps.map(row => `<tr><td>${esc(row.method)}</td><td>${esc(row.signal)}</td><td>${esc(row.event_day)}</td><td>${esc(row.symbol)}</td><td>${pct(row.metadata_gap)}</td></tr>`).join('')}</tbody></table></div>` : '<p>当前没有未解释的持仓公司行为事件。</p>'}
-              <p class="hint">数据 Gate 未通过前不展示收益比较，也不进入 Barra、HRP/HERC、机器学习或实盘。</p>`
+              <p class="hint">原始阻塞记录保留。两笔配股补证后的独立回放见 <a href="/docs/CN65" target="_blank">CN65 ↗</a>。</p>`
           }
           else root.innerHTML = `<b>CN26 · 60 日已实现波动率</b><p>${esc(report.summary)}</p>
             <div class="scroll"><table><thead><tr><th>执行年</th><th>合格 / 全池</th><th>覆盖率</th><th>风险警示</th><th>停牌</th><th>缺行</th></tr></thead>
             <tbody>${report.years.map(row => `<tr><td>${esc(row.year)}</td><td>${esc(row.eligible)} / ${esc(row.total)}</td><td>${pct(row.coverage)}</td><td>${esc(row.st)}</td><td>${esc(row.suspended)}</td><td>${esc(row.missing)}</td></tr>`).join('')}</tbody></table></div>
             <p class="hint">${esc(report.timing)} 未测试收益预测能力。</p>`
-          const detail = {pool_cash:'逐日', rank_pairs:'配对', equity_rank:'正常费用路径', index_volume_v3:'分情景', index_track:'分情景', index_support:'分情景', etf_frequency:'分情景', cn61:'结果'}[file] || '逐月'
+          const detail = {pool_cash:'逐日', rank_pairs:'配对', equity_rank:'正常费用路径', index_volume_v3:'分情景', index_track:'分情景', index_support:'分情景', etf_frequency:'分情景', cn61:'结果', cn65:'账户路径', cn66:'预留账户日', limit_gaps:'限价缺口'}[file] || '逐月'
           root.insertAdjacentHTML('beforeend', `<div class="row"><a href="/plans/${id}" target="_blank">事前规则 ↗</a><a href="/checks/${file}.csv" download>${detail}明细 CSV ↓</a><a href="/checks/${file}.json" download>审计 JSON ↓</a></div>`)
           if (file !== 'seats') {
             root.insertAdjacentHTML('beforeend', '<hr><div class="row"><button class="verify">从冻结数据复算</button><small role="status">只读核对汇总和明细，不覆盖本机文件。</small></div>')
@@ -1332,7 +1348,7 @@
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
           panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
             <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
-          const audits = { trend: [['equity_rank','CN57'], ['rank_pairs','CN56'], ['pool_rank','CN55']], core: [['etf_funding','CN58'], ['defensive_gate','CN49'], ['seats','CN25']], risk: [['risk_replay','CN54'], ['risk_forecast','CN53'], ['pool_risk','CN52'], ['pool_budget','CN51'], ['pool_cash','CN50'], ['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['cn61','CN61'], ['factor_gate','CN59'], ['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']], index: [['index_volume_v3','CN64'], ['index_track','CN60'], ['index_support','CN62'], ['etf_frequency','CN63']] }
+          const audits = { trend: [['equity_rank','CN57'], ['rank_pairs','CN56'], ['pool_rank','CN55']], core: [['cn66','CN66'], ['limit_gaps','CN41'], ['etf_funding','CN58'], ['defensive_gate','CN49'], ['seats','CN25']], risk: [['risk_replay','CN54'], ['risk_forecast','CN53'], ['pool_risk','CN52'], ['pool_budget','CN51'], ['pool_cash','CN50'], ['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['cn65','CN65'], ['cn61','CN61'], ['factor_gate','CN59'], ['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']], index: [['index_volume_v3','CN64'], ['index_track','CN60'], ['index_support','CN62'], ['etf_frequency','CN63']] }
         if (selectedAudit[branch.id]) {
           const choices = audits[branch.id]
           $('stage').insertAdjacentHTML('beforeend', panel(`<label>${branch.id==='risk'?'风险':'轮动'}实验<select id="${branch.id}Audit" class="full">${choices.map(([,id]) => `<option value="${id}" ${id===selectedAudit[branch.id]?'selected':''}>${id} · ${esc(state.routes.find(row=>row.id===id).title)}</option>`).join('')}</select></label><hr><div id="auditResult"></div>`))
