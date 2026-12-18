@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .rights import ISSUES
 from .execution import simulate
 from .price_factor_audit import FACTOR_NAMES, features, month_ends
 from .stock_panel import eligible, load
@@ -25,6 +26,7 @@ CAPITALS = (10_000, 100_000, 1_000_000)
 SCENARIOS = {"base": (1, 1), "double_cost": (2, 1), "one_day_delay": (1, 2)}
 METHODS = ("POOL20_EW", "MOM20", "LOW_RV20", "LOW_DOWN20", "COMPOSITE20")
 TOP_N = 20
+LAPSED_RIGHTS = {(issue.ex_day, issue.symbol): (issue.prior_close, issue.factor) for issue in ISSUES}
 
 
 def _adjust_recent_halts(panel: pd.DataFrame) -> pd.DataFrame:
@@ -147,7 +149,7 @@ def run() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
                 book = []
                 daily, orders, _, gaps = simulate(
                     capital, plans[method], days, bars, flags, multiplier, delay,
-                    limits=limits, position_log=book,
+                    limits=limits, position_log=book, lapsed_rights=LAPSED_RIGHTS,
                 )
                 returns = daily.wealth.pct_change(fill_method=None).iloc[1:]
                 metrics = _metrics(returns, years)
@@ -170,6 +172,7 @@ def run() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
                     row["valuation_gaps"] = len(gaps)
     results = pd.DataFrame(rows)
     orders = pd.concat(tickets, ignore_index=True) if tickets else pd.DataFrame()
+    panel_symbols = set(panel.index.get_level_values("symbol"))
     report = {
         "experiment": "CN40-price-v1",
         "snapshot": SNAPSHOT,
@@ -182,9 +185,11 @@ def run() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
         "future_data_rule": "features and eligibility are truncated at each signal day; next-day data is used only by execution",
         "execution": ["point-in-time annual pool", "ST exclusion", "suspension exclusion",
                       "exact frozen limits where available; board-rule estimate otherwise",
-                      "100/200-share lots", "cash and fees", "missing quote becomes no_open"],
+                      "100/200-share lots", "cash and fees", "missing quote becomes no_open",
+                      "known CN65 rights issues are not subscribed or credited; unknown events stop"],
+        "lapsed_rights": [issue.symbol + "@" + issue.ex_day for issue in ISSUES],
         "limit_data": {
-            "exact_rows": int(sum(1 for key in limits if key[1] in set(panel.index.get_level_values("symbol")))),
+            "exact_rows": int(sum(1 for key in limits if key[1] in panel_symbols)),
             "exact_symbols": int(len({symbol for _, symbol in limits})),
             "date_range": [min((day for day, _ in limits), default=None),
                            max((day for day, _ in limits), default=None)],

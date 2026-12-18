@@ -629,6 +629,7 @@
       </nav>
       <a href="/architecture" target="_blank">平台架构 ↗</a
       ><a href="/platform-comparison" target="_blank">架构取舍 ↗</a
+      ><a href="/roadmap-ab" target="_blank">路线 A/B ↗</a
       ><a href="/archive/index.html" target="_blank">历史回测 ↗</a
       ><a href="/archive/forward.html" target="_blank">前瞻档案 ↗</a
       ><small style="margin-left: auto"><span class="dot">●</span> 本机模拟 · 不连接券商</small>
@@ -850,9 +851,10 @@
           function listRecords() {
             const subset = keys.filter(key => !comparison.group || key.startsWith(comparison.group+':'))
             if (!subset.includes(comparison.key)) comparison.key = subset[0]
-            $('records').innerHTML = `<table><thead><tr><th>策略 / 结论</th><th>年化</th><th>最大回撤</th></tr></thead><tbody>${subset.map(key => {
-              const row = data.accounts[key], [title,status] = data.strategies[key]
-              return `<tr><td><button data-strategy="${esc(key)}">${esc(title)}<small>${esc(key.replace(':',' · '))} · ${esc(status)}</small></button></td><td>${pct(row.cagr)}</td><td>${pct(row.dd)}</td></tr>`
+            $('records').innerHTML = `<table><thead><tr><th>策略 / 结论</th><th>累计</th><th>基准</th><th>相对</th><th>年化</th><th>最大回撤</th></tr></thead><tbody>${subset.map(key => {
+              const row = data.accounts[key], benchmark = data.accounts[row.benchmark], [title,status] = data.strategies[key]
+              const nav = row.nav.at(-1) - 1, base = benchmark.nav.at(-1) - 1
+              return `<tr><td><button data-strategy="${esc(key)}">${esc(title)}<small>${esc(key.replace(':',' · '))} · ${esc(status)}</small></button></td><td>${pct(nav)}</td><td>${pct(base)}</td><td class="${nav-base >= 0 ? '' : 'risk'}">${pct(nav-base)}</td><td>${pct(row.cagr)}</td><td class="${row.dd > 0.15 ? 'risk' : ''}">${pct(row.dd)}</td></tr>`
             }).join('')}</tbody></table>`
             $('records').querySelectorAll('[data-strategy]').forEach(button => button.onclick = () => {
               comparison.key = button.dataset.strategy

@@ -1089,6 +1089,26 @@
       "decision": "VP v3 explicitly exits on trend failure. All three delayed paths have negative CAGR. Retire the previous sensitivity results; no funding attribution or promotion.",
       "next_action": "Compare VP against buy-and-hold and fixed trend baselines by subperiod, crisis, capital profile, and cost scenario; stop if the edge is not broad-based.",
       "stop_condition": "Do not infer real funding source from turnover, use later announcements, search thresholds after seeing returns, or label the daily overlay as intraday T+0."
+    },
+    {
+      "id": "CN69",
+      "branch": "factor",
+      "status": "rejected",
+      "route_refs": ["CN69"],
+      "plan_file": "research/CN69-plan.md",
+      "result_file": "research/CN69.md",
+      "depends_on": ["CN68", "CN61"],
+      "data_snapshot": "Corrected point-in-time stock panel with independently documented 600030.SH non-subscription rule",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-18",
+      "evaluation_window": "2018-01-31 through 2026-12-15; monthly signal and next-open execution",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "double_cost", "one_day_delay"],
+      "primary_baseline": "POOL20_EW",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": false, "robustness": false},
+      "decision": "LOW_DOWN20 and COMPOSITE20 are the strongest fixed price-factor controls, but no method passes all capital profiles and the defensive drawdown target.",
+      "next_action": "Do not tune factor windows or add an optimizer. If the stock execution evidence remains valid, compare one predeclared factor signal under Barra/MVO/HRP/HERC as a separate portfolio-construction experiment.",
+      "stop_condition": "Do not use the 10000 yuan cash-heavy drawdown as evidence of factor protection; stop if unknown corporate actions, future data, or capital-specific cash dominate the result."
     }
   ]
 }
