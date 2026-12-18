@@ -26,7 +26,7 @@ from .price_factor_backtest import (
     build_plans,
     load_execution_inputs,
 )
-from .run import POSITION_FIELDS, reconcile
+from .run import POSITION_FIELDS, metrics, reconcile, segments
 from .execution import simulate
 
 
@@ -57,15 +57,15 @@ def build_cn61_plans(panel: pd.DataFrame, manifest: dict, etf_panel: pd.DataFram
     return plans, selections, trend
 
 
-def _crisis_drawdowns(daily: pd.DataFrame) -> dict[str, float]:
+def _crisis_drawdowns(daily: pd.DataFrame) -> dict[str, float | None]:
     wealth = daily.wealth
-    result: dict[str, float] = {}
+    result: dict[str, float | None] = {}
     for name, (start, end) in CRISES.items():
-        if start not in wealth.index:
-            result[name] = float("nan")
+        if start not in wealth.index or end not in wealth.index:
+            result[name] = None
             continue
         window = wealth.loc[start:end]
-        result[name] = float((window / wealth.loc[start] - 1.0).min()) if not window.empty else float("nan")
+        result[name] = float((window / wealth.loc[start] - 1.0).min())
     return result
 
 
@@ -99,13 +99,14 @@ def future_perturbation_check(panel: pd.DataFrame, manifest: dict, etf_panel: pd
     return {"cutoff": cutoff, "checked_targets": checked, "passed": True}
 
 
-def held_action_gaps(panel: pd.DataFrame, manifest: dict, plans: dict) -> pd.DataFrame:
+def held_action_gaps(panel: pd.DataFrame, manifest: dict, plans: dict, rights=()) -> pd.DataFrame:
     """Find unresolved adjustment events while a candidate would be held.
 
     This is a post-hoc data admission check.  It never changes a target or
     drops a security to make a return test pass.
     """
     calendar = manifest["calendar"]
+    records = {(issue.ex_day, issue.symbol): issue.record for issue in rights}
     table = corporate_action_events(panel.reset_index(), calendar)
     rows = []
     for method, plan in plans.items():
@@ -113,7 +114,8 @@ def held_action_gaps(panel: pd.DataFrame, manifest: dict, plans: dict) -> pd.Dat
         for event in table.itertuples():
             if not event.warn:
                 continue
-            prior = [day for day in signal_days if day < event.day]
+            cutoff = records.get((event.day, event.symbol), event.day)
+            prior = [day for day in signal_days if day < cutoff]
             if not prior:
                 continue
             signal = prior[-1]
@@ -155,13 +157,17 @@ def _gate(results: pd.DataFrame) -> list[dict]:
     return rows
 
 
-def run() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+def run(*, rights=()) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     panel, manifest, bars, flags, limits = load_execution_inputs()
     calendar, etf_panel, _, _, _ = lab.load()
     plans, selections, trend = build_cn61_plans(panel, manifest, etf_panel)
-    action_gaps = held_action_gaps(panel, manifest, plans)
+    action_gaps = held_action_gaps(panel, manifest, plans, rights)
     checks = future_perturbation_check(panel, manifest, etf_panel)
-    if not action_gaps.empty:
+    lapsed = {(issue.ex_day, issue.symbol): issue.validate(bars, calendar) for issue in rights}
+    unresolved = [row for row in action_gaps.itertuples() if (row.event_day, row.symbol) not in lapsed]
+    if unresolved:
+        if rights:
+            raise ValueError(f'Unknown stock action: {unresolved[0]}')
         report = {
             "experiment": "CN61-price-factor-v1",
             "snapshot": SNAPSHOT,
@@ -189,13 +195,20 @@ def run() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
                 book = []
                 daily, orders, _, gaps = simulate(
                     capital, plans[method], days, bars, flags, multiplier, delay,
-                    limits=limits, position_log=book,
+                    limits=limits, position_log=book, lapsed_rights=lapsed,
                 )
                 holdings = pd.DataFrame(book, columns=POSITION_FIELDS)
                 if gaps or daily.cash.min() < -1e-7:
                     raise ValueError(f"Account mismatch: {method} {capital} {scenario}")
                 reconcile(daily, orders, holdings, capital)
                 returns = daily.wealth.pct_change(fill_method=None).iloc[1:]
+                if rights:
+                    cagr, drawdown = metrics(returns, years)
+                    performance = dict(cagr=cagr, max_dd=drawdown, **segments(returns))
+                    for issue in rights:
+                        performance.update(issue.account(holdings, orders, days))
+                else:
+                    performance = _metrics(returns, years)
                 row = {
                     "method": method,
                     "capital": capital,
@@ -207,7 +220,7 @@ def run() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
                     "no_open": int((orders.status == "no_open").sum()),
                     "limit_rejects": int((orders.status == "limit").sum()),
                     "terminal": float(daily.wealth.iloc[-1]),
-                    **_metrics(returns, years),
+                    **performance,
                     **_crisis_drawdowns(daily),
                 }
                 rows.append(row)
@@ -234,6 +247,10 @@ def run() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
         "data_range": [days[0], days[-1]],
         "decision": "research result only; no live admission",
     }
+    if rights:
+        report.update(experiment='CN65-lapsed-rights', rights=[vars(issue) for issue in rights],
+                      data_gate=dict(passed=True, events=action_gaps.to_dict('records'), unresolved=0),
+                      decision='仅检验放弃配股的模拟账户，不代表实盘准入。')
     orders = pd.concat(tickets, ignore_index=True) if tickets else pd.DataFrame()
     return results, selections, {"orders": orders, "report": report}
 
