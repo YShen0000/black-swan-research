@@ -49,10 +49,6 @@ def warnings(api, calendar, external, catalog):
     return flags, origins
 
 
-def inactive_codes(day):
-    return {'601313.SH'} if day >= '20180228' else {'601360.SH'}
-
-
 def universe(api, calendar, flags, folder):
     pools = {}
     for year in range(2017, int(calendar[-1][:4])):
@@ -66,16 +62,13 @@ def universe(api, calendar, flags, folder):
             if not pd.to_datetime(rows.ts_millis, unit='ms').dt.strftime('%Y%m%d').eq(day).all():
                 raise ValueError(f'Wrong snapshot date {day}')
             keep = rows.trade_code.str.fullmatch(STOCK) & ~rows.trade_code.str[:6].isin(flags[day])
-            valid = rows[keep & ~rows.trade_code.isin(inactive_codes(day))].copy()
+            valid = rows[keep].copy()
             valid['turnover'] = valid.turnover.astype(float)
             top = valid.sort_values(['turnover', 'trade_code'], ascending=[False, True]).head(80)
             if len(top) != 80 or top.turnover.min() <= 0:
                 raise ValueError(f'Insufficient stocks {day}')
             path.write_text(json.dumps(dict(asof=day, total=len(rows), eligible=len(valid), stocks=list(top.trade_code))))
-        pool = json.loads(path.read_text())
-        if pool['asof'] != day or inactive_codes(day).intersection(pool['stocks']):
-            raise ValueError(f'Invalid annual security identities in {path.name}; use a clean snapshot directory')
-        pools[str(year + 1)] = pool
+        pools[str(year + 1)] = json.loads(path.read_text())
     return pools
 
 

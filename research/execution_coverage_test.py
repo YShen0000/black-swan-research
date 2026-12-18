@@ -8,7 +8,7 @@ import pandas as pd
 from .execution_coverage import key_coverage
 from .limit_gaps import inventory
 from .cn67 import reconcile
-from .freeze import inactive_codes, universe
+from .stock_universe import inactive_codes, universe
 
 
 class ExecutionCoverageTest(unittest.TestCase):

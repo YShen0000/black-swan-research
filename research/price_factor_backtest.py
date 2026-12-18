@@ -41,8 +41,8 @@ def _adjust_recent_halts(panel: pd.DataFrame) -> pd.DataFrame:
     return frame.set_index(["day", "symbol"]).sort_index()
 
 
-def load_execution_inputs() -> tuple[pd.DataFrame, dict, dict, dict, dict]:
-    panel, manifest = load(SNAPSHOT)
+def load_execution_inputs(*, loader=load) -> tuple[pd.DataFrame, dict, dict, dict, dict]:
+    panel, manifest = loader(SNAPSHOT)
     panel = _adjust_recent_halts(panel)
     folder = OUTPUT / "cache" / SNAPSHOT
     boundary = pd.read_parquet(folder / "limits.parquet")

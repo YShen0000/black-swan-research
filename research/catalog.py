@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from . import lab
-from .freeze import inactive_codes
+from .stock_universe import inactive_codes
 
 
 HERE = Path(__file__).resolve().parent
@@ -77,6 +77,8 @@ def inspect(snapshot: str | None = None, *, root: Path = ROOT,
     calendar = manifest.get("calendar", []) if manifest else []
     inactive = {year: sorted(inactive_codes(pool['asof']).intersection(pool['stocks']))
                 for year, pool in manifest.get('pools', {}).items() if pool.get('asof') and pool.get('stocks')}
+    if any(inactive.values()) and snapshot != lab.validation.DEVELOPMENT_END:
+        errors.append('Inactive securities in annual pool; prepare a clean snapshot with research.stock_universe')
     return {
         "snapshot": snapshot,
         "folder": str(folder),

@@ -52,8 +52,8 @@ ISSUES = (
 )
 
 
-def audit():
-    results, _, extra = cn61.run(rights=ISSUES)
+def audit(*, inputs=cn61.load_execution_inputs):
+    results, _, extra = cn61.run(rights=ISSUES, inputs=inputs)
     report = extra['report']
     report['sources'] = lab.SNAPSHOT
     report['held_paths'] = {issue.symbol: int(results[issue.symbol[:6] + '_record_qty'].gt(0).sum())

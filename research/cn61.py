@@ -157,8 +157,8 @@ def _gate(results: pd.DataFrame) -> list[dict]:
     return rows
 
 
-def run(*, rights=()) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
-    panel, manifest, bars, flags, limits = load_execution_inputs()
+def run(*, rights=(), inputs=load_execution_inputs) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    panel, manifest, bars, flags, limits = inputs()
     calendar, etf_panel, _, _, _ = lab.load()
     plans, selections, trend = build_cn61_plans(panel, manifest, etf_panel)
     action_gaps = held_action_gaps(panel, manifest, plans, rights)

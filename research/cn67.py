@@ -8,7 +8,8 @@ import pandas as pd
 
 from . import limit_gaps, pool_clock
 from .execution_coverage import SNAPSHOT, key_coverage
-from .freeze import ROOT, digest, inactive_codes
+from .freeze import ROOT, digest
+from .stock_universe import inactive_codes
 from .limits import download_limits
 
 
