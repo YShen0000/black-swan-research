@@ -82,6 +82,10 @@ flowchart LR
   rv60 --> price_input[CN39 点时价格因子输入审计]
   price_input --> price_return[CN40 价格因子费后收益与执行检验：不准入]
   price_return --> execution_audit[CN41 执行数据覆盖：估算可研究，实盘不准入]
+  execution_audit --> identity[CN67 逐笔限价与代码核查：旧池撤出选型]
+  price_return --> rights[CN65 配股不认购：旧池对照]
+  rights --> corrected[CN68 纠正股票池：五个变体均未跨档通过]
+  identity --> corrected
   swan --> increment[CN29 Swan 增量：控制 RV60 和市场 β 后否决]
 ```
 
@@ -90,7 +94,7 @@ flowchart LR
 ## 研究索引
 
 - [CN29 · Swan β 增量风险检验](CN29.md)：控制 RV60 和市场 β 后未通过事前门槛。[事前范围](CN29-plan.md)。
-- [CN30 · 分红事件时点与身份审计](CN30.md)：55,530 条正现金记录中有 34 组同除权日金额冲突，缺公告时刻、到账日和完整版本链，暂不准入红利预测因子。[事前范围](CN30-plan.md)。
+- [CN30 · 分红事件时点与身份审计](CN30.md)：55,530 条正现金记录中 34 组同日冲突均找到[实施公告及指纹](dividend_notices.csv)。25 组合计吻合、8 组区分股东、1 组需双重资格。缺公告时刻、账户到账和完整版本链，不准入红利预测因子。[事前范围](CN30-plan.md)。
 - [CN31 · A 股股票池扩展与时点准入](CN31.md)：当前可枚举 5,217 只沪深/创业/科创股票，但历史身份表只能匹配 2,231 只，暂不把当前全市场名单回填到历史。[事前范围](CN31-plan.md)。
 - [CN32 · 资金档与股票席位可执行性](CN32.md)：1 万元固定 30 席仅有 3.27% 的交易日可凑齐；资金规模必须进入目标撮合和策略比较。[事前范围](CN32-plan.md)。
 - [CN33 · 可执行 ETF 候选池审计](CN33.md)：23 只固定候选中 22 只返回日线；国债 ETF 一手超过万元账户预算，货币 ETF `159002.SZ` 仍缺日线，暂不放行新的 ETF 策略。[事前范围](CN33-plan.md)。
@@ -121,8 +125,10 @@ flowchart LR
 - [宽基指数纸上跟踪](PAPER_INDEX.md)：固定 `510300.SH`，支持 `B/T/CT/S` 四种透明规则；`S` 只是价格压力区代理，不是已验证的国家队事件跟踪。
 - [国家队/宽基事件数据 Gate](INDEX_EVENTS.md)：验证公告可见时间、有效时间、产品、动作、数量和来源引用；没有点时字段就失败关闭，不生成伪事件。
 - [CN66 · ETF 公告与资金复核](CN66.md)：`python3 -m research.cn66` 复核上交所六份原件对应的 27 条路径；公告发放日不等于券商可用日。
-- [CN41 · 限价补查](CN41.md)：`python3 -m research.limit_gaps` 合并三批冻结限价，工作台可下载 CN40 模拟成交及限价拒单的证券日缺口，不覆盖原结果。
-- [CN65 · 配股与实际持仓回放](CN65.md)：`python3 -m research.cn65` 按不认购政策回放 54 条路径，五种变体均未通过全资金档门槛。两项新审计均保留原归档，已有结果在工作台只读复算。
+- [CN41 · 限价补查](CN41.md)：`python3 -m research.limit_gaps` 合并三批冻结限价，列出第一阶段 5,911 个证券日缺口，供 CN67 补查。
+- [CN67 · 逐笔限价与证券身份](CN67.md)：`python3 -m research.cn67` 核对旧订单。成交相符 42,138/42,204，限价拒单相符 285/285，整个面板仅覆盖 22.38%。剩余 66 笔使用失效代码。CN40、CN65 撤出选型，其他依赖旧股票池的结果须复核。
+- [CN65 · 配股与实际持仓回放](CN65.md)：`python3 -m research.cn65` 按不认购政策回放 54 条路径，只作旧池对照。
+- [CN68 · 更正 2024 年股票池](CN68.md)：`python3 -m research.cn68` 重排并重算，五个变体均未跨三档通过。CN67 和 CN68 首次在线准备需 `--download` 及本机数据权限；已有归档在工作台只读复算。CN67 的事后限价不进入 CN68 撮合，CN68 不覆盖原快照或其他分支。
 - [CN61 · 固定价格因子与市场趋势现金对照](CN61.md)：冻结版在 `600030.SH` 特殊权益事件前停止，原始阻塞结果保留；补证后另见 CN65。
   - [CN61 公司行为证据](CN61-evidence.md)：记录冻结面板与 FTShare 只读补查，不把未验证事件写回回测数据。
 - [CN28 · Swan β 历史可得性](CN28.md)：仅排除疫情评价期与剔除疫情特征是不同检查。[事前范围和追加检查](CN28-plan.md)。
@@ -218,7 +224,7 @@ python3 -m research.paper --asof 20261215 --frozen
 - `run` 校验本机冻结快照后生成工作台。切换资金与策略，查看净值、回撤、分期、危机、年度表现、目标和期末模拟持仓。日期是模拟区间，不是行情实时状态。下载菜单含汇总、日账、成交与拒单、月度权重、选股分数、危机及审计记录。重新回放会更新本地生成报告，不改变冻结数据。
 - `paper --frozen` 只读与 `--asof` 同日的本地快照，以快照日历中可确认的最近月末为准，必须已有后两次交易日的日历记录。去掉 `--frozen` 才会通过 FTShare 读取行情和交易日历。传已完成日期（当天上海时间 16:00 后），行情只读到信号日。输出 `research/output/preview_YYYYMMDD.csv`：T/R/L/N/V/G/D/H 三档现金账户示例，含 `protocol`、买入限价及预留金额。缺行情或复权因子则停止。假设之后两次开盘均等于信号日收盘、正常交易；实际跳空、停牌、分配和限价可能影响执行。**这是静态预演，不是实盘订单。**
 - 预演已有 ETF 仓位时，用 `python3 -m research.paper --asof 20261215 --holdings research/output/balances.csv`。输入为信号日收盘后的 `symbol,qty` 两列，需含一行 `CASH,5000`（金额以元计，示例），其他行如 `510300.SH,1000`（已可卖份额）。不识别股票、冻结份额和未完成委托。输出 `private_preview_YYYYMMDD.csv`，各方案基于同一初始账户独立预演，不应合并成交。只在本机忽略目录存放这些文件。
-- `freeze` 仅在要重新建样本时运行。`python3 -m research.freeze --end 20261215 --external <本地FTShare目录> --catalog <本地market.sqlite3>`，日期换成已收盘交易日。相同日期不覆盖，缺少补充停牌文件的旧快照可用 `--halts-only`。新日期会重建多年行情，不建议日常运行。仓库不分发本地数据库、缓存、账户或明细；仅克隆仓库没有离线行情。
+- 仅新建样本时，先 `python3 -m research.stock_universe --end YYYYMMDD` 按年度截面排除已知失效代码（目前只处理 601313/601360，不是完整历史主表）。成功后用同一已收盘交易日、同一套本机状态源执行 `python3 -m research.freeze --end YYYYMMDD --external <本地FTShare目录> --catalog <本地market.sqlite3>`。原 CN14 采集器不变，不单独用它筛新池。相同日期不覆盖，缺少补充停牌文件的旧快照可用 `--halts-only`。新日期会重建多年行情，不建议日常运行。仓库不分发本地数据库、缓存、账户或明细；仅克隆仓库没有离线行情。
 
 - `limits` 首次建快照时先跑 `research.run` 生成目标，再运行 `python3 -m research.limits --end 20261215`，最后重跑 `research.run`。按 ETF 与股票所需证券年取数，断点复用 `limits/`，不改原行情。已有 `limits.parquet` 时回放完全离线；无文件时工作台标明只用估算限价，不算完整 CN12。
 - `limits --sized` 在基础限价和既有 CN09 增量载入后，先回放生成三档账户的补位目标，再运行一次 `python3 -m research.limits --end 20261215 --sized`，补齐主情景、双倍费、晚一天的新增证券年。最后重跑 `research.run`，实际缺失的限价仍标记估算。已有 `cn10/limits.parquet` 不重复下载。
@@ -227,7 +233,7 @@ python3 -m research.paper --asof 20261215 --frozen
 - 宽基指数纸上预览使用 `python3 -m research.paper_index --asof 20261215 --capital 10000 --policy VP --frozen`。这里 `--asof` 是执行日，规则只使用前一个交易日收盘前的数据；`VP`（Volume Proxy）只表示多只宽基 ETF 同日成交额异常放量的透明代理，不代表已观测到国家队买入。目标按下一交易日执行，不假设新买份额当天可卖。该入口不连接券商、不提交订单。旧的 `NT` 仅为兼容别名，会转换为 `VP`。
 - 真实国家队事件 Gate 使用 `python3 -m research.index_events --events /path/to/events.csv --signal-at 2024-02-07T09:30:00+08:00 --instrument 510300.SH`。它与当前 `VP` 日线代理是两条不同的数据路径：事件表必须带时区和稳定来源引用；验证通过不等于策略通过，只代表数据可以进入后续点时回测。没有连续分钟数据时，不把任何日线结果称为盘中 T。
 - `sector` 在 CN05 快照完成后按需运行 `python3 -m research.sector --download --end 20261215`。在原快照的 `sectors/` 子目录追加七只 ETF，不修改原行情；新的未知复权事件需审核后才能冻结。重跑 `python3 -m research.run --end 20261215` 后，CN07 自动加入同一工作台和各张表，G 也加入分时对照。无行业清单时仍运行原研究。行业历史仅复盘，不向 `paper` 输出交易建议。
-- 新建股票快照时，`research.freeze` 对同证券同除权日重复分红记录 fail-closed；在 CN30 补证前不会静默取最大值或求和。既有冻结快照不被回写，红利个股研究保持暂停。
+- 新建股票快照时，`research.freeze` 对同证券同除权日重复分红记录 fail-closed；CN30 的逐笔核对不构成通用合并规则。既有冻结快照不被回写，红利个股研究保持暂停。
 
 ## 旧版数据与执行审计（CN01–03）
 

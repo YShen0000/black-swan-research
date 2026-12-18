@@ -79,10 +79,10 @@
       "route_refs": [
         "CN30"
       ],
-      "plan_file": null,
+      "plan_file": "research/CN30-plan.md",
       "result_file": "research/CN30.md",
       "depends_on": [],
-      "data_snapshot": "FTShare dividend audit snapshot",
+      "data_snapshot": "FTShare dividend audit snapshot and 34 implementation notices in research/dividend_notices.csv",
       "source_commit": "0fb950c",
       "development_end": "2026-12-15",
       "evaluation_window": "Dividend records available in the audit snapshot",
@@ -466,14 +466,14 @@
       ],
       "primary_baseline": "POOL20_EW",
       "acceptance_gate": {
-        "data": true,
+        "data": false,
         "temporal": true,
-        "execution": true,
+        "execution": false,
         "capital": true,
         "robustness": false
       },
-      "decision": "No factor portfolio is admitted; COMPOSITE20 and LOW_DOWN20 remain research controls because drawdown and capital execution are not acceptable.",
-      "next_action": "Improve historical execution-state coverage and test capital-adaptive stock/ETF mixtures before risk-model fusion.",
+      "decision": "Retired from selection: CN67 found duplicate security identities in the 2024 pool.",
+      "next_action": "Use CN68 for corrected historical comparisons only.",
       "stop_condition": "Do not tune factor windows, seat count, or optimizer after seeing these results; register a new experiment first."
     },
     {
@@ -931,6 +931,46 @@
       "stop_condition": "Do not rewrite CN14 or approve live execution from inferred ETF distributions."
     },
     {
+      "id": "CN67",
+      "branch": "core",
+      "status": "audited",
+      "route_refs": ["CN67"],
+      "plan_file": "research/CN67-plan.md",
+      "result_file": "research/CN67.md",
+      "depends_on": ["CN40", "CN41"],
+      "data_snapshot": "CN40 orders, CN41 gap inventory and supplemental FTShare price limits",
+      "source_commit": "d929418",
+      "development_end": "2026-12-15",
+      "evaluation_window": "CN40 fills and price-limit rejections through 2026-12-15",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "double_cost", "one_day_delay"],
+      "primary_baseline": "CN41 frozen execution coverage",
+      "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": true, "robustness": false},
+      "decision": "66 fills used an inactive code. Retire CN40 and CN65 from selection.",
+      "next_action": "Audit historical identity changes, exits and remaining panel coverage.",
+      "stop_condition": "Do not substitute successor limits or use order-selected evidence in simulations."
+    },
+    {
+      "id": "CN68",
+      "branch": "factor",
+      "status": "rejected",
+      "route_refs": ["CN68"],
+      "plan_file": "research/CN68-plan.md",
+      "result_file": "research/CN68.md",
+      "depends_on": ["CN65", "CN67"],
+      "data_snapshot": "Frozen CN65 inputs with separately reranked 2024 stock universe and 001314.SZ history",
+      "source_commit": "d929418",
+      "development_end": "2026-12-15",
+      "evaluation_window": "2018-01-31 through 2026-12-15; corrected historical replay, not a fresh holdout",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "double_cost", "one_day_delay"],
+      "primary_baseline": "Corrected POOL20_EW with non-subscription",
+      "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": true, "robustness": false},
+      "decision": "Only COMPOSITE20 at 100000 passed the relative gate. No variant passed all profiles.",
+      "next_action": "Check identity history and affordable exposure before new experiments.",
+      "stop_condition": "Do not tune on the corrected replay or infer protection from idle cash."
+    },
+    {
       "id": "CN66",
       "branch": "core",
       "status": "audited",
@@ -967,7 +1007,7 @@
       "primary_baseline": "POOL20_EW under uniform non-subscription",
       "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": true, "robustness": false},
       "decision": "No variant passed all three capital profiles. Two validated lapses do not resolve historical execution coverage.",
-      "next_action": "Audit executable exposure and missing exact price limits before changing models.",
+      "next_action": "Retire the old pool after CN67. Use CN68 for corrected historical comparisons only.",
       "stop_condition": "Stop on unknown entitlements; do not tune on failed variants."
     },
     {
