@@ -32,6 +32,8 @@ class IndexVolumeTest(unittest.TestCase):
 
     def test_plan_is_cash_before_event_and_basket_after_event(self):
         calendar, panel = self._panel()
+        panel.loc[(calendar[-2], "510300.SH"), "close"] = 101.0
+        panel.loc[(calendar[-1], "510300.SH"), "close"] = 102.0
         panel.loc[(calendar[-1], "510300.SH"), "turnover"] = 2500.0
         panel.loc[(calendar[-1], "510500.SH"), "turnover"] = 2500.0
         targets = index_volume.plan(panel, calendar)
@@ -42,8 +44,27 @@ class IndexVolumeTest(unittest.TestCase):
         self.assertIn(calendar[-1], targets)
         self.assertEqual(set(targets[calendar[-1]]), {"510300.SH", "510500.SH"})
 
+    def test_trend_break_sends_explicit_exit_and_requires_fresh_event(self):
+        calendar, panel = self._panel()
+        for symbol in index_volume.BROAD_ETFS[:2]:
+            panel.loc[(calendar[-4], symbol), "turnover"] = 2000.0
+        for day, price in zip(calendar[-4:], (104., 101., 99., 105.)):
+            panel.loc[(day, index_volume.INDEX), "close"] = price
+        targets = index_volume.plan(panel, calendar)
+        self.assertEqual(sum(targets[calendar[-4]].values()), 0.5)
+        self.assertEqual(sum(targets[calendar[-3]].values()), 0.5)
+        self.assertEqual(targets[calendar[-2]], {})
+        self.assertNotIn(calendar[-1], targets)
+        self.assertEqual(index_volume.plan(panel, calendar[:-1]), targets)
+
+    def test_unexplained_missing_session_cannot_shorten_history(self):
+        calendar, panel = self._panel()
+        with self.assertRaisesRegex(ValueError, "missing"):
+            index_volume.plan(panel.drop((calendar[10], index_volume.INDEX)), calendar)
+
     def test_event_alias_is_not_required_for_volume_proxy(self):
         calendar, panel = self._panel()
+        panel.loc[(calendar[-1], "510300.SH"), "close"] = 101.0
         panel.loc[(calendar[-1], "510300.SH"), "turnover"] = 2500.0
         panel.loc[(calendar[-1], "510500.SH"), "turnover"] = 2500.0
         wide = panel["close"].unstack().add_prefix("close_").join(

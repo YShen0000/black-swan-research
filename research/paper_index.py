@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 from . import index_support, index_t, index_track, paper
-from .freeze import ETFS, ROOT, candles, digest
+from .freeze import ROOT, candles, digest
 
 INDEX = index_track.INDEX
 POLICIES = ("B", "T", "CT", "S", "VP", "NT")
@@ -39,9 +39,9 @@ def inputs(asof: str, *, frozen: bool = False) -> tuple[pd.DataFrame, list[str],
         manifest = json.loads((folder / "cn01.json").read_text())
         source = folder / "cn01.parquet"
         calendar = list(manifest["calendar"])
-        if manifest["end"] != asof or calendar[-1] != asof or digest(source) != manifest["sha256"]:
+        if manifest["end"] != asof or digest(source) != manifest["sha256"]:
             raise ValueError("Frozen ETF snapshot mismatch")
-        frame = pd.read_parquet(source, filters=[("day", "<=", asof), ("symbol", "in", index_t.BROAD_ETFS)])
+        frame = pd.read_parquet(source, filters=[("day", "<", asof), ("symbol", "in", index_t.BROAD_ETFS)])
         source_name = f"frozen:{asof}"
     else:
         import ftshare
@@ -52,35 +52,43 @@ def inputs(asof: str, *, frozen: bool = False) -> tuple[pd.DataFrame, list[str],
         )["data"]["trade_dates"]))
         if len(calendar) < HISTORY + 1 or calendar[-1] != asof:
             raise ValueError("Cannot verify a completed execution day")
-        frame = candles(api, index_t.BROAD_ETFS, calendar[-(HISTORY + 1)], asof, "etf")
+        frame = candles(api, index_t.BROAD_ETFS, calendar[0], calendar[-2], "etf")
         source_name = "ftshare:read-only"
-    if not calendar or calendar[-1] != asof or len(calendar) < HISTORY + 1:
+    if len(calendar) < HISTORY + 1 or calendar[-1] != asof or calendar != sorted(set(calendar)):
         raise ValueError("Insufficient completed-session history")
     signal, execution = calendar[-2], calendar[-1]
-    frame = frame[frame.day.isin(calendar[-(HISTORY + 1):]) & frame.symbol.isin(index_t.BROAD_ETFS)].copy()
-    if set(frame.day) != set(calendar[-(HISTORY + 1):]) or frame.duplicated(["day", "symbol"]).any():
+    frame = frame[frame.day.isin(calendar[:-1]) & frame.symbol.isin(index_t.BROAD_ETFS)].copy()
+    if set(frame.day) != set(calendar[:-1]) or frame.duplicated(["day", "symbol"]).any():
         raise ValueError("Index ETF history is incomplete")
     wide = frame.pivot(index="day", columns="symbol", values=["close", "turnover"]).sort_index()
+    wide = wide.reindex(calendar[:-1])
+    for field in ("close", "turnover"):
+        index_t.check_history(wide[field].reindex(columns=index_t.BROAD_ETFS))
     wide.columns = [f"{field}_{symbol}" for field, symbol in wide.columns]
-    wide = wide.reindex(calendar[-(HISTORY + 1):])
-    if wide.isna().any().any() or not np.isfinite(wide.to_numpy()).all():
-        raise ValueError("Index ETF prices are incomplete or invalid")
     wide["price"] = wide[f"close_{INDEX}"]
     return wide, [signal, execution], source_name
 
 
 def weights(data: pd.DataFrame, signal: str, policy: str,
-            events: pd.DataFrame | None = None) -> dict[str, float]:
+            events: pd.DataFrame | None = None, *, execution: str | None = None) -> dict[str, float]:
     """Return the fixed target for a signal day using only its history."""
     policy = _policy_name(policy)
     if policy == "B":
         return {INDEX: 1.0}
+    data = data.loc[:signal]
     calendar = list(data.index)
     legacy = data.copy()
     if "price" not in legacy:
         legacy["price"] = legacy[f"close_{INDEX}"]
     if policy == "T":
+        if execution is not None:
+            if execution <= signal:
+                raise ValueError("Execution must follow the signal")
+            calendar.append(execution)
         plan = index_track.trend_plan(legacy, calendar)
+        if not plan:
+            raise ValueError("No confirmed month-end for trend preview")
+        return dict(plan[max(plan)])
     elif policy == "CT":
         plan = index_track.core_t_plan(legacy, calendar)
     elif policy == "S":
@@ -99,12 +107,16 @@ def run(asof: str, capital: int, policy: str, *, frozen: bool = False,
     policy = _policy_name(policy)
     data, sessions, source = inputs(asof, frozen=frozen)
     signal, execution = sessions
-    target = weights(data.loc[:signal], signal, policy)
-    prices = {symbol: float(data.loc[signal, f"close_{symbol}"]) for symbol in target}
+    target = weights(data, signal, policy, execution=execution)
     if holdings:
         cash, positions = paper.account(holdings)
     else:
         cash, positions = float(capital), {}
+    if not set(positions) <= set(index_t.BROAD_ETFS):
+        raise ValueError("Index preview accepts only the four broad ETFs and CASH")
+    prices = {symbol: float(data.loc[signal, f"close_{symbol}"]) for symbol in set(target) | set(positions)}
+    if not all(np.isfinite(price) and price > 0 for price in prices.values()):
+        raise ValueError("Cannot value an ETF without a signal-day price")
     preview = paper.preview(sessions, prices, target, cash, positions)
     preview.insert(0, "policy", policy)
     preview.insert(1, "capital_profile", capital)

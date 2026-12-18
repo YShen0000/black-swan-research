@@ -1001,12 +1001,12 @@
       "data_snapshot": "CN14 frozen ETF panel and FTShare daily ETF coverage audit",
       "source_commit": "working-tree",
       "development_end": "2026-12-18",
-      "evaluation_window": "2017-01-03 through 2026-12-15; daily proxy only",
+      "evaluation_window": "VP v3: warmup from 2017-01-03; 2017-10-30 through 2026-12-15, daily proxy only",
       "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["not evaluated", "base", "stress"],
+      "cost_scenarios": ["base", "stress", "delay"],
       "primary_baseline": "CN60 CT: 50% core plus daily tactical sleeve",
       "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
-      "decision": "Keep VP as a transparent daily proxy branch only; current sensitivity results do not justify treating it as a national-team signal or promoting it to the main strategy.",
+      "decision": "VP v3 explicitly exits on trend failure. All three delayed paths have negative CAGR. Retire the previous sensitivity results; no funding attribution or promotion.",
       "next_action": "Compare VP against buy-and-hold and fixed trend baselines by subperiod, crisis, capital profile, and cost scenario; stop if the edge is not broad-based.",
       "stop_condition": "Do not infer real funding source from turnover, use later announcements, search thresholds after seeing returns, or label the daily overlay as intraday T+0."
     }

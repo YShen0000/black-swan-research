@@ -1,4 +1,7 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import pandas as pd
 
@@ -21,6 +24,24 @@ class PaperIndexTest(unittest.TestCase):
                             index=[f"2020{day:04d}" for day in range(1, 261)])
         with self.assertRaises(ValueError):
             paper_index.weights(data, data.index[-1], "unknown")
+
+    def test_monthly_trend_uses_calendar_not_execution_price(self):
+        dates = pd.bdate_range(end="2025-01-31", periods=260).strftime("%Y%m%d")
+        data = pd.DataFrame({"price": range(1, 261)}, index=dates)
+        data.loc["20250203"] = 0.01
+        self.assertEqual(paper_index.weights(data, dates[-1], "T", execution="20250203"),
+                         {index_track.INDEX: 1.0})
+
+    def test_cash_target_prices_exiting_holdings_at_signal(self):
+        dates = pd.bdate_range(end="2025-01-31", periods=260).strftime("%Y%m%d")
+        data = pd.DataFrame({"price": 4., "close_510300.SH": 4.}, index=dates)
+        with TemporaryDirectory() as folder, patch.object(paper_index, "inputs", return_value=(
+                data, [dates[-1], "20250203"], "test")):
+            holdings = Path(folder) / "holdings.csv"
+            holdings.write_text("symbol,qty\n510300.SH,100\nCASH,9600\n")
+            result, _ = paper_index.run("20250203", 10000, "S", holdings=holdings,
+                                        output=Path(folder) / "preview.csv")
+            self.assertEqual(result.set_index("symbol").loc[index_track.INDEX, "change"], -100)
 
 
 if __name__ == "__main__":

@@ -18,7 +18,7 @@ import pandas as pd
 from . import lab
 from .component_ablation import CRISES
 from .execution import simulate
-from .freeze import ETFS
+from .pool_backtest import HALTED_ETF, HALT_DAY
 from .run import metrics, segments
 
 BROAD_ETFS = ("510300.SH", "510500.SH", "159915.SZ", "510880.SH")
@@ -33,6 +33,7 @@ CORE_WEIGHT = 0.5
 TACTICAL_WEIGHT = 0.5
 CAPITALS = (10_000, 100_000, 1_000_000)
 OUTPUT = Path(__file__).resolve().parent / "output"
+ARCHIVE_NAME = "index_volume_v3"
 
 
 def _wide(panel: pd.DataFrame, field: str) -> pd.DataFrame:
@@ -40,35 +41,26 @@ def _wide(panel: pd.DataFrame, field: str) -> pd.DataFrame:
         missing = sorted(set(BROAD_ETFS) - set(panel.index.get_level_values("symbol")))
         raise ValueError(f"Missing broad ETF data: {missing}")
     result = panel[field].unstack("symbol").reindex(columns=BROAD_ETFS)
-    result = result.dropna(how="any")
-    if result.empty or not np.isfinite(result.to_numpy()).all():
-        raise ValueError(f"Incomplete broad ETF {field} data")
     return result.astype(float)
+
+
+def check_history(values: pd.DataFrame) -> None:
+    invalid = ~np.isfinite(values) | values.le(0)
+    if HALT_DAY in values.index and pd.isna(values.at[HALT_DAY, HALTED_ETF]):
+        invalid.at[HALT_DAY, HALTED_ETF] = False
+    if values.empty or invalid.any().any() or not values.index.is_unique or not values.index.is_monotonic_increasing:
+        raise ValueError("Invalid or missing broad ETF history")
 
 
 def event_table(panel: pd.DataFrame, calendar: list[str]) -> pd.DataFrame:
     """Return the fixed simultaneous-turnover proxy using data through each day."""
-    turnover = _wide(panel, "turnover").reindex(calendar).dropna(how="any")
-    prior_median = turnover.shift(1).rolling(LOOKBACK, min_periods=LOOKBACK).median()
-    ratio = turnover / prior_median
-    confirmed = ratio.ge(VOLUME_RATIO)
-    count = confirmed.sum(axis=1)
-    rows = []
-    for day in turnover.index:
-        symbols = tuple(symbol for symbol in BROAD_ETFS if bool(confirmed.loc[day, symbol]))
-        rows.append({
-            "day": day,
-            "confirmed_count": int(count.loc[day]),
-            "event": bool(count.loc[day] >= MIN_CONFIRM),
-            "symbols": ",".join(symbols),
-            "max_ratio": float(ratio.loc[day].max()) if np.isfinite(ratio.loc[day]).any() else np.nan,
-        })
-    return pd.DataFrame(rows).set_index("day")
+    return event_table_wide(_wide(panel, "turnover"), calendar)
 
 
 def event_table_wide(turnover: pd.DataFrame, calendar: list[str]) -> pd.DataFrame:
     """Build the same event table from one turnover column per ETF."""
-    turnover = turnover.reindex(calendar).dropna(how="any")
+    turnover = turnover.reindex(index=calendar, columns=BROAD_ETFS)
+    check_history(turnover)
     prior_median = turnover.shift(1).rolling(LOOKBACK, min_periods=LOOKBACK).median()
     ratio = turnover / prior_median
     confirmed = ratio.ge(VOLUME_RATIO)
@@ -91,19 +83,20 @@ def plan(panel: pd.DataFrame, calendar: list[str]) -> dict[str, dict[str, float]
     average.  The tactical half is added after a two-session dip and removed
     at the five-session average or on a trend break.
     """
-    prices = _wide(panel, "close").reindex(calendar).dropna(how="any")
-    turnover = _wide(panel, "turnover").reindex(prices.index).dropna(how="any")
+    prices = _wide(panel, "close")
+    turnover = _wide(panel, "turnover")
     wide = pd.concat([prices.add_prefix("close_"), turnover.add_prefix("turnover_")], axis=1)
-    return plan_wide(wide, list(prices.index))
+    return plan_wide(wide, calendar)
 
 
 def plan_wide(frame: pd.DataFrame, calendar: list[str]) -> dict[str, dict[str, float]]:
     """Build the plan from wide columns named ``close_<ETF>`` and ``turnover_<ETF>``."""
     price_columns = [f"close_{symbol}" for symbol in BROAD_ETFS]
     turnover_columns = [f"turnover_{symbol}" for symbol in BROAD_ETFS]
-    valid = frame[price_columns + turnover_columns].reindex(calendar).dropna(how="any")
+    valid = frame[price_columns + turnover_columns].reindex(calendar)
     prices = valid[price_columns].copy()
     prices.columns = BROAD_ETFS
+    check_history(prices)
     turnover = valid[turnover_columns].copy()
     turnover.columns = BROAD_ETFS
     events = event_table_wide(turnover, list(valid.index))
@@ -117,21 +110,23 @@ def plan_wide(frame: pd.DataFrame, calendar: list[str]) -> dict[str, dict[str, f
     tactical = False
     basket: tuple[str, ...] = ()
     for day in calendar:
+        values = [benchmark.loc[day], fast.loc[day], trend.loc[day], dip.loc[day]]
+        if not np.isfinite(values).all() or benchmark.loc[day] <= trend.loc[day]:
+            if active:
+                targets[day] = {}
+            active = False
+            tactical = False
+            continue
         if bool(events.loc[day, "event"]):
             basket = tuple(events.loc[day, "symbols"].split(","))
             active = True
-        values = [benchmark.loc[day], fast.loc[day], trend.loc[day], dip.loc[day]]
-        if not active or not np.isfinite(values).all() or benchmark.loc[day] < trend.loc[day]:
-            active = False
-            tactical = False
+        if not active:
             continue
         if tactical:
             if benchmark.loc[day] >= fast.loc[day]:
                 tactical = False
         elif dip.loc[day] <= DIP_RETURN:
             tactical = True
-        if not basket:
-            continue
         weight = (CORE_WEIGHT + (TACTICAL_WEIGHT if tactical else 0.0)) / len(basket)
         targets[day] = {symbol: weight for symbol in basket}
     return targets
@@ -150,7 +145,7 @@ def audit() -> tuple[dict, pd.DataFrame]:
     calendar, panel, bars, flags, limits = lab.load()
     panel = panel.loc[panel.index.get_level_values("symbol").isin(BROAD_ETFS)]
     all_plan = plan(panel, calendar)
-    first_signal = min(all_plan)
+    first_signal = calendar[TREND_WINDOW - 1]
     days = calendar[calendar.index(first_signal):]
     rows = []
     for capital in CAPITALS:
@@ -174,7 +169,10 @@ def audit() -> tuple[dict, pd.DataFrame]:
     details = pd.DataFrame(rows)
     events = event_table(panel, calendar)
     report = {
-        "version": "CN64-v2-VP",
+        "version": "CN64-v3-VP",
+        "sources": lab.SNAPSHOT,
+        "start": first_signal,
+        "end": days[-1],
         "index": INDEX,
         "broad_etfs": list(BROAD_ETFS),
         "rules": {
@@ -195,10 +193,10 @@ def audit() -> tuple[dict, pd.DataFrame]:
 def main() -> None:
     report, details = audit()
     OUTPUT.mkdir(exist_ok=True)
-    csv_bytes = details.to_csv(index=False, float_format="%.10g").encode()
-    (OUTPUT / "index_volume.csv").write_bytes(csv_bytes)
+    csv_bytes = details.to_csv(index=False).encode()
+    (OUTPUT / f"{ARCHIVE_NAME}.csv").write_bytes(csv_bytes)
     report["csv_sha256"] = hashlib.sha256(csv_bytes).hexdigest()
-    (OUTPUT / "index_volume.json").write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
+    (OUTPUT / f"{ARCHIVE_NAME}.json").write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
     print(details[details.scenario.eq("base")].to_string(index=False))
 
 

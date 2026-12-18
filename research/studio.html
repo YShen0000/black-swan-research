@@ -1044,9 +1044,11 @@
           else if (file === 'risk_order') riskTable(root, report)
           else if (file === 'swan_history') historyTable(root, report)
           else if (file === 'swan_increment') incrementTable(root, report)
-          else if (file === 'index_track') {
+          else if (file === 'index_track' || file === 'index_volume_v3') {
             const rows = report.base || []
-            root.innerHTML = `<b>CN60 · 宽基指数跟踪与底仓做 T 近似</b><p>${esc(report.future_data_check || '')}</p>
+            const volume = file === 'index_volume_v3'
+            root.innerHTML = `<b>${volume ? 'CN64 · 多宽基 ETF 放量共振代理（VP v3）' : 'CN60 · 宽基指数跟踪与底仓做 T 近似'}</b>
+              ${volume ? `<p>${esc(report.start)} — ${esc(report.end)} · ${esc(report.event_days)} 个放量共振日。趋势失效发出清仓目标，旧版结果失效。</p><p>成交额不能证明资金来源；日线机动仓不是盘中 T。<a href="/paper-index" target="_blank">纸上预览 ↗</a> · <a href="/index-events" target="_blank">独立事件校验 ↗</a></p>` : `<p>${esc(report.future_data_check || '')}</p>`}
               <div class="scroll"><table><thead><tr><th>方案</th><th>资金</th><th>年化</th><th>最大回撤</th><th>Sharpe</th><th>平均仓位</th><th>交易数</th></tr></thead>
               <tbody>${rows.map(row => `<tr><td>${esc(row.strategy)}</td><td>${money(row.capital)}</td><td>${pct(row.cagr)}</td><td>${pct(row.max_drawdown)}</td><td>${Number(row.sharpe).toFixed(2)}</td><td>${pct(row.exposure)}</td><td>${esc(row.trades)}</td></tr>`).join('')}</tbody></table></div>
               <p class="hint">固定规则、三档资金、基础/压力/延迟情景；结果仅为宽基基准和数据缺口审计，不是实盘准入。</p>`
@@ -1076,7 +1078,7 @@
             <div class="scroll"><table><thead><tr><th>执行年</th><th>合格 / 全池</th><th>覆盖率</th><th>风险警示</th><th>停牌</th><th>缺行</th></tr></thead>
             <tbody>${report.years.map(row => `<tr><td>${esc(row.year)}</td><td>${esc(row.eligible)} / ${esc(row.total)}</td><td>${pct(row.coverage)}</td><td>${esc(row.st)}</td><td>${esc(row.suspended)}</td><td>${esc(row.missing)}</td></tr>`).join('')}</tbody></table></div>
             <p class="hint">${esc(report.timing)} 未测试收益预测能力。</p>`
-          const detail = {pool_cash:'逐日', rank_pairs:'配对', equity_rank:'正常费用路径'}[file] || '逐月'
+          const detail = {pool_cash:'逐日', rank_pairs:'配对', equity_rank:'正常费用路径', index_volume_v3:'分情景', index_track:'分情景', index_support:'分情景', etf_frequency:'分情景', cn61:'结果'}[file] || '逐月'
           root.insertAdjacentHTML('beforeend', `<div class="row"><a href="/plans/${id}" target="_blank">事前规则 ↗</a><a href="/checks/${file}.csv" download>${detail}明细 CSV ↓</a><a href="/checks/${file}.json" download>审计 JSON ↓</a></div>`)
           if (file !== 'seats') {
             root.insertAdjacentHTML('beforeend', '<hr><div class="row"><button class="verify">从冻结数据复算</button><small role="status">只读核对汇总和明细，不覆盖本机文件。</small></div>')
@@ -1128,7 +1130,7 @@
           <hr><b>停止条件</b><p>${esc(branch.stop)}</p>`) +
           panel(`<div class="row spread bar"><b>资金档 · 核查重点</b><div class="row">${Object.keys(branch.sizes).map(value => `<button data-size="${value}" class="${Number(value) === capital ? 'active' : ''}">${value / 10000} 万</button>`).join('')}</div></div>
             <p>${esc(branch.sizes[capital])}</p><small>仅切换核查视角，不修改历史判据，也不代表通过验证。</small>`)
-          const audits = { trend: [['equity_rank','CN57'], ['rank_pairs','CN56'], ['pool_rank','CN55']], core: [['etf_funding','CN58'], ['defensive_gate','CN49'], ['seats','CN25']], risk: [['risk_replay','CN54'], ['risk_forecast','CN53'], ['pool_risk','CN52'], ['pool_budget','CN51'], ['pool_cash','CN50'], ['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['cn61','CN61'], ['factor_gate','CN59'], ['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']], index: [['index_track','CN60'], ['index_support','CN62'], ['etf_frequency','CN63']] }
+          const audits = { trend: [['equity_rank','CN57'], ['rank_pairs','CN56'], ['pool_rank','CN55']], core: [['etf_funding','CN58'], ['defensive_gate','CN49'], ['seats','CN25']], risk: [['risk_replay','CN54'], ['risk_forecast','CN53'], ['pool_risk','CN52'], ['pool_budget','CN51'], ['pool_cash','CN50'], ['exit_capital','CN48'], ['exit_events','CN47'], ['etf_timing','CN46'], ['pool_clock','CN45']], factor: [['cn61','CN61'], ['factor_gate','CN59'], ['swan_increment','CN29'], ['swan_history','CN28'], ['risk_order','CN27'], ['rv60','CN26']], index: [['index_volume_v3','CN64'], ['index_track','CN60'], ['index_support','CN62'], ['etf_frequency','CN63']] }
         if (selectedAudit[branch.id]) {
           const choices = audits[branch.id]
           $('stage').insertAdjacentHTML('beforeend', panel(`<label>${branch.id==='risk'?'风险':'轮动'}实验<select id="${branch.id}Audit" class="full">${choices.map(([,id]) => `<option value="${id}" ${id===selectedAudit[branch.id]?'selected':''}>${id} · ${esc(state.routes.find(row=>row.id===id).title)}</option>`).join('')}</select></label><hr><div id="auditResult"></div>`))

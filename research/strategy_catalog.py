@@ -32,11 +32,14 @@ def validate(catalog: dict, branches: list[dict] | None = None) -> list[str]:
         errors.append("strategy branch ids must be unique")
     if branches is not None:
         expected = {row["id"] for row in branches}
+        first_gates = {row['id']: row['evidence'] for row in branches}
         actual = set(ids)
         if actual != expected:
             errors.append(f"strategy catalog ids differ from branches.json: {sorted(actual ^ expected)}")
     for row in rows:
         identifier = row.get("id", "<missing>")
+        if branches is not None and row.get('first_gate') not in first_gates.get(identifier, []):
+            errors.append(f"{identifier}.first_gate must belong to its research branch")
         errors.extend(f"{identifier}: missing field {field}" for field in sorted(REQUIRED_BRANCH_FIELDS - row.keys()))
         if not isinstance(row.get("data_requirements"), list) or not row.get("data_requirements"):
             errors.append(f"{identifier}.data_requirements must be non-empty")

@@ -13,6 +13,12 @@ class StrategyCatalogTest(unittest.TestCase):
         catalog = strategy_catalog.load()
         self.assertEqual(set(catalog["capital_profiles"]), strategy_catalog.CAPITALS)
 
+    def test_first_gate_must_belong_to_branch(self):
+        branches = json.loads((strategy_catalog.HERE / 'branches.json').read_text())
+        data = strategy_catalog.load()
+        data['branches'][0]['first_gate'] = 'CN64'
+        self.assertTrue(any('first_gate' in error for error in strategy_catalog.validate(data, branches)))
+
 
 if __name__ == "__main__":
     unittest.main()

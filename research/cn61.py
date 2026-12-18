@@ -239,20 +239,9 @@ def run() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
 
 
 def audit() -> tuple[dict, pd.DataFrame]:
-    """Read the pinned CN61 result for the local studio without rerunning it."""
-    report_path = OUTPUT / "cn61.json"
-    detail_path = OUTPUT / "cn61.csv"
-    if not report_path.is_file() or not detail_path.is_file():
-        raise ValueError("CN61 result is missing; run python3 -m research.cn61")
-    report = json.loads(report_path.read_text(encoding="utf8"))
-    try:
-        detail = pd.read_csv(detail_path)
-    except pd.errors.EmptyDataError:
-        detail = pd.DataFrame()
-    fingerprint = hashlib.sha256(detail.to_csv(index=False).encode()).hexdigest()
-    if report.get("csv_sha256") != fingerprint:
-        raise ValueError("CN61 detail fingerprint mismatch")
-    return report, detail
+    """Recompute the evidence, including a blocked result, without writing archives."""
+    detail, _, extra = run()
+    return extra['report'], detail
 
 
 def main() -> None:

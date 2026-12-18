@@ -13,7 +13,7 @@ from uuid import uuid4
 import pandas as pd
 
 from . import (catalog, cn61, defensive_gate, equity_rank, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
-               pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
+               index_volume, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                strategy_catalog, swan_history, swan_increment)
 from .forward import checksum
 from .freeze import ROOT, digest
@@ -31,6 +31,7 @@ REPLAYS = {'defensive_gate': defensive_gate.audit, 'exit_capital': exit_capital.
            'pool_rank': pool_rank.audit, 'pool_risk': pool_risk.audit, 'risk_forecast': risk_forecast.audit, 'risk_replay': risk_replay.audit,
            'swan_history': swan_history.audit, 'swan_increment': swan_increment.audit, 'index_track': index_track.audit,
            'index_support': index_support.audit,
+           index_volume.ARCHIVE_NAME: index_volume.audit,
            'etf_frequency': etf_frequency.audit,
            'cn61': cn61.audit}
 ARCHIVE = {'index.html', 'forward.html', 'audit.json', *re.findall(r'href="([a-z_0-9]+\.csv)"',
@@ -86,8 +87,10 @@ def text(value, limit):
 
 
 def lock_only_difference(report, rows, archived):
-    before, after = archived['sources'], report['sources']
+    before, after = archived.get('sources', {}), report.get('sources', {})
     field = 'CN14.lock.json'
+    if field not in before or field not in after:
+        return False
     if before[field] == after[field] or {**before, field: after[field]} != after:
         return False
     comparison = dict(report, sources=before)
@@ -107,7 +110,8 @@ def reproduce(name):
         raise ValueError('正在复算另一项审计，请稍后再试')
     try:
         report, rows = REPLAYS[name]()
-        fingerprint = hashlib.sha256(rows.to_csv(index=False).encode()).hexdigest()
+        precision = '%.10g' if name in ('index_track', 'index_support', 'etf_frequency') else None
+        fingerprint = hashlib.sha256(rows.to_csv(index=False, float_format=precision).encode()).hexdigest()
         report['csv_sha256'] = fingerprint
         archived = json.loads((ROOT/f'{name}.json').read_bytes())
         report = json.loads(json.dumps(report, allow_nan=False))
@@ -255,7 +259,8 @@ class Handler(BaseHTTPRequestHandler):
             name, suffix = check.groups()
             report, detail = ROOT/f'{name}.json', ROOT/f'{name}.csv'
             if not report.is_file() or not detail.is_file():
-                return self.send({'error': f'本机缺少审计结果，请先运行 python3 -m research.{name}'}, code=404)
+                module = 'index_volume' if name == index_volume.ARCHIVE_NAME else name
+                return self.send({'error': f'本机缺少审计结果，请先运行 python3 -m research.{module}'}, code=404)
             try:
                 data = json.loads(report.read_bytes())
                 if digest(detail) != data['csv_sha256']:
@@ -349,22 +354,8 @@ def main():
                        '/architecture': HERE/'ARCHITECTURE.md',
                        '/platform-comparison': HERE/'PLATFORM_COMPARISON.md',
                        '/registry': HERE/'experiments.json', '/catalog': HERE/'strategy_catalog.json',
-                       '/plans/CN21': HERE/'CN21-plan.md',
                        '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md',
-                       '/plans/CN25': HERE/'CN25-plan.md', '/plans/CN26': HERE/'CN26-plan.md',
-                       '/plans/CN27': HERE/'CN27-plan.md', '/plans/CN28': HERE/'CN28-plan.md',
-                       '/plans/CN29': HERE/'CN29-plan.md', '/plans/CN45': HERE/'CN45-plan.md',
-                       '/plans/CN46': HERE/'CN46-plan.md', '/plans/CN47': HERE/'CN47-plan.md',
-                       '/plans/CN48': HERE/'CN48-plan.md', '/plans/CN49': HERE/'CN49-plan.md',
-                       '/plans/CN50': HERE/'CN50-plan.md', '/plans/CN51': HERE/'CN51-plan.md',
                        '/plans/CN51-sensitivity': HERE/'CN51-sensitivity-plan.md',
-                       '/plans/CN52': HERE/'CN52-plan.md', '/plans/CN53': HERE/'CN53-plan.md',
-                       '/plans/CN54': HERE/'CN54-plan.md', '/plans/CN55': HERE/'CN55-plan.md',
-                       '/plans/CN56': HERE/'CN56-plan.md', '/plans/CN57': HERE/'CN57-plan.md',
-                       '/plans/CN58': HERE/'CN58-plan.md', '/plans/CN59': HERE/'CN59-plan.md',
-                       '/plans/CN60': HERE/'CN60-plan.md', '/plans/CN61': HERE/'CN61-plan.md',
-                       '/plans/CN62': HERE/'CN62-plan.md', '/plans/CN63': HERE/'CN63-plan.md',
-                       '/plans/CN64': HERE/'CN64-plan.md',
                        '/paper-etf': HERE/'PAPER_ETF.md', '/paper-index': HERE/'PAPER_INDEX.md',
                        '/index-events': HERE/'INDEX_EVENTS.md'}
         for node in server.routes:
@@ -372,6 +363,9 @@ def main():
             if not source.is_relative_to(HERE.parent) or source.suffix != '.md' or not source.is_file():
                 raise ValueError(node['source'])
             server.docs['/docs/'+node['id']] = source
+            plan = HERE / (node['id'] + '-plan.md')
+            if plan.is_file() and plan.resolve().parent == HERE:
+                server.docs['/plans/'+node['id']] = plan
         STORE.mkdir(parents=True, exist_ok=True)
         for job in records('job'):
             if job['status'] in ('queued','running'):

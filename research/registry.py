@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import date
 from pathlib import Path
 
+from . import gates
 
 HERE = Path(__file__).resolve().parent
 REGISTRY = HERE / "experiments.json"
@@ -50,8 +52,11 @@ def load(path: Path = REGISTRY) -> dict:
 def _check_file(root: Path, value: str | None, field: str, experiment: str, errors: list[str]) -> None:
     if value is None:
         return
+    if not isinstance(value, str):
+        errors.append(f"{experiment}.{field}: expected relative document path")
+        return
     path = (root.parent / value).resolve()
-    if not path.is_relative_to(root.parent) or not path.is_file():
+    if Path(value).is_absolute() or not path.is_relative_to(root.parent) or not path.is_file():
         errors.append(f"{experiment}.{field}: missing file {value}")
 
 
@@ -86,31 +91,55 @@ def validate(registry: dict, *, root: Path = HERE, routes: list[dict] | None = N
     records: dict[str, dict] = {}
     route_ids = {row["id"] for row in routes or []}
     branch_ids = {row["id"] for row in branches or []}
+    owners = {ref: branch['id'] for branch in branches or [] for ref in branch['evidence']}
     for record in experiments:
+        if not isinstance(record, dict):
+            errors.append('experiment must be an object')
+            continue
         identifier = record.get("id")
         if not isinstance(identifier, str) or not re.fullmatch(r"[A-Z0-9_]+", identifier):
             errors.append(f"invalid experiment id: {identifier!r}")
             continue
         if identifier in records:
             errors.append(f"duplicate experiment id: {identifier}")
-        records[identifier] = record
+        records[identifier] = dict(record, depends_on=[])
         missing = REQUIRED - record.keys()
         errors.extend(f"{identifier}: missing field {field}" for field in sorted(missing))
-        if record.get("status") not in ALLOWED_STATUS:
+        status = record.get("status")
+        if not isinstance(status, str) or status not in ALLOWED_STATUS:
             errors.append(f"{identifier}.status: unsupported value {record.get('status')!r}")
-        if branch_ids and record.get("branch") not in branch_ids:
+        if not isinstance(record.get('branch'), str) or (branches is not None and record['branch'] not in branch_ids):
             errors.append(f"{identifier}.branch: unknown branch {record.get('branch')!r}")
-        if route_ids and not set(record.get("route_refs", [])) <= route_ids:
-            errors.append(f"{identifier}.route_refs: unknown route")
-        if not isinstance(record.get("depends_on"), list):
-            errors.append(f"{identifier}.depends_on: must be a list")
-        if not isinstance(record.get("capital_profiles"), list) or not set(record.get("capital_profiles", [])) <= CAPITALS:
-            errors.append(f"{identifier}.capital_profiles: use only {sorted(CAPITALS)}")
-        if not isinstance(record.get("cost_scenarios"), list) or not record.get("cost_scenarios"):
-            errors.append(f"{identifier}.cost_scenarios: must be non-empty")
-        if not isinstance(record.get("acceptance_gate"), dict) or not record.get("acceptance_gate"):
-            errors.append(f"{identifier}.acceptance_gate: must be a non-empty object")
-        if record.get("source_commit") != "working-tree" and not re.fullmatch(r"[0-9a-f]{7,40}", str(record.get("source_commit"))):
+        for field in ('route_refs', 'depends_on', 'capital_profiles', 'cost_scenarios'):
+            items = record.get(field)
+            if (not isinstance(items, list) or not all(isinstance(item, str) and item.strip() for item in items)
+                    or len(set(items)) != len(items) or (not items and field != 'depends_on')):
+                errors.append(f"{identifier}.{field}: expected unique non-empty strings")
+                continue
+            if field == 'depends_on':
+                records[identifier][field] = items
+            if field == 'route_refs':
+                if routes is not None and not set(items) <= route_ids:
+                    errors.append(f"{identifier}.route_refs: unknown route")
+                if branches is not None and any(owners.get(item) != record.get('branch') for item in items):
+                    errors.append(f"{identifier}.route_refs: wrong branch")
+            if field == 'capital_profiles' and set(items) != CAPITALS:
+                errors.append(f"{identifier}.capital_profiles: require {sorted(CAPITALS)}")
+        for field in ('data_snapshot', 'evaluation_window', 'primary_baseline', 'decision', 'next_action', 'stop_condition'):
+            if not isinstance(record.get(field), str) or not record[field].strip():
+                errors.append(f"{identifier}.{field}: must be non-empty")
+        try:
+            if date.fromisoformat(record['development_end']).isoformat() != record['development_end']:
+                raise ValueError
+        except (ValueError, TypeError, KeyError):
+            errors.append(f"{identifier}.development_end: expected YYYY-MM-DD")
+        evidence = record.get('acceptance_gate')
+        if not isinstance(evidence, dict) or any(type(evidence.get(key)) is not bool for key in gates.COMMON_GATES):
+            errors.append(f"{identifier}.acceptance_gate: all common gates must be boolean")
+        elif status in ('live', 'live_eligible') and (not gates.passed(evidence) or record.get('source_commit') == 'working-tree'
+                or not record.get('plan_file') or not record.get('result_file')):
+            errors.append(f"{identifier}: live status requires passed gates, pinned code, plan and result")
+        if not isinstance(record.get('source_commit'), str) or not re.fullmatch(r"working-tree|[0-9a-f]{7,40}", record['source_commit']):
             errors.append(f"{identifier}.source_commit: use a commit hash or working-tree")
         _check_file(root, record.get("plan_file"), "plan_file", identifier, errors)
         _check_file(root, record.get("result_file"), "result_file", identifier, errors)
@@ -125,6 +154,10 @@ def validate(registry: dict, *, root: Path = HERE, routes: list[dict] | None = N
 
 def check(path: Path = REGISTRY, *, root: Path = HERE, routes: list[dict] | None = None,
           branches: list[dict] | None = None) -> None:
+    if routes is None:
+        routes = json.loads((root / 'routes.json').read_text(encoding='utf8'))
+    if branches is None:
+        branches = json.loads((root / 'branches.json').read_text(encoding='utf8'))
     errors = validate(load(path), root=root, routes=routes, branches=branches)
     if errors:
         raise ValueError("\n".join(errors))

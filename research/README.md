@@ -1,6 +1,6 @@
 # A 股策略研究与本地工作台
 
-2026-12-17｜历史模拟，不是实盘业绩。原版、美股 `v2/` 与本目录独立。参见[历史复盘](../docs/PROJECT_REVIEW_2026-12.md)、[QuantDinger 架构借鉴决策](PLATFORM_COMPARISON.md)和[每轮研究约定](PROTOCOL.md)。
+2026-12-18｜历史模拟，不是实盘业绩。原版、美股 `v2/` 与本目录独立。参见[历史复盘](../docs/PROJECT_REVIEW_2026-12.md)、[QuantDinger 架构借鉴决策](PLATFORM_COMPARISON.md)和[每轮研究约定](PROTOCOL.md)。
 
 ## 研究实验室
 
@@ -17,6 +17,20 @@
 7. **资金容量**：查看 [CN32 · 资金档与股票席位可执行性](CN32.md) 和 [CN42 · ETF/股票混合执行事前计划](CN42-plan.md)。它们只检查历史冻结池中一手是否买得起和不同资金档的可执行差异，不放行收益策略；1 万元优先用 ETF 或 3–8 个席位，正式回测仍必须重新撮合整手和现金。
 
 只依赖现有 Python、NumPy、pandas、PyArrow。运行新实验需要本机 `research/output/cache/20261215/` 中原始 `cn01.json`、`cn01.parquet`、`limits.parquet`、`recent_halts.json` 与 `lab.SNAPSHOT` 的 SHA-256 完全一致；CN14 源码锁只约束前瞻信号留档，不阻断开发回测。没有原快照的另一台机器只能查研究材料，不能靠新下载冒充同一次实验。旧结果页另须先有 `research.run` 的输出。跨版本比较先复跑共同对照。
+
+### 基建自检与复算
+
+从仓库根目录运行：
+
+```bash
+python3 -m research.registry && python3 -m research.strategy_catalog
+python3 -m unittest research/*_test.py
+python3 -m research.catalog && python3 -m research.sources
+```
+
+前两行验证登记、分支和合成样本；第三行检查本机数据，不联网下载。登记表和工作台启动都核对导图归属、依赖环、日期、三档资金、非空成本情景和五项布尔证据。`live_eligible`、`live` 还要求五项全部通过、固定源码版本、计划和结果文件。上述结构校验不能替代对数据和研究结论的人工审阅。
+
+工作台「从冻结数据复算」不覆盖归档。CN60/62/63 按原始 CSV 的 10 位有效数字核对，CN61 重新执行数据门槛，复现阻塞不等于通过收益测试。CN26–29 原档的 CN14 锁版本不同，即便数值完全相同也不算严格复现。CN64 用 `python3 -m research.index_volume` 生成独立的 [VP v3 归档](INDEX_T.md)，旧结果已撤回。`/docs/<节点>` 打开复盘，`/plans/<节点>` 打开对应的 `CN*-plan.md`；没有独立计划文件的节点不伪造计划。
 
 ```mermaid
 flowchart LR
