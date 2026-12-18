@@ -32,7 +32,7 @@ def inventory(panel, orders, limits):
     return summary, missing
 
 
-def audit():
+def inputs():
     folder = ROOT / 'cache' / SNAPSHOT
     sources = {'cn01.parquet': lab.SNAPSHOT['cn01.parquet'], 'limits.parquet': lab.SNAPSHOT['limits.parquet'],
                'cn09/limits.parquet': '3af45e359be1ba13d94352aa387cf9123efaa90c238d91b8e872677140b5f1ef',
@@ -45,8 +45,13 @@ def audit():
     orders = pd.read_csv(path, dtype={'day': str})
     limits = pd.concat([pd.read_parquet(folder/name) for name in sources if name.endswith('limits.parquet')], ignore_index=True)
     limits = limits[limits.symbol.str.fullmatch(STOCK)]
-    summary, gaps = inventory(panel, orders[orders.symbol.str.fullmatch(STOCK)], limits)
-    summary['sources'] = {**sources, 'price_factor_orders.csv': orders_hash}
+    return panel, orders[orders.symbol.str.fullmatch(STOCK)], limits, {**sources, 'price_factor_orders.csv': orders_hash}
+
+
+def audit():
+    panel, orders, limits, sources = inputs()
+    summary, gaps = inventory(panel, orders, limits)
+    summary['sources'] = sources
     summary['estimator'] = _limit_estimator_validation(panel, limits)
     return summary, gaps
 

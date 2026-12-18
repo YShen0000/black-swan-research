@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from . import lab
+from .freeze import inactive_codes
 
 
 HERE = Path(__file__).resolve().parent
@@ -74,11 +75,14 @@ def inspect(snapshot: str | None = None, *, root: Path = ROOT,
             errors.append(f"invalid recent_halts.json: {error}")
 
     calendar = manifest.get("calendar", []) if manifest else []
+    inactive = {year: sorted(inactive_codes(pool['asof']).intersection(pool['stocks']))
+                for year, pool in manifest.get('pools', {}).items() if pool.get('asof') and pool.get('stocks')}
     return {
         "snapshot": snapshot,
         "folder": str(folder),
         "status": "ok" if not errors else "invalid",
         "errors": errors,
+        "inactive_pool_codes": {year: codes for year, codes in inactive.items() if codes},
         "files": files,
         "manifest": {
             "end": manifest.get("end"),
