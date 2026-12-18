@@ -15,12 +15,17 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from . import index_events, index_support, index_t, index_track, paper
+from . import index_support, index_t, index_track, paper
 from .freeze import ETFS, ROOT, candles, digest
 
 INDEX = index_track.INDEX
-POLICIES = ("B", "T", "CT", "S", "NT")
+POLICIES = ("B", "T", "CT", "S", "VP", "NT")
 HISTORY = 260
+
+
+def _policy_name(policy: str) -> str:
+    """Normalize the old NT name without treating it as observed event data."""
+    return "VP" if policy == "NT" else policy
 
 
 def inputs(asof: str, *, frozen: bool = False) -> tuple[pd.DataFrame, list[str], str]:
@@ -36,7 +41,7 @@ def inputs(asof: str, *, frozen: bool = False) -> tuple[pd.DataFrame, list[str],
         calendar = list(manifest["calendar"])
         if manifest["end"] != asof or calendar[-1] != asof or digest(source) != manifest["sha256"]:
             raise ValueError("Frozen ETF snapshot mismatch")
-        frame = pd.read_parquet(source, filters=[("day", "<=", asof), ("symbol", "=", INDEX)])
+        frame = pd.read_parquet(source, filters=[("day", "<=", asof), ("symbol", "in", index_t.BROAD_ETFS)])
         source_name = f"frozen:{asof}"
     else:
         import ftshare
@@ -47,37 +52,41 @@ def inputs(asof: str, *, frozen: bool = False) -> tuple[pd.DataFrame, list[str],
         )["data"]["trade_dates"]))
         if len(calendar) < HISTORY + 1 or calendar[-1] != asof:
             raise ValueError("Cannot verify a completed execution day")
-        frame = candles(api, [INDEX], calendar[-(HISTORY + 1)], asof, "etf")
+        frame = candles(api, index_t.BROAD_ETFS, calendar[-(HISTORY + 1)], asof, "etf")
         source_name = "ftshare:read-only"
     if not calendar or calendar[-1] != asof or len(calendar) < HISTORY + 1:
         raise ValueError("Insufficient completed-session history")
     signal, execution = calendar[-2], calendar[-1]
-    frame = frame[frame.day.isin(calendar[-(HISTORY + 1):]) & frame.symbol.eq(INDEX)].copy()
-    if set(frame.day) != set(calendar[-(HISTORY + 1):]) or frame.day.duplicated().any():
+    frame = frame[frame.day.isin(calendar[-(HISTORY + 1):]) & frame.symbol.isin(index_t.BROAD_ETFS)].copy()
+    if set(frame.day) != set(calendar[-(HISTORY + 1):]) or frame.duplicated(["day", "symbol"]).any():
         raise ValueError("Index ETF history is incomplete")
-    prices = frame.set_index("day").close.astype(float).sort_index()
-    prices = prices.reindex(calendar[-(HISTORY + 1):])
-    if not np.isfinite(prices).all() or not prices.gt(0).all():
+    wide = frame.pivot(index="day", columns="symbol", values=["close", "turnover"]).sort_index()
+    wide.columns = [f"{field}_{symbol}" for field, symbol in wide.columns]
+    wide = wide.reindex(calendar[-(HISTORY + 1):])
+    if wide.isna().any().any() or not np.isfinite(wide.to_numpy()).all():
         raise ValueError("Index ETF prices are incomplete or invalid")
-    return pd.DataFrame({"price": prices}), [signal, execution], source_name
+    wide["price"] = wide[f"close_{INDEX}"]
+    return wide, [signal, execution], source_name
 
 
 def weights(data: pd.DataFrame, signal: str, policy: str,
             events: pd.DataFrame | None = None) -> dict[str, float]:
     """Return the fixed target for a signal day using only its history."""
+    policy = _policy_name(policy)
     if policy == "B":
         return {INDEX: 1.0}
     calendar = list(data.index)
+    legacy = data.copy()
+    if "price" not in legacy:
+        legacy["price"] = legacy[f"close_{INDEX}"]
     if policy == "T":
-        plan = index_track.trend_plan(data, calendar)
+        plan = index_track.trend_plan(legacy, calendar)
     elif policy == "CT":
-        plan = index_track.core_t_plan(data, calendar)
+        plan = index_track.core_t_plan(legacy, calendar)
     elif policy == "S":
-        plan = index_support.support_t_plan(data, calendar)
-    elif policy == "NT":
-        if events is None:
-            raise ValueError("NT policy requires a validated event table")
-        plan = index_t.plan(data, calendar, events)
+        plan = index_support.support_t_plan(legacy, calendar)
+    elif policy == "VP":
+        plan = index_t.plan_wide(data, calendar)
     else:
         raise ValueError(f"Unknown index paper policy: {policy}")
     return dict(plan.get(signal, {}))
@@ -86,11 +95,12 @@ def weights(data: pd.DataFrame, signal: str, policy: str,
 def run(asof: str, capital: int, policy: str, *, frozen: bool = False,
         holdings: Path | None = None, events: Path | None = None,
         output: Path | None = None) -> tuple[pd.DataFrame, dict]:
+    requested_policy = policy
+    policy = _policy_name(policy)
     data, sessions, source = inputs(asof, frozen=frozen)
     signal, execution = sessions
-    event_table = index_events.read(events) if events else None
-    target = weights(data.loc[:signal], signal, policy, event_table)
-    prices = {INDEX: float(data.loc[signal, "price"])}
+    target = weights(data.loc[:signal], signal, policy)
+    prices = {symbol: float(data.loc[signal, f"close_{symbol}"]) for symbol in target}
     if holdings:
         cash, positions = paper.account(holdings)
     else:
@@ -103,6 +113,7 @@ def run(asof: str, capital: int, policy: str, *, frozen: bool = False,
     preview.insert(4, "source", source)
     report = {
         "policy": policy,
+        "requested_policy": requested_policy,
         "capital_profile": capital,
         "signal": signal,
         "execution": execution,
@@ -110,8 +121,9 @@ def run(asof: str, capital: int, policy: str, *, frozen: bool = False,
         "weights": target,
         "read_only": True,
         "broker_order_submitted": False,
-        "national_team_boundary": (
-            "NT uses only the supplied validated event table; B/T/CT/S do not use national-team events."
+        "events_ignored": bool(events),
+        "volume_proxy_boundary": (
+            "VP uses simultaneous broad-ETF turnover surges as a transparent proxy; it does not observe or verify national-team flow."
         ),
         "t1_boundary": "The target is formed after the signal close and previewed for the next session; no same-day T+0 sale is assumed.",
     }
@@ -130,7 +142,8 @@ def main() -> None:
     parser.add_argument("--policy", choices=POLICIES, default="S")
     parser.add_argument("--frozen", action="store_true", help="Use a local frozen snapshot")
     parser.add_argument("--holdings", type=Path, help="CSV with symbol,qty and CASH")
-    parser.add_argument("--events", type=Path, help="Validated point-in-time national-team event CSV/Parquet")
+    parser.add_argument("--events", type=Path,
+                        help="Deprecated compatibility option; VP does not use external event files")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     table, report = run(**vars(args))

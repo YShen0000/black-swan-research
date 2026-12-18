@@ -993,22 +993,22 @@
     {
       "id": "CN64",
       "branch": "index",
-      "status": "blocked",
+      "status": "exploration",
       "route_refs": ["CN64"],
       "plan_file": "research/CN64-plan.md",
       "result_file": "research/INDEX_T.md",
       "depends_on": ["CN60", "CN62"],
-      "data_snapshot": "CN14 frozen ETF panel, index event validator, and FTShare minute coverage audit",
+      "data_snapshot": "CN14 frozen ETF panel and FTShare daily ETF coverage audit",
       "source_commit": "working-tree",
       "development_end": "2026-12-18",
-      "evaluation_window": "Not evaluated; event table and continuous minute data are unavailable",
+      "evaluation_window": "2017-01-03 through 2026-12-15; daily proxy only",
       "capital_profiles": ["10000", "100000", "1000000"],
       "cost_scenarios": ["not evaluated", "base", "stress"],
       "primary_baseline": "CN60 CT: 50% core plus daily tactical sleeve",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": true, "robustness": false},
-      "decision": "Keep the event-gated target generator and block any return claim until point-in-time national-team records and executable T data exist.",
-      "next_action": "Import a source-backed event table, validate publication times, then run fixed-rule execution and crisis tests without changing the rule.",
-      "stop_condition": "Do not infer events from price pressure, use later announcements, or label the daily overlay as intraday T+0."
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "Keep VP as a transparent daily proxy branch only; current sensitivity results do not justify treating it as a national-team signal or promoting it to the main strategy.",
+      "next_action": "Compare VP against buy-and-hold and fixed trend baselines by subperiod, crisis, capital profile, and cost scenario; stop if the edge is not broad-based.",
+      "stop_condition": "Do not infer real funding source from turnover, use later announcements, search thresholds after seeing returns, or label the daily overlay as intraday T+0."
     }
   ]
 }

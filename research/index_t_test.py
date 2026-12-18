@@ -1,40 +1,58 @@
 import unittest
 
+import numpy as np
 import pandas as pd
 
-from . import index_t, paper_index
+from . import index_volume, paper_index
 
 
-def event(action: str, published: str) -> pd.DataFrame:
-    return pd.DataFrame([{
-        "event_id": "e1",
-        "published_at": f"{published}T15:00:00+08:00",
-        "effective_at": f"{published}T15:00:00+08:00",
-        "instrument": index_t.index_track.INDEX,
-        "action": action,
-        "amount": 0,
-        "source": "test",
-        "source_ref": "test:e1",
-    }])
+class IndexVolumeTest(unittest.TestCase):
+    def _panel(self, days=260):
+        calendar = pd.date_range("2020-01-01", periods=days, freq="D").strftime("%Y%m%d")
+        rows = []
+        for symbol in index_volume.BROAD_ETFS:
+            for day in calendar:
+                rows.append((day, symbol, 100.0, 1000.0))
+        return calendar.tolist(), pd.DataFrame(rows, columns=["day", "symbol", "close", "turnover"]).set_index(["day", "symbol"])
 
+    def test_requires_two_etfs_to_show_a_surge(self):
+        calendar, panel = self._panel()
+        panel.loc[(calendar[-1], "510300.SH"), "turnover"] = 2500.0
+        self.assertFalse(index_volume.event_table(panel, calendar).loc[calendar[-1], "event"])
+        panel.loc[(calendar[-1], "510500.SH"), "turnover"] = 2500.0
+        self.assertTrue(index_volume.event_table(panel, calendar).loc[calendar[-1], "event"])
 
-class IndexTTest(unittest.TestCase):
-    def test_future_event_does_not_activate(self):
-        calendar = ["20240102", "20240103"]
-        frame = pd.DataFrame({"price": [100.0, 100.0]}, index=calendar)
-        self.assertEqual(index_t.plan(frame, calendar, event("buy", "20240103")), {})
+    def test_current_volume_does_not_change_prior_signal(self):
+        calendar, panel = self._panel()
+        base = index_volume.event_table(panel, calendar)
+        changed = panel.copy()
+        changed.loc[(calendar[-1], "510300.SH"), "turnover"] = 999999.0
+        changed_table = index_volume.event_table(changed, calendar)
+        pd.testing.assert_frame_equal(base.iloc[:-1], changed_table.iloc[:-1])
 
-    def test_public_buy_activates_core_after_history_is_ready(self):
-        calendar = pd.date_range("2023-01-01", periods=220, freq="D").strftime("%Y%m%d").tolist()
-        frame = pd.DataFrame({"price": 100.0}, index=calendar)
-        targets = index_t.plan(frame, calendar, event("buy", calendar[0]))
-        self.assertEqual(targets[calendar[-1]], {index_t.index_track.INDEX: 0.5})
+    def test_plan_is_cash_before_event_and_basket_after_event(self):
+        calendar, panel = self._panel()
+        panel.loc[(calendar[-1], "510300.SH"), "turnover"] = 2500.0
+        panel.loc[(calendar[-1], "510500.SH"), "turnover"] = 2500.0
+        targets = index_volume.plan(panel, calendar)
+        self.assertNotIn(calendar[-2], targets)
+        panel.loc[(calendar[-2], "510300.SH"), "turnover"] = 2500.0
+        panel.loc[(calendar[-2], "510500.SH"), "turnover"] = 2500.0
+        targets = index_volume.plan(panel, calendar)
+        self.assertIn(calendar[-1], targets)
+        self.assertEqual(set(targets[calendar[-1]]), {"510300.SH", "510500.SH"})
 
-    def test_paper_nt_requires_events(self):
-        data = pd.DataFrame({"price": [100.0] * 260},
-                            index=pd.date_range("2020-01-01", periods=260, freq="D").strftime("%Y%m%d"))
-        with self.assertRaises(ValueError):
-            paper_index.weights(data, data.index[-1], "NT")
+    def test_event_alias_is_not_required_for_volume_proxy(self):
+        calendar, panel = self._panel()
+        panel.loc[(calendar[-1], "510300.SH"), "turnover"] = 2500.0
+        panel.loc[(calendar[-1], "510500.SH"), "turnover"] = 2500.0
+        wide = panel["close"].unstack().add_prefix("close_").join(
+            panel["turnover"].unstack().add_prefix("turnover_")
+        )
+        self.assertEqual(
+            paper_index.weights(wide, calendar[-1], "VP"),
+            paper_index.weights(wide, calendar[-1], "NT"),
+        )
 
 
 if __name__ == "__main__":
