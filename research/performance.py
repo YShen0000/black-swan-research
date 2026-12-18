@@ -1,0 +1,215 @@
+"""Offline daily account replays for the studio. No interpolation of summary statistics."""
+import json
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+import numpy as np
+import pandas as pd
+
+from . import (cn61, cn65, cn68, etf_frequency, etf_pools, index_support, index_track,
+               index_volume, lab, pool_backtest as pool)
+from .execution import simulate
+from .forward import checksum
+from .freeze import ROOT, digest
+from .run import metrics
+
+
+STORE = ROOT/'studio'/'performance'
+ARCHIVES = ('pool_cash', 'etf_timing', 'pool_backtest', 'etf_frequency', 'index_track',
+            'index_support', index_volume.ARCHIVE_NAME, 'cn68')
+SCENARIOS = {settings: key for key, settings in lab.SCENARIOS.items()}
+STRATEGIES = {
+    'CN46:P3': ('逐月池 · 双月确认退出', '观察'),
+    'CN46:P0': ('逐月池 · 波动预算轮动', '对照'),
+    'CN46:S75': ('逐月池 · 股票恒定七五折', '对照'),
+    'CN64:VP': ('宽基放量共振 v3', '探索'),
+    'CN60:T': ('沪深 300 · 200 日趋势', '对照'),
+    'CN60:CT': ('半仓底仓 + 日线机动', '否决'),
+    'CN62:S': ('回撤触发底仓 + 日线机动', '否决'),
+    'CN68:POOL20_EW': ('成交额前 20 等权', '对照'),
+    'CN68:MOM20': ('动量选股', '否决'),
+    'CN68:LOW_RV20': ('低波动选股', '否决'),
+    'CN68:LOW_DOWN20': ('低下行风险选股', '否决'),
+    'CN68:COMPOSITE20': ('合成因子 20 席', '否决'),
+    'CN68:TREND_COMPOSITE20': ('合成因子 + 市场趋势', '否决'),
+    'CN21:V': ('六 ETF · 波动预算轮动', '对照'),
+    'CN21:EQ6': ('六 ETF · 等权', '对照'),
+    'CN21:DS': ('下行风险均衡', '否决'),
+    'CN21:BR': ('收盘突破', '否决'),
+    'CN21:RV': ('趋势内反转', '否决'),
+    'CN21:ML': ('滚动岭回归', '否决'),
+    'CN21:MIX': ('下行风险 + 岭回归各半', '否决'),
+    'CN22:FIX': ('固定三因子打分', '对照'),
+    'CN22:MLC': ('岭回归 · 黄金留现', '对照'),
+    'CN22:FIXC': ('固定打分 · 黄金留现', '对照'),
+    'CN38:P0': ('固定池 · 波动预算轮动', '旧对照'),
+    'CN38:P1': ('固定池 · 单月退出', '旧对照'),
+    'CN38:P3': ('固定池 · 双月确认退出', '旧对照'),
+    'CN63:P0_quarterly': ('固定池 · P0 季调', '否决'),
+    'CN63:P3_quarterly': ('固定池 · P3 季调', '否决'),
+    'CN63:P0_semiannual': ('固定池 · P0 半年调', '否决'),
+    'CN63:P3_semiannual': ('固定池 · P3 半年调', '否决'),
+}
+
+
+def sources():
+    files = [ROOT/f'{name}.{suffix}' for name in ARCHIVES for suffix in ('json', 'csv')]
+    files.extend(Path(__file__).with_name(name+'.py') for name in (
+        'performance', 'lab', 'execution', 'pool_backtest', 'etf_frequency', 'etf_pools', 'index_track',
+        'index_support', 'index_volume', 'cn61', 'cn65', 'cn68', 'price_factor_backtest', 'stock_universe',
+        'price_factor_audit', 'stock_panel', 'model', 'run', 'forward', 'freeze', 'validation'))
+    return {path.name: digest(path) for path in files}
+
+
+def account(days, capital, daily, reference=None):
+    if not daily.index.equals(pd.Index(days)) or not daily.index.is_monotonic_increasing or not daily.index.is_unique:
+        raise ValueError('交易日缺失、重复或错位')
+    wealth, cash = daily.wealth, daily.cash
+    if (len(days) < 2 or wealth.iloc[0] != capital or not np.isfinite(daily[['wealth', 'cash']]).all().all()
+            or wealth.min() <= 0 or cash.min() < -1e-7 or (cash - wealth).max() > 1e-7):
+        raise ValueError('账户初值、净值或现金异常')
+    years = (pd.Timestamp(days[-1]) - pd.Timestamp(days[0])).days / 365.25
+    cagr, dd = metrics(wealth.pct_change(fill_method=None).iloc[1:], years)
+    exposure = float((1 - cash / wealth).iloc[1:].mean())
+    if reference is not None:
+        if not np.allclose([cagr, dd, exposure], reference, atol=1e-8, rtol=0):
+            raise ValueError(f'曲线与原年化、最大回撤或平均仓位不符：{reference}')
+    return dict(start=days[0], cagr=cagr, dd=dd, exposure=exposure, nav=(wealth/capital).round(10).tolist())
+
+
+def references(hashes):
+    checks = {}
+    for name in ARCHIVES:
+        report = json.loads((ROOT/f'{name}.json').read_bytes())
+        if name != 'pool_backtest' and (report['csv_sha256'] != hashes[name+'.csv'] or
+                not lab.SNAPSHOT.items() <= report['sources'].items()):
+            raise ValueError(f'{name} 归档指纹不符')
+        if name == 'pool_cash':
+            continue
+        if name == 'etf_timing':
+            rows = pd.DataFrame(report['results']).query("clock == 'halt'")
+        else:
+            rows = pd.read_csv(ROOT/f'{name}.csv')
+        for row in rows.to_dict('records'):
+            key = row.get('key') or row.get('strategy') or row['method']
+            scenario = row['scenario']
+            if name == 'cn68':
+                scenario = SCENARIOS[cn61.SCENARIOS[scenario]]
+            identity = (name, row['capital'], scenario, key, row.get('frequency'))
+            if identity in checks:
+                raise ValueError(f'重复账户：{identity}')
+            exposure = (1-row['cash_exposure'] if 'cash_exposure' in row
+                        else row.get('mean_exposure', row.get('exposure')))
+            checks[identity] = (row['cagr'], row.get('dd', row.get('max_dd', row.get('max_drawdown'))), exposure)
+    return checks
+
+
+def build():
+    hashes = sources()
+    checks = references(hashes)
+    calendar, panel, bars, flags, limits = lab.load()
+    months = index_track.month_ends(calendar)
+    start = months[0]
+    dates = calendar[calendar.index(start):]
+    books = {(capital, scenario): {} for capital in lab.CAPITALS for scenario in lab.SCENARIOS}
+    bridge = pd.read_csv(ROOT/'pool_cash.csv', dtype={'day': str}, float_precision='round_trip')
+    for (capital, scenario, key), rows in bridge.groupby(['capital', 'scenario', 'key']):
+        opening = pd.DataFrame([dict(day=start, wealth=capital, cash=capital)])
+        ledger = pd.concat([opening, rows[['day', 'wealth', 'cash']]]).set_index('day')
+        books[capital, scenario]['CN46:'+key] = account(dates, capital, ledger,
+            checks['etf_timing', capital, scenario, key, None])
+
+    print('CN38 / 60 / 62 / 63 / 64 · ETF 与同期基准', flush=True)
+    index_plans = index_support.plans(calendar, panel)
+    wide = panel.loc[panel.index.get_level_values('symbol').isin(index_volume.BROAD_ETFS)]
+    volume = index_volume.plan(wide, calendar)
+    volume_start = calendar[index_volume.TREND_WINDOW-1]
+    for capital, symbols in etf_pools.POOLS.items():
+        base, rejected = pool.pool_plans(calendar, panel, symbols)
+        if rejected or sorted(base) != months:
+            raise ValueError('固定池日历或缺窗状态改变')
+        states = pool.states(panel, calendar, months, symbols)
+        fixed = {'P0': base, **{key: pool.overlay(base, states, key, rejected, symbols) for key in ('P1', 'P3')}}
+        for scenario, (multiplier, delay) in lab.SCENARIOS.items():
+            book = books[capital, scenario]
+
+            def index_account(plan, first, reference=None):
+                days = calendar[calendar.index(first):]
+                daily, _, _, gaps = simulate(capital, plan, days, bars, flags, multiplier, delay, limits=limits)
+                if gaps:
+                    raise ValueError('指数账户存在未解释权益')
+                return account(days, capital, daily, reference)
+
+            for key, plan in index_plans.items():
+                name, code = ('index_support', 'CN62') if key == 'S' else ('index_track', 'CN60')
+                book[code+':'+key] = index_account(plan, start, checks[name, capital, scenario, key, None])
+            book['CN64:VP'] = index_account(volume, volume_start,
+                checks[index_volume.ARCHIVE_NAME, capital, scenario, 'volume_proxy', None])
+            for first in (volume_start, months[1]):
+                plan = {day: {index_track.INDEX: 1.} for day in [first, *months] if day >= first}
+                book['B:'+first] = index_account(plan, first)
+            for key, plan in fixed.items():
+                daily, _, _ = pool.account(capital, plan, dates, bars, flags, limits, scenario)
+                book['CN38:'+key] = account(dates, capital, daily, checks['pool_backtest', capital, scenario, key, None])
+            for freq, every in etf_frequency.FREQUENCIES.items():
+                if every == 1:
+                    continue
+                for key in ('P0', 'P3'):
+                    plan = etf_frequency.sampled_plan(months, base, states, every, key, symbols)
+                    daily, _, _ = pool.account(capital, plan, dates, bars, flags, limits, scenario)
+                    book[f'CN63:{key}_{freq}'] = account(dates, capital, daily,
+                        checks['etf_frequency', capital, scenario, key, freq])
+
+    print('CN21 / 22 · 六 ETF 实验室', flush=True)
+    ledgers = []
+    result, _ = lab.experiment(['DS', 'BR', 'RV', 'ML', 'FIX'], {'DS': 50, 'ML': 50},
+                               progress=lambda message: None, ledger_log=ledgers)
+    for ledger, row in zip(ledgers, result['rows'], strict=True):
+        key, capital, scenario = row['key'], row['capital'], row['scenario']
+        code = 'CN22' if key in ('FIX', 'MLC', 'FIXC') else 'CN21'
+        books[capital, scenario][code+':'+key] = account(dates, capital, ledger.set_index('day'),
+            [row['cagr'], row['dd'], row['exposure']])
+
+    print('CN68 · 更正股票池', flush=True)
+    ledgers = []
+    cn61.run(rights=cn65.ISSUES, inputs=lambda: cn68.load_execution_inputs(loader=cn68.corrected), ledger_log=ledgers)
+    for ledger in ledgers:
+        row = ledger.iloc[0]
+        scenario = SCENARIOS[cn61.SCENARIOS[row.scenario]]
+        books[row.capital, scenario]['CN68:'+row.key] = account(dates[dates.index(months[1]):], row.capital,
+            ledger.set_index('day'), checks['cn68', row.capital, scenario, row.key, None])
+    if hashes != sources():
+        raise ValueError('回放期间源文件变更')
+    expected = set(STRATEGIES) | {'CN60:B', 'B:'+volume_start, 'B:'+months[1]}
+    for identity, book in books.items():
+        if book.keys() != expected:
+            raise ValueError(f'策略账户不完整：{identity} {expected.symmetric_difference(book)}')
+        for key in STRATEGIES:
+            first = book[key]['start']
+            benchmark = 'CN60:B' if first == start else 'B:'+first
+            if book[benchmark]['start'] != first or len(book[benchmark]['nav']) != len(book[key]['nav']):
+                raise ValueError(f'同期基准不匹配：{key}')
+            book[key]['benchmark'] = benchmark
+    STORE.mkdir(parents=True, exist_ok=True)
+    for (capital, scenario), book in books.items():
+        payload = dict(capital=capital, scenario=scenario, days=calendar[calendar.index(volume_start):],
+                       accounts=book, strategies=STRATEGIES, sources=hashes)
+        with NamedTemporaryFile('w', dir=STORE, delete=False) as stream:
+            json.dump(dict(payload=payload, sha256=checksum(payload)), stream, allow_nan=False)
+        Path(stream.name).replace(STORE/f'{capital}-{scenario}.json')
+    print(f'{len(books)} 组账户，每组 {len(book)} 条净值（含不同起点的基准）')
+
+
+def read(capital, scenario):
+    if capital not in lab.CAPITALS or scenario not in lab.SCENARIOS:
+        raise ValueError('未知本金或情景')
+    saved = json.loads((STORE/f'{capital}-{scenario}.json').read_bytes())
+    payload = saved['payload']
+    if (checksum(payload) != saved['sha256'] or payload['sources'] != sources()
+            or (payload['capital'], payload['scenario']) != (capital, scenario)):
+        raise ValueError('净值数据已变更，请重新生成')
+    return payload
+
+
+if __name__ == '__main__':
+    build()

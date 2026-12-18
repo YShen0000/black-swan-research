@@ -14,7 +14,7 @@ import pandas as pd
 
 from . import (catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
-               limit_gaps, strategy_catalog, swan_history, swan_increment)
+               limit_gaps, performance, strategy_catalog, swan_history, swan_increment)
 from .forward import checksum
 from .freeze import ROOT, digest
 
@@ -238,6 +238,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send((HERE/'studio.html').read_bytes(), 'text/html')
         if self.path == '/dividend-notices.csv':
             return self.send((HERE/'dividend_notices.csv').read_bytes(), 'text/csv')
+        match = re.fullmatch(r'/api/performance/(10000|100000|1000000)/(base|stress|delay)', self.path)
+        if match:
+            try:
+                return self.send(performance.read(int(match[1]), match[2]))
+            except (OSError, KeyError, ValueError, TypeError):
+                return self.send({'error': '净值文件缺失或校验不符，请运行 python3 -m research.performance'}, code=409)
         if self.path == '/api/state':
             return self.send(dict(routes=self.server.routes, branches=self.server.branches, presets=PRESETS,
                                   catalog=self.server.strategy_catalog, experiments=self.server.experiments,

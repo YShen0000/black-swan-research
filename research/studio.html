@@ -404,6 +404,38 @@
       .home #side, .home #rail {
         display: none;
       }
+      #performance {
+        margin-bottom: 14px;
+      }
+      #performance h2, #performance h3 { margin: 0 }
+      .performance-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(336px, 31%);
+        gap: 20px;
+        margin-top: 14px;
+      }
+      .performance-body > div { min-width: 0 }
+      #records { max-height: 440px; margin-top: 8px }
+      #records thead { position: sticky; top: 0; z-index: 2 }
+      #records td:first-child, #records th:first-child { position: static; white-space: normal }
+      #records td { padding: 5px 4px }
+      #records tr:hover td { background: #eff6f6 }
+      #records button { text-align: left; width: 100%; padding: 3px 5px }
+      #records small { font-weight: 400; overflow-wrap: anywhere }
+      #comparison select { max-width: 100% }
+      .track-label { display: inline-block; width: 19px; vertical-align: middle; margin-right: 6px; border-top: 3px solid #00786a }
+      .track-label.reference { border-top: 3px dashed #a55b14 }
+      #comparison .summary { margin: 10px 0 }
+      #comparison .summary td, #comparison .summary th { padding: 6px }
+      #comparison .summary td:first-child { font-weight: 600 }
+      #comparison #plot { touch-action: pan-y; cursor: crosshair }
+      #comparison #cursor { min-height: 22px; color: #244852 }
+      #comparison .hint { margin-bottom: 0; font-size: 12px }
+      #comparison .spread > b { font-size: 16px }
+      @media (max-width: 1020px) {
+        .performance-body { grid-template-columns: minmax(0, 1fr); gap: 12px }
+        #records { max-height: 258px }
+      }
       .dashboard, .metrics, .directions button {
         display: grid;
         gap: 12px;
@@ -697,6 +729,7 @@
       }
       function show(next, copy) {
         const firstLoad = !view
+        window.onresize = null
         if (view === 'home' || next === 'home') window.scrollTo(0, 0)
         view = next
         $('stage').oninput = null
@@ -728,7 +761,8 @@
           blocked:'受阻', audited:'已审计', rejected:'已否决', retired:'已退役', live_eligible:'具备准入资格', live:'实盘'}
         const filtered = statuses => state.experiments.filter(item => !statuses.length || statuses.includes(item.status))
         const largest = Math.max(1, ...state.branches.map(item => item.evidence.length))
-        $('stage').innerHTML = `<div class="metrics" role="group" aria-label="按登记状态筛选实验">${groups.map(([key,label,statuses]) =>
+        $('stage').innerHTML = `<section id="performance" class="panel" aria-label="策略表现"></section>
+          <div class="metrics" role="group" aria-label="按登记状态筛选实验">${groups.map(([key,label,statuses]) =>
           `<button data-filter="${key}" aria-controls="tracking" aria-pressed="${key === tracking}">${label}<b>${filtered(statuses).length}</b></button>`).join('')}</div>
           <div class="dashboard"><div>${panel(`<div class="row spread"><h2 id="trackingTitle"></h2><a href="/registry" target="_blank">注册表 ↗</a></div>
             <small>点上方数字筛选，点实验查看复盘。审计完成不代表通过准入。</small><div id="tracking" aria-labelledby="trackingTitle"></div>`)}
@@ -739,6 +773,7 @@
           <div>${panel(`<div class="row spread"><h2>数据检查</h2><button class="chip" id="verify">重新核验</button></div><div id="health" aria-live="polite"></div>`)}
           ${panel(`<div class="row spread"><h2>本机运行</h2><button class="chip" id="allJobs">实验室 →</button></div>
             <div id="recent"></div><button class="primary full" id="create">＋ 新建实验</button>`)}</div></div>`
+        performanceView()
         function selectGroup(key) {
           tracking = key
           const [,label,statuses] = groups.find(group => group[0] === key)
@@ -783,6 +818,107 @@
         homeHealth('缓存结果')
         if (firstLoad) homeJobs()
         else refreshQueue().catch(error)
+      }
+      const comparison = {key:'CN46:P3', group:'', reference:'', loss:false}
+      const portfolios = {
+        CN46:'逐月 ETF 池', CN64:'放量共振', CN60:'宽基跟踪', CN62:'压力触发', CN68:'更正股票池',
+        CN21:'六 ETF 实验', CN22:'学习模型对照', CN38:'历史固定池', CN63:'调仓频率',
+      }
+      const isoDay = day => day.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3')
+      async function performanceView() {
+        window.onresize = null
+        const root = $('performance')
+        root.innerHTML = `<div class="row spread"><h2>策略表现 <small>历史模拟 · 费后收盘净值</small></h2>
+          <div class="row">${[10000,100000,1000000].map(size => `<button data-principal="${size}" aria-pressed="${size===capital}" class="${size===capital?'active':''}">${size/10000} 万</button>`).join('')}
+          <select aria-label="交易情景" id="perfScenario">${['base','stress','delay'].map(key => `<option value="${key}" ${key===scenario?'selected':''}>${key==='base'?'正常费用':labels[key]}</option>`).join('')}</select></div></div>
+          <div id="performanceBody" role="status">正在核对本机逐日账户与基准…</div>`
+        const body = $('performanceBody')
+        root.querySelectorAll('[data-principal]').forEach(button => button.onclick = () => {
+          capital = Number(button.dataset.principal)
+          performanceView()
+        })
+        $('perfScenario').onchange = event => { scenario = event.target.value; performanceView() }
+        try {
+          const data = await api(`/api/performance/${capital}/${scenario}`)
+          if (!body.isConnected) return
+          body.removeAttribute('role')
+          body.className = 'performance-body'
+          const keys = Object.keys(data.strategies)
+          body.innerHTML = `<div id="comparison"></div><div><div class="row spread"><h3>策略记录 · ${keys.length} 版</h3>
+            <select id="perfGroup" aria-label="按实验筛选"><option value="">全部实验</option>${Object.entries(portfolios).map(([code,title]) => `<option value="${code}" ${code===comparison.group?'selected':''}>${code} · ${title}</option>`).join('')}</select></div>
+            <div id="records" class="scroll"></div><small>不同实验起点可能不同。已撤回的旧股票池不参与对比。</small></div>`
+          function listRecords() {
+            const subset = keys.filter(key => !comparison.group || key.startsWith(comparison.group+':'))
+            if (!subset.includes(comparison.key)) comparison.key = subset[0]
+            $('records').innerHTML = `<table><thead><tr><th>策略 / 结论</th><th>年化</th><th>最大回撤</th></tr></thead><tbody>${subset.map(key => {
+              const row = data.accounts[key], [title,status] = data.strategies[key]
+              return `<tr><td><button data-strategy="${esc(key)}">${esc(title)}<small>${esc(key.replace(':',' · '))} · ${esc(status)}</small></button></td><td>${pct(row.cagr)}</td><td>${pct(row.dd)}</td></tr>`
+            }).join('')}</tbody></table>`
+            $('records').querySelectorAll('[data-strategy]').forEach(button => button.onclick = () => {
+              comparison.key = button.dataset.strategy
+              comparePerformance(data)
+              if (matchMedia('(max-width: 1020px)').matches) $('comparison').scrollIntoView({block:'start'})
+            })
+            comparePerformance(data)
+            const active = $('records').querySelector('.focus')
+            $('records').scrollTop += active.getBoundingClientRect().top - $('records').getBoundingClientRect().top - $('records').querySelector('thead').offsetHeight
+          }
+          $('perfGroup').onchange = event => { comparison.group = event.target.value; listRecords() }
+          listRecords()
+        } catch (reason) {
+          if (body.isConnected) body.textContent = '策略表现不可用：' + reason.message
+        }
+      }
+      function comparePerformance(data) {
+        const {key,loss} = comparison, [code,method] = key.split(':'), row = data.accounts[key]
+        const [title,status] = data.strategies[key]
+        const days = data.days.slice(data.days.indexOf(row.start))
+        const choices = [row.benchmark, ...Object.keys(data.strategies).filter(other => other !== key && data.accounts[other].start === row.start)]
+        if (!choices.includes(comparison.reference) || comparison.reference.startsWith('B:')) comparison.reference = row.benchmark
+        const ref = comparison.reference, base = data.accounts[ref]
+        const label = other => other===row.benchmark ? '沪深 300 ETF · 510300' : other+' · '+data.strategies[other][0]
+        const notes = {
+          CN46:'按当时可用产品逐月筛池，已修正停牌口径。低回撤要结合现金占比看。',
+          CN64:'宽基放量只是代理，不证明资金身份。此处为 v3 日线回放，不是盘中做 T。',
+          CN68:'已更正 2024 年股票池，按放弃配股模拟。小额账户可能因整手限制长期持有现金。',
+          CN38:'固定池使用了期末筛选信息，仅作历史对照。逐月筛池见 CN46。',
+          CN63:'沿用 CN38 期末筛选的固定池，只作调仓频率对照。',
+          CN21:'六 ETF 缺窗时留现金。混合版为事后探索，不是独立验证。',
+          CN22:'滚动模型与固定打分共用特征和预算，黄金留现版本不递补。',
+          CN60:'信号收盘确定，最早次日成交。日线机动仓不等同于盘中做 T。',
+          CN62:'价格回撤触发，不代表观测到真实资金流。',
+        }
+        const gap = (row.cagr-base.cagr)*100
+        const summary = (item, name, style) => `<tr><td><span class="track-label ${style}"></span>${name}</td><td>${pct(item.nav.at(-1)-1)}</td><td>${pct(item.cagr)}</td><td>${pct(item.dd)}</td><td>${pct(item.exposure)}</td></tr>`
+        $('comparison').innerHTML = `<div class="row spread"><b>${esc(title)} ${tag(status)}</b><a href="/docs/${code}" target="_blank">${code} · ${esc(method)} 复盘 ↗</a></div>
+          <small>${isoDay(row.start)} — ${isoDay(days.at(-1))} · ${money(days.length-1)} 个收益日 · 非样本外</small>
+          <div class="scroll summary"><table><thead><tr><th>费后</th><th>累计收益</th><th>年化</th><th>最大回撤</th><th title="所有非现金资产合计占净值的日均比例">平均仓位</th></tr></thead><tbody>${summary(row,'策略','')}${summary(base,'基准','reference')}</tbody></table></div>
+          <div class="row spread"><select id="perfReference" aria-label="同期基准">${choices.map(other => `<option value="${esc(other)}" ${other===ref?'selected':''}>基准：${esc(label(other))}</option>`).join('')}</select>
+          <div class="row">${['净值','回撤'].map((text,index) => `<button class="chip ${Boolean(index)===loss?'active':''}" aria-pressed="${Boolean(index)===loss}" data-loss="${index}">${text}</button>`).join('')}</div></div>
+          <div id="plot"></div><small id="cursor"></small>
+          ${loss?'<small>红虚线为 −15% 回撤参考，不是止损规则。</small>':''}
+          <div class="row spread"><strong>年化差 ${gap>0?'+':''}${gap.toFixed(2)} 个百分点</strong><button class="chip" id="navExport">下载逐日净值 CSV ↓</button></div>
+          <div class="hint">${notes[code]} ${ref===row.benchmark?'基准按同本金、同费用和延迟模拟沪深 300 ETF，月末目标 100%，不是指数点位。':`对照：${esc(label(ref))}。${ref.startsWith(code+':')?'':notes[ref.split(':')[0]]}`}</div>`
+        $('records').querySelectorAll('[data-strategy]').forEach(button => {
+          const selected = button.dataset.strategy === key
+          button.closest('tr').classList.toggle('focus', selected)
+          button.setAttribute('aria-pressed', selected)
+        })
+        $('perfReference').onchange = event => { comparison.reference = event.target.value; comparePerformance(data) }
+        $('comparison').querySelectorAll('[data-loss]').forEach(button => button.onclick = () => {
+          comparison.loss = button.dataset.loss === '1'
+          comparePerformance(data)
+        })
+        $('navExport').onclick = () => {
+          const benchmark = ref === row.benchmark ? '510300.SH' : ref
+          const csv = [`date,${key},${benchmark}`, ...days.map((day,index) => `${isoDay(day)},${row.nav[index]},${base.nav[index]}`)].join('\n')
+          const link = document.createElement('a')
+          link.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
+          link.download = `nav-${code}-${method}-vs-${benchmark.replace(':','-')}-${capital}-${scenario}.csv`
+          link.click()
+          URL.revokeObjectURL(link.href)
+        }
+        curveChart(days, {基准:base.nav, 策略:row.nav}, {基准:'#a55b14', 策略:'#00786a'}, '策略', loss, '基准')
       }
       function homeHealth(label) {
         const data = state.data_health || {}, source = state.source_health || {}
@@ -1778,54 +1914,75 @@
         })
       }
       function plot() {
-        const days = result.days,
-          series = {}
-        let low = drawdown ? -0.15 : 1,
-          high = drawdown ? 0 : 1
-        for (const key of Object.keys(result.plans)) {
-          if (hidden.has(key)) continue
+        const accounts = Object.fromEntries(Object.keys(result.plans).filter(key => !hidden.has(key))
+          .map(key => [key, result.curves[key + '_' + capital + '_' + scenario]]))
+        curveChart(result.days, accounts, colors, focus, drawdown)
+      }
+      function curveChart(days, accounts, palette, highlight, loss, dashed) {
+        const series = {}, target = $('plot')
+        let low = loss ? -0.15 : 1, high = loss ? 0 : 1
+        for (const [key,nav] of Object.entries(accounts)) {
+          if (nav.length !== days.length) throw Error('净值与交易日未对齐')
           let peak = 1
-          const values = result.curves[key + '_' + capital + '_' + scenario].map((value) => {
+          const values = nav.map((value) => {
             peak = Math.max(value, peak)
-            return drawdown ? value / peak - 1 : value
+            return loss ? value / peak - 1 : value
           })
           series[key] = values
           low = Math.min(low, ...values)
           high = Math.max(high, ...values)
         }
-        const width = Math.max(300, $('plot').clientWidth),
+        if (!Object.keys(series).length) {
+          window.onresize = null
+          target.textContent = '请至少勾选一条曲线'
+          $('cursor').textContent = ''
+          return
+        }
+        if (high === low) { high += .01; low -= .01 }
+        const width = Math.max(280, target.clientWidth),
           left = 46,
           span = width - left - 12,
           xpos = (index) => left + (span * index) / (days.length - 1),
           ypos = (value) => 12 + (194 * (high - value)) / Math.max(0.001, high - low),
-          format = (value) => (drawdown ? (value * 100).toFixed(1) + '%' : value.toFixed(2))
+          format = (value) => (loss ? (value * 100).toFixed(1) + '%' : value.toFixed(2))
         let html = ''
         for (let tick = 0; tick <= 4; tick++) {
           const value = low + ((high - low) * tick) / 4,
             height = ypos(value)
           html += `<path d="M${left} ${height}h${span}" stroke="#e1e8ea"/><text x="0" y="${height + 4}">${format(value)}</text>`
         }
-        for (let year = 2018; year <= 2026; year += width < 500 ? 3 : 2) {
-          const index = days.findIndex((day) => day.startsWith(year))
-          html += `<text x="${xpos(index)}" y="228">${year}</text>`
+        const ticks = Math.min(6, Math.floor(span/75))
+        for (let tick = 0; tick <= ticks; tick++) {
+          const index = Math.round((days.length-1)*tick/ticks)
+          html += `<text text-anchor="${tick===ticks?'end':tick?'middle':'start'}" x="${xpos(index)}" y="228">${isoDay(days[index]).slice(0,7)}</text>`
         }
-        if (drawdown) html += `<path d="M${left} ${ypos(-0.15)}h${span}" stroke="#c3493d" stroke-dasharray="4 4"/>`
+        if (loss) html += `<path d="M${left} ${ypos(-0.15)}h${span}" stroke="#c3493d" stroke-dasharray="4 4"/>`
         for (const [key, values] of Object.entries(series))
-          html += `<polyline fill="none" stroke="${colors[key]}" stroke-width="${key === focus ? 2.4 : 1.25}" points="${values.map((value, index) => xpos(index).toFixed(1) + ',' + ypos(value).toFixed(1)).join(' ')}"/>`
-        $('plot').innerHTML = Object.keys(series).length
-          ? `<svg viewBox="0 0 ${width} 238">${html}<path id="guide" stroke="#536d76"/></svg>`
-          : '请至少勾选一条曲线'
-        $('plot').onpointermove = (event) => {
-          if (!$('guide')) return
-          const point = ((event.clientX - $('plot').getBoundingClientRect().left) / $('plot').clientWidth) * width
-          const index = Math.round(Math.max(0, Math.min(1, (point - left) / span)) * (days.length - 1))
+          html += `<polyline fill="none" stroke="${palette[key]}" ${key===dashed?'stroke-dasharray="5 3"':''} stroke-width="${key === highlight ? 2.1 : 1.5}" points="${values.map((value, index) => xpos(index).toFixed(1) + ',' + ypos(value).toFixed(1)).join(' ')}"/>`
+        target.innerHTML = `<svg viewBox="0 0 ${width} 238" role="slider" tabindex="0" aria-label="${loss?'回撤':'净值'}，左右键逐日查看" aria-valuemin="0" aria-valuemax="${days.length-1}">${html}<path id="guide" stroke="#536d76"/></svg>`
+        const svg = target.firstElementChild
+        let index = days.length-1
+        function inspect(position) {
+          index = Math.max(0, Math.min(days.length-1, position))
           $('guide').setAttribute('d', `M${xpos(index)} 12v194`)
-          $('cursor').textContent =
-            days[index] +
-            ' · ' +
-            Object.entries(series)
-              .map(([key, values]) => key + ' ' + format(values[index]))
-              .join('  ')
+          const detail = Object.entries(series).map(([key,values]) => key+' '+(loss?pct(values[index]):values[index].toFixed(4)))
+          $('cursor').textContent = [isoDay(days[index]), ...detail].join('  ·  ')
+          svg.setAttribute('aria-valuenow', index)
+          svg.setAttribute('aria-valuetext', $('cursor').textContent)
+        }
+        svg.onpointerdown = svg.onpointermove = event => {
+          const point = ((event.clientX - target.getBoundingClientRect().left) / target.clientWidth) * width
+          inspect(Math.round((point-left)/span*(days.length-1)))
+        }
+        svg.onkeydown = event => {
+          const position = {ArrowLeft:index-1, ArrowRight:index+1, Home:0, End:days.length-1}[event.key]
+          if (position === undefined) return
+          event.preventDefault()
+          inspect(position)
+        }
+        inspect(index)
+        window.onresize = () => {
+          if (target.isConnected && svg.isConnected) curveChart(days, accounts, palette, highlight, loss, dashed)
         }
       }
       document

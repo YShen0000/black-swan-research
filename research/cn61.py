@@ -157,7 +157,7 @@ def _gate(results: pd.DataFrame) -> list[dict]:
     return rows
 
 
-def run(*, rights=(), inputs=load_execution_inputs) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+def run(*, rights=(), inputs=load_execution_inputs, ledger_log=None) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     panel, manifest, bars, flags, limits = inputs()
     calendar, etf_panel, _, _, _ = lab.load()
     plans, selections, trend = build_cn61_plans(panel, manifest, etf_panel)
@@ -201,6 +201,8 @@ def run(*, rights=(), inputs=load_execution_inputs) -> tuple[pd.DataFrame, pd.Da
                 if gaps or daily.cash.min() < -1e-7:
                     raise ValueError(f"Account mismatch: {method} {capital} {scenario}")
                 reconcile(daily, orders, holdings, capital)
+                if ledger_log is not None:
+                    ledger_log.append(daily.reset_index().assign(key=method, capital=capital, scenario=scenario))
                 returns = daily.wealth.pct_change(fill_method=None).iloc[1:]
                 if rights:
                     cagr, drawdown = metrics(returns, years)
