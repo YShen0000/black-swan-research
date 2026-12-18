@@ -398,6 +398,100 @@
       button:focus-visible {
         outline: 3px solid #d99330;
       }
+      .layout.home {
+        display: block;
+      }
+      .home #side, .home #rail {
+        display: none;
+      }
+      .dashboard, .metrics, .directions button {
+        display: grid;
+        gap: 12px;
+      }
+      .dashboard {
+        grid-template-columns: minmax(0, 1.75fr) minmax(310px, 1fr);
+        align-items: start;
+      }
+      .dashboard > div {
+        min-width: 0;
+      }
+      .metrics {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        margin-bottom: 14px;
+      }
+      .metrics button {
+        text-align: left;
+        border-radius: 9px;
+        border-color: #dce4e7;
+        padding: 12px 16px;
+        color: #405e69;
+      }
+      .metrics button[aria-pressed='true'] {
+        background: #153e47;
+        border-color: #153e47;
+        color: white;
+      }
+      .metrics b {
+        display: block;
+        font-size: 26px;
+        line-height: 1.2;
+        margin-top: 4px;
+      }
+      .dashboard h2, .dashboard .item {
+        margin: 0;
+      }
+      .dashboard .item {
+        padding: 10px 6px;
+      }
+      .dashboard .item + .item {
+        border-top-color: #e5ecee;
+      }
+      .dashboard .item b {
+        margin: 3px 0;
+      }
+      .dashboard .item small {
+        font-size: 13px;
+      }
+      #tracking {
+        max-height: 52vh;
+        overflow: auto;
+      }
+      .directions button {
+        grid-template-columns: 1.2fr 1.3fr 1fr 3em;
+        align-items: center;
+        padding-block: 7px;
+      }
+      .directions .tag {
+        justify-self: start;
+      }
+      .directions small {
+        text-align: right;
+      }
+      .track, .track span {
+        display: block;
+        border-radius: 4px;
+        background: #edf2f4;
+        height: 7px;
+      }
+      .track span {
+        background: #378a86;
+      }
+      @media (max-width: 960px) {
+        .dashboard {
+          grid-template-columns: 1fr;
+        }
+        .metrics {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 6px;
+        }
+        .metrics button {
+          padding: 8px 12px;
+          font-size: 13px;
+        }
+        .metrics b {
+          font-size: 21px;
+        }
+      }
       @media (max-width: 1150px) {
         .layout {
           grid-template-columns: 200px minmax(0, 1fr);
@@ -418,6 +512,17 @@
           order: 3;
           width: 100%;
           gap: 3px;
+        }
+        header button {
+          padding: 6px;
+          font-size: 13px;
+        }
+        .directions button {
+          grid-template-columns: 1fr 1fr 3em;
+          gap: 4px;
+        }
+        .track {
+          display: none;
         }
         header small {
           display: none;
@@ -485,6 +590,7 @@
     <header>
       <strong>◒ &nbsp;黑天鹅研究</strong>
       <nav id="tabs">
+        <button data-view="home">首页</button>
         <button data-view="branches">研究分支</button>
         <button data-view="lab">实验室</button><button data-view="map">研究导图</button
         ><button data-view="new">＋ 新建实验</button>
@@ -499,7 +605,7 @@
       <div id="status" role="alert"></div>
       <div class="row spread bar">
         <h1 id="title">载入研究记录…</h1>
-        <div class="muted">FTShare 冻结开发集 &nbsp; 2018 — 2026.12.15 &nbsp; · &nbsp; 不是独立样本外</div>
+        <div class="muted" id="period"></div>
       </div>
       <div class="layout">
         <aside id="side"></aside>
@@ -552,7 +658,8 @@
         FIXC: '保留 FIX 信号及风险预算，仅把黄金仓位留现金，不递补。',
       }
       let state,
-        view = 'branches',
+        view,
+        tracking = 'watch',
         branchId = 'core',
         selectedAudit = {risk:'CN54', trend:'CN57'},
         node = 'CN22',
@@ -589,6 +696,8 @@
         return response.json()
       }
       function show(next, copy) {
+        const firstLoad = !view
+        if (view === 'home' || next === 'home') window.scrollTo(0, 0)
         view = next
         $('stage').oninput = null
         clearTimeout(timer)
@@ -597,11 +706,104 @@
         document
           .querySelectorAll('[data-view]')
           .forEach((button) => button.classList.toggle('active', button.dataset.view === view))
-        $('title').textContent = { branches: '研究分支与下一步', lab: '实验记录', map: '研究路线与取舍', new: '设计一次对照实验' }[view]
-        if (view === 'branches') branchView()
+        document.querySelector('.layout').classList.toggle('home', view === 'home')
+        $('title').textContent = { home: '研究总览', branches: '研究分支与下一步', lab: '实验记录', map: '研究路线与取舍', new: '设计一次对照实验' }[view]
+        if (view === 'home') homeView(firstLoad)
+        else if (view === 'branches') branchView()
         else if (view === 'map') mapView()
         else if (view === 'new') design(copy)
         else historyView().catch(error)
+      }
+      function homeView(firstLoad) {
+        $('side').innerHTML = $('rail').innerHTML = ''
+        const groups = [
+          ['all', '登记实验', []],
+          ['watch', '跟踪中', ['candidate', 'forward_locked', 'exploration', 'paper']],
+          ['blocked', '受阻待补证', ['blocked']],
+          ['audited', '已审计', ['audited']],
+          ['rejected', '已否决', ['rejected']],
+          ['live', '实盘准入', ['live_eligible', 'live']],
+        ]
+        const statusNames = {candidate:'候选观察', forward_locked:'前瞻锁定', exploration:'探索', paper:'模拟',
+          blocked:'受阻', audited:'已审计', rejected:'已否决', retired:'已退役', live_eligible:'具备准入资格', live:'实盘'}
+        const filtered = statuses => state.experiments.filter(item => !statuses.length || statuses.includes(item.status))
+        const largest = Math.max(1, ...state.branches.map(item => item.evidence.length))
+        $('stage').innerHTML = `<div class="metrics" role="group" aria-label="按登记状态筛选实验">${groups.map(([key,label,statuses]) =>
+          `<button data-filter="${key}" aria-controls="tracking" aria-pressed="${key === tracking}">${label}<b>${filtered(statuses).length}</b></button>`).join('')}</div>
+          <div class="dashboard"><div>${panel(`<div class="row spread"><h2 id="trackingTitle"></h2><a href="/registry" target="_blank">注册表 ↗</a></div>
+            <small>点上方数字筛选，点实验查看复盘。审计完成不代表通过准入。</small><div id="tracking" aria-labelledby="trackingTitle"></div>`)}
+          ${panel(`<div class="row spread"><h2>研究分支 · ${state.branches.length}</h2><button class="chip" id="allRoutes">研究导图 →</button></div>
+            <small>中美股历史复盘共 ${state.routes.length} 条 · 条形长度表示记录数</small>
+            <div class="directions">${state.branches.map(item => `<button class="item" data-branch="${esc(item.id)}"><b>${esc(item.name)}</b>${tag(item.stage)}
+              <span class="track"><span style="width:${100 * item.evidence.length / largest}%"></span></span><small>${item.evidence.length} 条</small></button>`).join('')}</div>`)}</div>
+          <div>${panel(`<div class="row spread"><h2>数据检查</h2><button class="chip" id="verify">重新核验</button></div><div id="health" aria-live="polite"></div>`)}
+          ${panel(`<div class="row spread"><h2>本机运行</h2><button class="chip" id="allJobs">实验室 →</button></div>
+            <div id="recent"></div><button class="primary full" id="create">＋ 新建实验</button>`)}</div></div>`
+        function selectGroup(key) {
+          tracking = key
+          const [,label,statuses] = groups.find(group => group[0] === key)
+          const rows = filtered(statuses)
+          document.querySelectorAll('[data-filter]').forEach(button => button.setAttribute('aria-pressed', button.dataset.filter === key))
+          $('trackingTitle').textContent = `${label} · ${rows.length}`
+          $('tracking').innerHTML = rows.map(item => {
+            const evidence = state.routes.find(record => record.id === item.route_refs[0])
+            const branch = state.branches.find(record => record.id === item.branch)
+            const tone = {blocked:'受限', rejected:'否决', candidate:'观察'}[item.status] || ''
+            return `<button class="item" data-evidence="${esc(evidence.id)}"><span class="row spread"><small>${esc(item.id)} · ${esc(branch.name)}</small>
+              <span class="tag ${tone}">${esc(statusNames[item.status])}</span></span><b>${esc(evidence.title)}</b><small>${esc(evidence.finding)}</small></button>`
+          }).join('') || `<p class="hint">暂无${label}的实验。</p>`
+          $('tracking').scrollTop = 0
+          bindEvidence()
+        }
+        document.querySelectorAll('[data-filter]').forEach(button => button.onclick = () => selectGroup(button.dataset.filter))
+        selectGroup(tracking)
+        document.querySelectorAll('[data-branch]').forEach(button => button.onclick = () => {
+          branchId = button.dataset.branch
+          show('branches')
+        })
+        $('allRoutes').onclick = () => { query = family = verdict = ''; show('map') }
+        $('allJobs').onclick = () => show('lab')
+        $('create').onclick = () => show('new')
+        const token = epoch
+        $('verify').onclick = async () => {
+          $('verify').disabled = true
+          $('health').textContent = '正在核验本机文件…'
+          try {
+            const [data, source] = await Promise.all([api('/api/data'), api('/api/sources')])
+            if (token !== epoch) return
+            state.data_health = data
+            state.source_health = source
+            homeHealth('本次核验')
+          } catch (reason) {
+            if (token === epoch) $('health').textContent = '核验失败：' + reason.message
+          } finally {
+            if (token === epoch) $('verify').disabled = false
+          }
+        }
+        homeHealth('缓存结果')
+        if (firstLoad) homeJobs()
+        else refreshQueue().catch(error)
+      }
+      function homeHealth(label) {
+        const data = state.data_health || {}, source = state.source_health || {}
+        const manifest = data.status === 'ok' ? data.manifest : null
+        const badge = status => status === 'ok' ? '<span class="tag done">文件正常</span>' : `<span class="tag risk">${status ? '需检查' : '未核验'}</span>`
+        const issues = [...(data.errors || []), ...(source.missing || []), ...(source.invalid || [])]
+        $('health').innerHTML = `<hr><div class="row spread"><b>FTShare 冻结快照</b>${badge(data.status)}</div>
+          <small>${manifest ? `${esc(manifest.stocks ?? '—')} 只股票 · ${esc(manifest.etfs?.length ?? '—')} 只 ETF · ${esc(manifest.calendar_days ?? '—')} 个交易日` : '覆盖范围未确认'}</small>
+          <hr><div class="row spread"><b>因子数据源</b>${badge(source.status)}</div><small>因子登记 ${esc(source.factor_registry_items ?? '—')} 项</small>
+          ${issues.length ? `<details><summary>异常明细 · ${issues.length}</summary><div class="note">${esc(issues.join('\n'))}</div></details>` : ''}
+          <hr><small>${label} · 文件可用不代表历史覆盖完整。</small>
+          ${source.limitations?.length ? `<details><summary>数据使用限制</summary><ul class="muted">${source.limitations.map(text => `<li>${esc(text)}</li>`).join('')}</ul></details>` : ''}`
+      }
+      function homeJobs() {
+        const active = state.jobs.filter(job => ['queued','running'].includes(job.status))
+        const recent = [...new Set([...active, ...state.jobs.slice(0, 4)])]
+        $('recent').innerHTML = `<small>共 ${state.jobs.length} 次 · 运行或排队 ${active.length} 次</small>${recent.map(job =>
+          `<button class="item" data-job="${esc(job.id)}"><span class="row spread"><small>${esc(when(job.created))} · ${esc(job.parent)}</small>
+          <span class="tag ${esc(job.status)}">${esc(labels[job.status])}</span></span><b>${esc(job.title)}</b></button>`).join('') || '<p class="hint">还没有本机实验。</p>'}<hr>`
+        bindJobs()
+        if (active.length) timer = setTimeout(() => refreshQueue().catch(error), 2000)
       }
       function notes(parent, needs = []) {
         const select = needs.length ? `<select id="need" class="full bar" aria-label="笔记关联项"><option value="">一般复盘</option>${needs.map((need, index) => `<option value="${esc(need)}">补证 ${index+1} · ${esc(need)}</option>`).join('')}</select>` : ''
@@ -1164,10 +1366,14 @@
           capital = Number(button.dataset.size)
           branchView()
         })
+        bindEvidence()
+      }
+      function bindEvidence() {
         document.querySelectorAll('[data-evidence]').forEach(button => button.onclick = () => {
           query = family = verdict = ''
           node = button.dataset.evidence
           show('map')
+          if (window.matchMedia('(max-width: 1150px)').matches) $('rail').scrollIntoView({ block: 'start' })
         })
       }
       function mapView() {
@@ -1370,7 +1576,13 @@
           }, 950)
       }
       async function refreshQueue() {
+        const token = epoch
         const next = await api('/api/state')
+        if (token !== epoch) return
+        if (view === 'home') {
+          state.jobs = next.jobs
+          return homeJobs()
+        }
         if (view !== 'lab' || !document.querySelector('.list')) return
         state = next
         document.querySelector('.list').innerHTML = state.jobs.map(jobButton).join('')
@@ -1594,7 +1806,8 @@
       api('/api/state')
         .then((data) => {
           state = data
-          show('branches')
+          $('period').textContent = `FTShare 冻结开发集 · 截至 ${String(data.end).replace(/^(\d{4})(\d\d)(\d\d)$/, '$1.$2.$3')} · 不是独立样本外`
+          show('home')
         })
         .catch(error)
     </script>
