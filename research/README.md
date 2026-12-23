@@ -40,7 +40,7 @@
 
 ```bash
 python3 -m research.registry && python3 -m research.strategy_catalog
-python3 -m unittest research/*_test.py
+python3 -m unittest discover -s research -t . -p '*_test.py'
 python3 -m research.catalog && python3 -m research.sources
 ```
 
