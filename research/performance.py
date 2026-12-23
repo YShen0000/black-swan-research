@@ -60,8 +60,14 @@ def coverage(registry):
         raise TypeError('registry must be a list or an experiments object')
 
     declared = {}
+    explicit = {item['id']: item['performance_keys'] for item in registry
+                if item.get('performance_keys') is not None}
+    for identifier, keys in explicit.items():
+        declared[identifier] = list(keys)
     for key in STRATEGIES:
-        declared.setdefault(key.split(':', 1)[0], []).append(key)
+        identifier = key.split(':', 1)[0]
+        if identifier not in explicit:
+            declared.setdefault(identifier, []).append(key)
     for keys in declared.values():
         keys.sort()
 
@@ -101,9 +107,15 @@ def coverage(registry):
         matches = available.get(identifier, [])
         curve_keys = [key for key, _ in matches]
         benchmark_keys = sorted({benchmark for _, benchmark in matches})
-        if keys and len(curve_keys) == len(keys):
+        expected_benchmark = item.get('benchmark')
+        benchmark_mismatch = bool(expected_benchmark and benchmark_keys and
+                                  set(benchmark_keys) != {expected_benchmark})
+        if keys and len(curve_keys) == len(keys) and not benchmark_mismatch:
             reason = '逐日净值已生成，benchmark 已绑定并通过校验'
             curve_available = True
+        elif benchmark_mismatch:
+            reason = f'登记 benchmark 与净值绑定不一致：{expected_benchmark} / {"、".join(benchmark_keys)}'
+            curve_available = False
         elif keys and curve_keys:
             reason = '仅部分性能曲线可用，需补齐其余曲线'
             curve_available = False

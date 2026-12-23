@@ -48,7 +48,7 @@ class PerformanceTest(TestCase):
             'accounts': {'CN46:P0': {'benchmark': 'CN60:B'}, 'CN60:B': {}},
         }
         registry = [
-            {'id': 'CN46', 'status': 'candidate'},
+            {'id': 'CN46', 'status': 'candidate', 'performance_keys': ['CN46:P0'], 'benchmark': 'CN60:B'},
             {'id': 'CN30', 'status': 'blocked'},
         ]
         with mock.patch.object(performance, 'STRATEGIES', {'CN46:P0': ['', '']}), \
