@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from . import (catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
+from . import (catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                limit_gaps, paper_etf, performance, strategy_catalog, swan_history, swan_increment)
 from .forward import checksum
@@ -317,6 +317,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(paper_targets())
             except (OSError, KeyError, ValueError, TypeError):
                 return self.send({'error': '冻结快照纸面目标不可用，请检查 research.paper_etf 输入。'}, code=409)
+        if self.path == '/api/exposure-audit':
+            try:
+                table = exposure_audit.build()
+                rows = json.loads(table.to_json(orient='records'))
+                return self.send({
+                    'diagnostic_only': True,
+                    'protocol': '前一日实际暴露 × 同一可执行基准账户；现金收益按零处理',
+                    'rows': rows,
+                    'note': '匹配路径仅用于归因，不是可交易净值；不使用当日暴露解释当日收益。',
+                })
+            except (OSError, KeyError, ValueError, TypeError):
+                return self.send({'error': '暴露拆解不可用，请运行 python3 -m research.exposure_audit。'}, code=409)
         if self.path in self.server.docs:
             return self.send(self.server.docs[self.path].read_bytes(), 'text/plain')
         check = re.fullmatch(r'/checks/([a-z0-9_]+)\.(json|csv)', self.path)

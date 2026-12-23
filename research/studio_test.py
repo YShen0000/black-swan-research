@@ -27,3 +27,11 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('A 线纸面目标', html)
         self.assertIn('broker_order_submitted', (Path(__file__).with_name('studio.py')).read_text(encoding='utf8'))
         self.assertIn('纸面目标不可用', html)
+
+    def test_home_renders_exposure_diagnostic_card(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn('id="exposureAudit"', html)
+        self.assertIn("api('/api/exposure-audit')", html)
+        self.assertIn('A 线暴露拆解', html)
+        self.assertIn("self.path == '/api/exposure-audit'", studio)

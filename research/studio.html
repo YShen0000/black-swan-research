@@ -711,6 +711,7 @@
         verdict = '',
         paperCapital = 10000,
         paperPolicy = 'P0',
+        exposureCapital = 10000,
         timer,
         epoch = 0
       const current = () => state.jobs.find((job) => job.id === jobId),
@@ -778,11 +779,14 @@
               <span class="track"><span style="width:${100 * item.evidence.length / largest}%"></span></span><small>${item.evidence.length} 条</small></button>`).join('')}</div>`)}</div>
           <div>${panel(`<div class="row spread"><h2>A 线纸面目标</h2><span class="tag watch">只读</span></div>
             <div id="paperTargets" aria-live="polite"><div class="hint">正在读取冻结快照目标…</div></div>`)}
+          ${panel(`<div class="row spread"><h2>A 线暴露拆解</h2><span class="tag watch">诊断</span></div>
+            <div id="exposureAudit" aria-live="polite"><div class="hint">正在读取实际权益暴露与现金贡献…</div></div>`)}
           ${panel(`<div class="row spread"><h2>数据检查</h2><button class="chip" id="verify">重新核验</button></div><div id="health" aria-live="polite"></div>`)}
           ${panel(`<div class="row spread"><h2>本机运行</h2><button class="chip" id="allJobs">实验室 →</button></div>
             <div id="recent"></div><button class="primary full" id="create">＋ 新建实验</button>`)}</div></div>`
         performanceView()
         paperTargetsView()
+        exposureAuditView()
         function selectGroup(key) {
           tracking = key
           const [,label,statuses] = groups.find(group => group[0] === key)
@@ -854,6 +858,28 @@
           render()
         } catch (reason) {
           if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>纸面目标不可用</b> · ${esc(reason.message)}<br>请先核对冻结快照和 research.paper_etf 输入。</div>`
+        }
+      }
+      async function exposureAuditView() {
+        const root = $('exposureAudit')
+        const token = epoch
+        try {
+          const data = await api('/api/exposure-audit')
+          if (token !== epoch || !root.isConnected) return
+          const labels = {'CN46:P3':'CN46 P3', 'CN21:V':'CN21 V', 'CN60:T':'CN60 T', 'CN68:COMPOSITE20':'CN68 合成20'}
+          const render = () => {
+            const rows = data.rows.filter(row => row.capital === exposureCapital && row.scenario === 'base' && labels[row.key])
+            root.innerHTML = `<div class="row spread"><select id="exposureCapital" aria-label="暴露诊断资金档">
+                ${[10000, 100000, 1000000].map(value => `<option value="${value}" ${value === exposureCapital ? 'selected' : ''}>${money(value)} 元</option>`).join('')}
+              </select><small>实际路径与等暴露匹配路径</small></div>
+              <div class="scroll summary"><table><thead><tr><th>版本</th><th>平均权益暴露</th><th>实际年化</th><th>匹配年化</th><th>实际回撤</th><th>匹配回撤</th></tr></thead><tbody>
+                ${rows.map(row => `<tr><td>${labels[row.key]}</td><td>${pct(row.avg_exposure)}</td><td>${pct(row.actual_cagr)}</td><td>${pct(row.matched_cagr)}</td><td>${pct(row.actual_dd)}</td><td>${pct(row.matched_dd)}</td></tr>`).join('')}
+              </tbody></table></div><small>${esc(data.note)}</small>`
+            $('exposureCapital').onchange = event => { exposureCapital = Number(event.target.value); render() }
+          }
+          render()
+        } catch (reason) {
+          if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>暴露拆解不可用</b> · ${esc(reason.message)}<br>请运行 research.exposure_audit 生成诊断。</div>`
         }
       }
       function performancePage() {
