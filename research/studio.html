@@ -781,12 +781,15 @@
             <div id="paperTargets" aria-live="polite"><div class="hint">正在读取冻结快照目标…</div></div>`)}
           ${panel(`<div class="row spread"><h2>A 线暴露拆解</h2><span class="tag watch">诊断</span></div>
             <div id="exposureAudit" aria-live="polite"><div class="hint">正在读取实际权益暴露与现金贡献…</div></div>`)}
+          ${panel(`<div class="row spread"><h2>前瞻观察</h2><span id="forwardStatusTag" class="tag watch">CN14</span></div>
+            <div id="forwardStatus" aria-live="polite"><div class="hint">正在读取前瞻档案…</div></div>`)}
           ${panel(`<div class="row spread"><h2>数据检查</h2><button class="chip" id="verify">重新核验</button></div><div id="health" aria-live="polite"></div>`)}
           ${panel(`<div class="row spread"><h2>本机运行</h2><button class="chip" id="allJobs">实验室 →</button></div>
             <div id="recent"></div><button class="primary full" id="create">＋ 新建实验</button>`)}</div></div>`
         performanceView()
         paperTargetsView()
         exposureAuditView()
+        forwardStatusView()
         function selectGroup(key) {
           tracking = key
           const [,label,statuses] = groups.find(group => group[0] === key)
@@ -880,6 +883,24 @@
           render()
         } catch (reason) {
           if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>暴露拆解不可用</b> · ${esc(reason.message)}<br>请运行 research.exposure_audit 生成诊断。</div>`
+        }
+      }
+      async function forwardStatusView() {
+        const root = $('forwardStatus')
+        const tagRoot = $('forwardStatusTag')
+        const token = epoch
+        try {
+          const data = await api('/api/forward-status')
+          if (token !== epoch || !root.isConnected) return
+          const recorded = new Set(data.recorded.map(item => item.month))
+          const monthCells = data.months.map(month => `<span class="tag ${recorded.has(month) ? '保留' : data.missing.includes(month) ? '否决' : 'watch'}">${month}</span>`).join(' ')
+          tagRoot.textContent = `${data.recorded_count}/${data.months.length}`
+          tagRoot.className = `tag ${data.complete ? '保留' : 'watch'}`
+          root.innerHTML = `<progress max="${data.months.length}" value="${data.recorded_count}" aria-label="已封存月数"></progress>
+            <div class="row spread"><b>${data.recorded_count}/${data.months.length} 个月已封存</b><small>${data.next_action === 'seal' ? '本月可封存' : '仅可复核，不能补录'}</small></div>
+            <div class="row legend">${monthCells}</div><small>${esc(data.note)}</small>`
+        } catch (reason) {
+          if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>前瞻档案不可用</b> · ${esc(reason.message)}<br>请运行 <code>python3 -m research.forward status</code>。</div>`
         }
       }
       function performancePage() {

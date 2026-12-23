@@ -1,6 +1,9 @@
 import unittest
+from datetime import datetime
 from pathlib import Path
+from unittest import mock
 
+from . import forward_status
 from .studio import paper_targets
 
 
@@ -35,3 +38,22 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn("api('/api/exposure-audit')", html)
         self.assertIn('A 线暴露拆解', html)
         self.assertIn("self.path == '/api/exposure-audit'", studio)
+
+    def test_forward_status_is_read_only_and_home_visible(self):
+        entry = {
+            'days': ['20261231', '20270104', '20270105'],
+            'sealed': '2026-12-31T16:01:00+08:00',
+            'sha256': 'a' * 64,
+        }
+        with mock.patch.object(forward_status.forward, 'MONTHS', ('202612', '202701')), \
+                mock.patch.object(forward_status.forward, 'read_journal', return_value={'202612': entry}):
+            report = forward_status.status_payload(datetime(2027, 1, 10, 12, 0, tzinfo=forward_status.forward.ZONE))
+        self.assertEqual(report['recorded_count'], 1)
+        self.assertEqual(report['missing'], [])
+        self.assertTrue(report['read_only'])
+        self.assertFalse(report['broker_order_submitted'])
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn('id="forwardStatus"', html)
+        self.assertIn("api('/api/forward-status')", html)
+        self.assertIn("self.path == '/api/forward-status'", studio)
