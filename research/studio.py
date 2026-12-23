@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from . import (catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
+from . import (catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                limit_gaps, performance, strategy_catalog, swan_history, swan_increment)
 from .forward import checksum
@@ -250,6 +250,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == '/api/state':
             return self.send(dict(routes=self.server.routes, branches=self.server.branches, presets=PRESETS,
                                   catalog=self.server.strategy_catalog, experiments=self.server.experiments,
+                                  performance_coverage=performance.coverage(self.server.experiments),
                                   registry_hash=REGISTRY_HASH, data_health=self.server.data_health,
                                   source_health=self.server.source_health, models=lab.MODELS,
                                   jobs=records('job'), notes=records('note'), version=VERSION,
@@ -265,6 +266,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(pool_budget.archived_sensitivity())
             except (OSError, ValueError):
                 return self.send({'error': '缺少原始 CN51 月度明细或指纹不符。'}, code=409)
+        if self.path == '/api/etf-capital':
+            try:
+                summary = pd.read_csv(ROOT/'etf_capital.csv').to_dict('records')
+                report = json.loads((ROOT/'etf_capital.json').read_bytes())
+                return self.send({'summary': summary, 'snapshot': report.get('snapshot'),
+                                  'decision': report.get('decision')})
+            except (OSError, ValueError, TypeError, json.JSONDecodeError):
+                return self.send({'error': '缺少 ETF 资金适配诊断，请运行 python3 -m research.etf_capital'}, code=409)
         if self.path in self.server.docs:
             return self.send(self.server.docs[self.path].read_bytes(), 'text/plain')
         check = re.fullmatch(r'/checks/([a-z0-9_]+)\.(json|csv)', self.path)

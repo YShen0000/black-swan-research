@@ -41,3 +41,42 @@ class PerformanceTest(TestCase):
                     path.write_text(json.dumps(dict(payload=item, sha256='bad')))
                 with self.assertRaises(ValueError):
                     performance.read(10000, 'base')
+
+    def test_coverage_maps_valid_curves_and_missing_reasons(self):
+        payload = {
+            'strategies': {'CN46:P0': ['', '']},
+            'accounts': {'CN46:P0': {'benchmark': 'CN60:B'}, 'CN60:B': {}},
+        }
+        registry = [
+            {'id': 'CN46', 'status': 'candidate'},
+            {'id': 'CN30', 'status': 'blocked'},
+        ]
+        with mock.patch.object(performance, 'STRATEGIES', {'CN46:P0': ['', '']}), \
+                mock.patch.object(performance, 'read', return_value=payload):
+            rows = performance.coverage(registry)
+        self.assertEqual(rows[0], {
+            'id': 'CN46',
+            'status': 'candidate',
+            'curve_available': True,
+            'performance_keys': ['CN46:P0'],
+            'benchmark_keys': ['CN60:B'],
+            'reason': '逐日净值已生成，benchmark 已绑定并通过校验',
+        })
+        self.assertFalse(rows[1]['curve_available'])
+        self.assertEqual(rows[1]['performance_keys'], [])
+        self.assertEqual(rows[1]['benchmark_keys'], [])
+        self.assertIn('受阻', rows[1]['reason'])
+
+    def test_coverage_keeps_legacy_curve_families_visible(self):
+        payload = {
+            'accounts': {'CN21:V': {'benchmark': 'CN60:B'}, 'CN60:B': {}},
+        }
+        registry = [{'id': 'CN46', 'status': 'candidate'}]
+        with mock.patch.object(performance, 'STRATEGIES', {
+                'CN21:V': ['', ''], 'CN46:P0': ['', '']}), \
+                mock.patch.object(performance, 'read', return_value=payload):
+            rows = performance.coverage(registry)
+        legacy = next(row for row in rows if row['id'] == 'CN21')
+        self.assertEqual(legacy['status'], 'legacy_unregistered')
+        self.assertTrue(legacy['curve_available'])
+        self.assertIn('尚未登记', legacy['reason'])

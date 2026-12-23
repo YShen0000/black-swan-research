@@ -52,6 +52,88 @@ STRATEGIES = {
 }
 
 
+def coverage(registry):
+    """Describe which registered experiments have validated performance curves."""
+    if isinstance(registry, dict):
+        registry = registry.get('experiments', [])
+    if not isinstance(registry, list):
+        raise TypeError('registry must be a list or an experiments object')
+
+    declared = {}
+    for key in STRATEGIES:
+        declared.setdefault(key.split(':', 1)[0], []).append(key)
+    for keys in declared.values():
+        keys.sort()
+
+    payload = None
+    for capital in lab.CAPITALS:
+        for scenario in SCENARIOS.values():
+            try:
+                payload = read(capital, scenario)
+            except (OSError, KeyError, ValueError, TypeError):
+                continue
+            break
+        if payload is not None:
+            break
+
+    available = {}
+    if payload is not None:
+        accounts = payload.get('accounts', {})
+        for identifier, keys in declared.items():
+            available[identifier] = [
+                (key, accounts[key].get('benchmark'))
+                for key in keys
+                if key in accounts and accounts[key].get('benchmark') in accounts
+            ]
+
+    reasons = {
+        'blocked': '实验受阻，尚未生成可回放净值',
+        'rejected': '实验已否决，未纳入可回放净值',
+        'forward_locked': '实验已锁定，但尚未生成可回放净值',
+        'exploration': '实验仍在探索，尚未生成可回放净值',
+    }
+    rows = []
+    registered = set()
+    for item in registry:
+        identifier = item.get('id')
+        registered.add(identifier)
+        keys = declared.get(identifier, [])
+        matches = available.get(identifier, [])
+        curve_keys = [key for key, _ in matches]
+        benchmark_keys = sorted({benchmark for _, benchmark in matches})
+        if keys and len(curve_keys) == len(keys):
+            reason = '逐日净值已生成，benchmark 已绑定并通过校验'
+            curve_available = True
+        elif keys and curve_keys:
+            reason = '仅部分性能曲线可用，需补齐其余曲线'
+            curve_available = False
+        elif keys:
+            reason = '已登记性能键，但净值文件缺失或校验不通过'
+            curve_available = False
+        else:
+            reason = reasons.get(item.get('status'), '已登记，但尚未接入逐日净值回放')
+            curve_available = False
+        rows.append({
+            'id': identifier,
+            'status': item.get('status'),
+            'curve_available': curve_available,
+            'performance_keys': keys,
+            'benchmark_keys': benchmark_keys,
+            'reason': reason,
+        })
+    for identifier in sorted(set(declared) - registered):
+        matches = available.get(identifier, [])
+        rows.append({
+            'id': identifier,
+            'status': 'legacy_unregistered',
+            'curve_available': bool(matches) and len(matches) == len(declared[identifier]),
+            'performance_keys': declared[identifier],
+            'benchmark_keys': sorted({benchmark for _, benchmark in matches}),
+            'reason': '已有逐日净值，但尚未登记到 experiments.json',
+        })
+    return rows
+
+
 def sources():
     files = [ROOT/f'{name}.{suffix}' for name in ARCHIVES for suffix in ('json', 'csv')]
     files.extend(Path(__file__).with_name(name+'.py') for name in (
