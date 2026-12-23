@@ -136,12 +136,41 @@ def normalize_announcements(frame: pd.DataFrame) -> pd.DataFrame:
     return rows[columns].sort_values(["announcement_day", "symbol", "announcement_title"]).reset_index(drop=True)
 
 
+def link_code_changes(code_changes: pd.DataFrame, announcements: pd.DataFrame,
+                      window_days: int = 60) -> pd.DataFrame:
+    if code_changes.empty:
+        return code_changes.copy()
+    result = code_changes.copy()
+    result["transition_day"] = pd.to_datetime(result["new_code_start"], errors="coerce")
+    result["announcement_rows_near_transition"] = 0
+    result["announcement_timestamp_rows_near_transition"] = 0
+    if announcements.empty:
+        result["announcement_day_evidence"] = False
+        return result
+    evidence = announcements.copy()
+    evidence["announcement_at"] = pd.to_datetime(evidence["announcement_at"], errors="coerce")
+    for index, row in result.iterrows():
+        start = row.transition_day - pd.Timedelta(days=window_days)
+        end = row.transition_day + pd.Timedelta(days=window_days)
+        selected = evidence.loc[
+            evidence.symbol.isin([row.old_symbol, row.new_symbol])
+            & evidence.announcement_at.between(start, end, inclusive="both")
+        ]
+        result.at[index, "announcement_rows_near_transition"] = len(selected)
+        result.at[index, "announcement_timestamp_rows_near_transition"] = int(
+            selected.availability_precision.eq("timestamp").sum()
+        )
+    result["announcement_day_evidence"] = result.announcement_rows_near_transition.gt(0)
+    return result
+
+
 def audit(root: Path = DEFAULT_EXTERNAL) -> tuple[dict, pd.DataFrame, pd.DataFrame]:
     status = source_status(root)
     code_path = root / f"{CODE_CHANGE_FILE}.parquet"
     announcement_path = root / f"{ANNOUNCEMENT_FILE}.parquet"
     code_changes = normalize_code_changes(pd.read_parquet(code_path)) if code_path.is_file() else pd.DataFrame()
     announcements = normalize_announcements(pd.read_parquet(announcement_path)) if announcement_path.is_file() else pd.DataFrame()
+    code_changes = link_code_changes(code_changes, announcements)
     report = {
         "sources": status,
         "code_change_rows": len(code_changes),
@@ -149,6 +178,8 @@ def audit(root: Path = DEFAULT_EXTERNAL) -> tuple[dict, pd.DataFrame, pd.DataFra
         "announcement_rows": len(announcements),
         "announcement_day_rows": int(announcements.availability_precision.eq("day").sum()) if not announcements.empty else 0,
         "announcement_timestamp_rows": int(announcements.availability_precision.eq("timestamp").sum()) if not announcements.empty else 0,
+        "mappings_with_announcement_evidence": int(code_changes.announcement_day_evidence.sum()) if not code_changes.empty else 0,
+        "announcement_window_days": 60,
         "canonical_mapping_rows": 0,
         "decision": "evidence only: code continuity and announcement timing do not prove economic-security or holder-rights continuity",
     }

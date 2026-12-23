@@ -50,6 +50,26 @@ class InstrumentEvidenceTest(TestCase):
         self.assertEqual(result.announcement_day.tolist(), ["20171103", "20180327"])
         self.assertEqual(result.availability_precision.tolist(), ["day", "timestamp"])
 
+    def test_links_transition_window_announcements_without_granting_identity(self):
+        changes = instrument_evidence.normalize_code_changes(pd.DataFrame([
+            {
+                "stock_name": "三六零", "old_code": "601313", "new_code": "601360",
+                "old_code_start": "20120116", "old_code_end": "20180227",
+                "old_last_trade_dt": "20180227", "new_code_start": "20180228",
+                "new_first_trade_dt": "20180228", "market": "SH",
+            }
+        ]))
+        announcements = instrument_evidence.normalize_announcements(pd.DataFrame([
+            {
+                "stock_code": "601313.SH", "announcement_time": "2018-02-23 00:00:00",
+                "announcement_title": "资产过户公告",
+            }
+        ]))
+        linked = instrument_evidence.link_code_changes(changes, announcements)
+        self.assertEqual(linked.iloc[0].announcement_rows_near_transition, 1)
+        self.assertTrue(linked.iloc[0].announcement_day_evidence)
+        self.assertEqual(linked.iloc[0].continuity_status, "code_continuity_only")
+
     def test_missing_optional_sources_are_safe(self):
         with TemporaryDirectory() as folder:
             report, changes, announcements = instrument_evidence.audit(Path(folder))

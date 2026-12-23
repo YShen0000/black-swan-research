@@ -76,11 +76,12 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=DEFAULT_EXTERNAL)
     parser.add_argument("--symbols", help="comma-separated symbols, for example 601313.SH,601360.SH")
     parser.add_argument("--symbols-file", type=Path)
+    parser.add_argument("--code-only", action="store_true", help="only refresh the complete code-change timeline")
     parser.add_argument("--start-date", default=None)
     parser.add_argument("--end-date", default=None)
     parser.add_argument("--max-pages", type=int, default=None)
     args = parser.parse_args()
-    if not args.symbols and not args.symbols_file:
+    if not args.symbols and not args.symbols_file and not args.code_only:
         parser.error("announcement evidence requires --symbols or --symbols-file")
     try:
         import ftshare
@@ -92,7 +93,14 @@ def main() -> None:
     )
     args.output.mkdir(parents=True, exist_ok=True)
     code_rows.to_parquet(args.output / "code_change_timeline.parquet", index=False)
-    announcements.to_parquet(args.output / "market_announcements.parquet", index=False)
+    if not args.code_only:
+        announcements.to_parquet(args.output / "market_announcements.parquet", index=False)
+    else:
+        existing = args.output / "market_announcements.parquet"
+        manifest["announcement_query_skipped"] = True
+        manifest["existing_announcement_rows"] = (
+            len(pd.read_parquet(existing)) if existing.is_file() else 0
+        )
     (args.output / "instrument_evidence_manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf8"
     )

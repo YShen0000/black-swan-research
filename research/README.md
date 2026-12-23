@@ -10,7 +10,7 @@
 
 **路线 B 身份数据门**：运行 `python3 -m research.instrument_identity` 会从 FTShare 的 `status_change`、`names`、`risk_warning` 和 `suspension` 原始表生成代码级事件、有效区间和冲突清单，写入 `research/output/identity/`。该层只保留事实，不自动合并代码；当前没有稳定的经济证券 ID，也没有统一 `available_at`，因此报告仍为 `blocked`。未通过身份门前，不得把股票因子回测结果当作可交易结论。
 
-FTShare 的 `stk_code_change_timeline` 和 `market_announcements` 作为补充证据单独保存。先用 `PYTHONPATH=/path/to/FTShare-python-sdk/src python3 -m research.export_instrument_evidence --symbols 601313.SH,601360.SH --start-date 20170101 --end-date 20181231` 导出，再用 `python3 -m research.instrument_evidence` 生成 `instrument_code_continuity.csv`、`instrument_announcement_evidence.csv` 和 `instrument_evidence_report.json`。代码变更只证明代码连续性；公告索引只提供公告日或有限精确时间，二者都不自动证明经济证券连续、持有人权益或交易决策时点。
+FTShare 的 `stk_code_change_timeline` 和 `market_announcements` 作为补充证据单独保存。先用 `PYTHONPATH=/path/to/FTShare-python-sdk/src python3 -m research.export_instrument_evidence --symbols 601313.SH,601360.SH --start-date 20170101 --end-date 20181231` 导出；只刷新完整换码表时使用 `--code-only`，不会覆盖已有公告文件。再用 `python3 -m research.instrument_evidence` 生成 `instrument_code_continuity.csv`、`instrument_announcement_evidence.csv` 和 `instrument_evidence_report.json`。代码变更只证明代码连续性；公告索引只提供公告日或有限精确时间，二者都不自动证明经济证券连续、持有人权益或交易决策时点。
 
 身份报告同时登记相邻 `external/free/rights_issue.parquet` 与 `external/free/share_change.parquet` 的行数和哈希。首页会显示这些补证是否可用，但它们不改变身份门结论，也不被当作持有人权益或 `available_at` 证明。
 
