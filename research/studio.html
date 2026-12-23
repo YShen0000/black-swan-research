@@ -623,6 +623,7 @@
       <strong>◒ &nbsp;黑天鹅研究</strong>
       <nav id="tabs">
         <button data-view="home">首页</button>
+        <button data-view="performance">策略表现</button>
         <button data-view="branches">研究分支</button>
         <button data-view="lab">实验室</button><button data-view="map">研究导图</button
         ><button data-view="new">＋ 新建实验</button>
@@ -703,6 +704,7 @@
         scenario = 'base',
         focus = 'V',
         hidden = new Set(),
+        overviewHidden = new Set(),
         drawdown = false,
         family = '',
         query = '',
@@ -741,8 +743,9 @@
           .querySelectorAll('[data-view]')
           .forEach((button) => button.classList.toggle('active', button.dataset.view === view))
         document.querySelector('.layout').classList.toggle('home', view === 'home')
-        $('title').textContent = { home: '研究总览', branches: '研究分支与下一步', lab: '实验记录', map: '研究路线与取舍', new: '设计一次对照实验' }[view]
+        $('title').textContent = { home: '研究总览', performance: '策略表现与基准', branches: '研究分支与下一步', lab: '实验记录', map: '研究路线与取舍', new: '设计一次对照实验' }[view]
         if (view === 'home') homeView(firstLoad)
+        else if (view === 'performance') performancePage()
         else if (view === 'branches') branchView()
         else if (view === 'map') mapView()
         else if (view === 'new') design(copy)
@@ -820,6 +823,11 @@
         if (firstLoad) homeJobs()
         else refreshQueue().catch(error)
       }
+      function performancePage() {
+        $('side').innerHTML = $('rail').innerHTML = ''
+        $('stage').innerHTML = '<section id="performance" class="panel" aria-label="策略表现"></section>'
+        performanceView()
+      }
       const comparison = {key:'CN46:P3', group:'', reference:'', loss:false}
       const portfolios = {
         CN46:'逐月 ETF 池', CN64:'放量共振', CN60:'宽基跟踪', CN62:'压力触发', CN68:'更正股票池',
@@ -830,15 +838,25 @@
         window.onresize = null
         const root = $('performance')
         root.innerHTML = `<div class="row spread"><h2>策略表现 <small>历史模拟 · 费后收盘净值</small></h2>
+          <button class="chip" id="fullPerformance">独立页面 ↗</button>
           <div class="row">${[10000,100000,1000000].map(size => `<button data-principal="${size}" aria-pressed="${size===capital}" class="${size===capital?'active':''}">${size/10000} 万</button>`).join('')}
           <select aria-label="交易情景" id="perfScenario">${['base','stress','delay'].map(key => `<option value="${key}" ${key===scenario?'selected':''}>${key==='base'?'正常费用':labels[key]}</option>`).join('')}</select></div></div>
+          <div id="performanceCache" class="hint">正在检查净值缓存…</div>
           <div id="performanceBody" role="status">正在核对本机逐日账户与基准…</div>`
         const body = $('performanceBody')
+        const cache = $('performanceCache')
+        $('fullPerformance').onclick = () => show('performance')
         root.querySelectorAll('[data-principal]').forEach(button => button.onclick = () => {
           capital = Number(button.dataset.principal)
           performanceView()
         })
         $('perfScenario').onchange = event => { scenario = event.target.value; performanceView() }
+        api('/api/performance-status').then(status => {
+          const valid = status.files.filter(row => row.valid).length
+          const total = status.files.length
+          const missing = status.files.filter(row => !row.valid).map(row => `${row.capital/10000}万/${row.scenario}`).join('、')
+          cache.innerHTML = `<b>净值缓存</b> · ${valid}/${total} 个资金 × 情景文件可用${status.ready ? '，完整' : '，不完整'}${missing ? ` · 缺失或失效：${esc(missing)}。运行 <code>${esc(status.command)}</code> 重建。` : ''}`
+        }).catch(reason => { cache.textContent = '净值缓存状态不可用：' + reason.message })
         try {
           const data = await api(`/api/performance/${capital}/${scenario}`)
           if (!Array.isArray(data.days) || !data.accounts || !data.strategies) {
@@ -858,6 +876,7 @@
           body.innerHTML = `<div class="hint"><b>注册覆盖</b> · ${coverage.length} 条登记项，${available} 条有可校验净值，${unavailable} 条没有净值；没有曲线的登记项不会被伪造纳入回测。</div>
             <details ${unavailable ? 'open' : ''}><summary>查看注册覆盖明细</summary><div class="scroll"><table><thead><tr><th>登记项</th><th>状态</th><th>净值</th><th>性能键</th><th>benchmark</th><th>原因</th></tr></thead><tbody>${coverageRows}</tbody></table></div></details>
             <div id="capitalFit" class="hint">正在读取整手资金适配诊断…</div>
+            <div id="overview" class="overview"></div>
             <div id="comparison"></div><div><div class="row spread"><h3>策略净值 · ${keys.length} 版</h3>
             <select id="perfGroup" aria-label="按实验筛选"><option value="">全部实验</option>${Object.entries(portfolios).map(([code,title]) => `<option value="${code}" ${code===comparison.group?'selected':''}>${code} · ${title}</option>`).join('')}</select></div>
             <div id="records" class="scroll"></div><small>不同实验起点可能不同。已撤回的旧股票池不参与对比。</small></div>`
@@ -868,6 +887,39 @@
             $('capitalFit').innerHTML = `<b>整手资金适配 · ${capital / 10000} 万元</b> · ${esc(fit.decision || '诊断，不改变策略规则')}<div class="scroll"><table><thead><tr><th>方案</th><th>情景</th><th>目标实现率</th><th>平均现金</th><th>股票</th><th>债券</th><th>黄金</th><th>成交笔数</th></tr></thead><tbody>${rows.map(row => `<tr><td>${esc(row.policy)}</td><td>${scenarioName[row.scenario] || esc(row.scenario)}</td><td>${pct(row.implementation_rate)}</td><td>${pct(row.average_cash)}</td><td>${pct(row.average_stock)}</td><td>${pct(row.average_bond)}</td><td>${pct(row.average_gold)}</td><td>${esc(row.trades)}</td></tr>`).join('')}</tbody></table></div><small>目标无法整手成交时保留现金，不自动转投其他 ETF；这是资金约束诊断，不与策略排行榜混合。</small>`
           } catch (reason) {
             $('capitalFit').textContent = '资金适配诊断不可用：' + reason.message
+          }
+          function overviewView() {
+            const start = keys.map(key => data.accounts[key].start).sort().at(-1)
+            const startIndex = data.days.indexOf(start)
+            if (startIndex < 0) throw Error('策略公共起点不在交易日序列中')
+            const days = data.days.slice(startIndex)
+            const series = {}
+            const palette = {}
+            const shades = ['#007d70','#2963b4','#ae6c12','#c44256','#7d4bad','#475ba2','#846942','#00838f','#6d4c41','#5e35b1']
+            keys.forEach((key, index) => {
+              const account = data.accounts[key]
+              const offset = startIndex - data.days.indexOf(account.start)
+              const nav = account.nav.slice(offset)
+              if (nav.length !== days.length) throw Error(`${key} 净值长度与公共起点不一致`)
+              series[key] = nav
+              palette[key] = shades[index % shades.length]
+            })
+            const reference = data.accounts[keys[0]].benchmark
+            const benchmark = data.accounts[reference]
+            const benchmarkOffset = startIndex - data.days.indexOf(benchmark.start)
+            series['同期 benchmark'] = benchmark.nav.slice(benchmarkOffset)
+            palette['同期 benchmark'] = '#a55b14'
+            if (series['同期 benchmark'].length !== days.length) throw Error('benchmark 净值长度与公共起点不一致')
+            const visible = Object.fromEntries(Object.entries(series).filter(([key]) => !overviewHidden.has(key)))
+            const controls = [...keys, '同期 benchmark'].map(key => `<label style="color:${palette[key]}"><input type="checkbox" data-overview="${esc(key)}" ${overviewHidden.has(key) ? '' : 'checked'}>${esc(key === '同期 benchmark' ? key : key+' · '+data.strategies[key][0])}</label>`).join('')
+            $('overview').innerHTML = `<div class="row spread"><h3>全策略净值总览</h3><small>${isoDay(start)} 起 · 曲线均归一化为 1 · 当前为 ${labels[scenario]} / ${capital/10000} 万元</small></div>
+              <div class="row legend">${controls}</div><div id="overviewPlot"></div><small>橙线为首个策略绑定的同期 benchmark；点击勾选框可隐藏曲线，单策略详细比较仍在下方。</small>`
+            document.querySelectorAll('[data-overview]').forEach(box => box.onchange = () => {
+              if (box.checked) overviewHidden.delete(box.dataset.overview)
+              else overviewHidden.add(box.dataset.overview)
+              overviewView()
+            })
+            curveChart(days, visible, palette, '', false, '同期 benchmark', 'overviewPlot')
           }
           function listRecords() {
             const subset = keys.filter(key => !comparison.group || key.startsWith(comparison.group+':'))
@@ -887,6 +939,7 @@
             $('records').scrollTop += active.getBoundingClientRect().top - $('records').getBoundingClientRect().top - $('records').querySelector('thead').offsetHeight
           }
           $('perfGroup').onchange = event => { comparison.group = event.target.value; listRecords() }
+          overviewView()
           listRecords()
         } catch (reason) {
           if (body.isConnected) body.innerHTML = `<div class="hint"><b>策略表现暂不可用</b> · ${esc(reason.message)}<br>
@@ -1943,8 +1996,8 @@
           .map(key => [key, result.curves[key + '_' + capital + '_' + scenario]]))
         curveChart(result.days, accounts, colors, focus, drawdown)
       }
-      function curveChart(days, accounts, palette, highlight, loss, dashed) {
-        const series = {}, target = $('plot')
+      function curveChart(days, accounts, palette, highlight, loss, dashed, targetId = 'plot') {
+        const series = {}, target = $(targetId)
         let low = loss ? -0.15 : 1, high = loss ? 0 : 1
         for (const [key,nav] of Object.entries(accounts)) {
           if (nav.length !== days.length) throw Error('净值与交易日未对齐')
@@ -2007,7 +2060,7 @@
         }
         inspect(index)
         window.onresize = () => {
-          if (target.isConnected && svg.isConnected) curveChart(days, accounts, palette, highlight, loss, dashed)
+          if (target.isConnected && svg.isConnected) curveChart(days, accounts, palette, highlight, loss, dashed, targetId)
         }
       }
       document

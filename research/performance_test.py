@@ -80,3 +80,15 @@ class PerformanceTest(TestCase):
         self.assertEqual(legacy['status'], 'legacy_unregistered')
         self.assertTrue(legacy['curve_available'])
         self.assertIn('尚未登记', legacy['reason'])
+
+    def test_cache_status_reports_missing_and_valid_files(self):
+        with TemporaryDirectory() as folder, mock.patch.object(performance, 'STORE', Path(folder)), \
+                mock.patch.object(performance, 'read', return_value={}):
+            status = performance.cache_status()
+            self.assertEqual(len(status['files']), len(performance.lab.CAPITALS) * len(performance.SCENARIOS))
+            self.assertFalse(status['ready'])
+            for row in status['files']:
+                (Path(folder)/row['file']).write_text('{}')
+            status = performance.cache_status()
+            self.assertTrue(status['ready'])
+            self.assertTrue(all(row['valid'] for row in status['files']))

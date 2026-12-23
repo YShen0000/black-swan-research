@@ -143,6 +143,27 @@ def sources():
     return {path.name: digest(path) for path in files}
 
 
+def cache_status():
+    rows = []
+    for capital in lab.CAPITALS:
+        for scenario in SCENARIOS.values():
+            path = STORE/f'{capital}-{scenario}.json'
+            valid = False
+            error = ''
+            if path.is_file():
+                try:
+                    read(capital, scenario)
+                    valid = True
+                except (OSError, KeyError, ValueError, TypeError) as exc:
+                    error = str(exc)
+            rows.append({'capital': capital, 'scenario': scenario, 'file': path.name,
+                         'exists': path.is_file(), 'valid': valid,
+                         'modified': path.stat().st_mtime if path.is_file() else None,
+                         'error': error})
+    return {'root': str(STORE), 'ready': bool(rows) and all(row['valid'] for row in rows),
+            'command': 'python3 -m research.performance', 'files': rows}
+
+
 def account(days, capital, daily, reference=None):
     if not daily.index.equals(pd.Index(days)) or not daily.index.is_monotonic_increasing or not daily.index.is_unique:
         raise ValueError('交易日缺失、重复或错位')

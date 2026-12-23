@@ -247,6 +247,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(performance.read(int(match[1]), match[2]))
             except (OSError, KeyError, ValueError, TypeError):
                 return self.send({'error': '净值文件缺失或校验不符，请运行 python3 -m research.performance'}, code=409)
+        if self.path == '/api/performance-status':
+            return self.send(performance.cache_status())
         if self.path == '/api/state':
             return self.send(dict(routes=self.server.routes, branches=self.server.branches, presets=PRESETS,
                                   catalog=self.server.strategy_catalog, experiments=self.server.experiments,
