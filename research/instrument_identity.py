@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_EXTERNAL = HERE.parents[1] / "strat-factorResearch" / "external" / "ftshare"
 DEFAULT_OUTPUT = HERE / "output" / "identity"
 FILES = ("status_change", "names", "risk_warning", "suspension")
+SUPPLEMENTARY_FILES = ("rights_issue", "share_change")
 
 KNOWN_CONFLICTS = (
     {
@@ -62,6 +63,23 @@ def _read(root: Path, name: str) -> tuple[pd.DataFrame, str]:
     if not path.is_file():
         raise FileNotFoundError(path)
     return pd.read_parquet(path), _sha256(path)
+
+
+def _supplementary_sources(root: Path) -> dict:
+    free_root = root.parent / "free"
+    result = {}
+    for name in SUPPLEMENTARY_FILES:
+        path = free_root / f"{name}.parquet"
+        item = {"path": str(path), "exists": path.is_file(), "status": "missing"}
+        if path.is_file():
+            try:
+                frame = pd.read_parquet(path)
+            except (OSError, ValueError, ImportError) as error:
+                item.update(status="invalid", error=str(error))
+            else:
+                item.update(status="available", rows=len(frame), columns=list(frame.columns), sha256=_sha256(path))
+        result[name] = item
+    return result
 
 
 def audit(root: Path = DEFAULT_EXTERNAL) -> tuple[dict, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
@@ -162,6 +180,7 @@ def audit(root: Path = DEFAULT_EXTERNAL) -> tuple[dict, pd.DataFrame, pd.DataFra
     symbols = set(intervals.instrument_id)
     report = {
         "sources": source,
+        "supplementary_sources": _supplementary_sources(root),
         "symbols": len(symbols),
         "event_rows": len(events_frame),
         "interval_rows": len(intervals),

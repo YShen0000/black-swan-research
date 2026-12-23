@@ -32,6 +32,8 @@ class InstrumentIdentityTest(TestCase):
 
         self.assertEqual(report["canonical_mapping_rows"], 0)
         self.assertEqual(report["conflict_rows"], 1)
+        self.assertEqual(set(report["supplementary_sources"]), {"rights_issue", "share_change"})
+        self.assertTrue(all(not item["exists"] for item in report["supplementary_sources"].values()))
         self.assertEqual(set(events["event_type"]), {"STATUS_CHANGE", "NAME_CHANGE", "RISK_WARNING", "SUSPEND", "RESUME"})
         self.assertEqual(intervals.iloc[0]["instrument_id"], "code:000001.SZ")
         self.assertEqual(intervals.iloc[0]["identity_status"], "code_level_only")
