@@ -913,13 +913,13 @@
             const visible = Object.fromEntries(Object.entries(series).filter(([key]) => !overviewHidden.has(key)))
             const controls = [...keys, '同期 benchmark'].map(key => `<label style="color:${palette[key]}"><input type="checkbox" data-overview="${esc(key)}" ${overviewHidden.has(key) ? '' : 'checked'}>${esc(key === '同期 benchmark' ? key : key+' · '+data.strategies[key][0])}</label>`).join('')
             $('overview').innerHTML = `<div class="row spread"><h3>全策略净值总览</h3><small>${isoDay(start)} 起 · 曲线均归一化为 1 · 当前为 ${labels[scenario]} / ${capital/10000} 万元</small></div>
-              <div class="row legend">${controls}</div><div id="overviewPlot"></div><small>橙线为首个策略绑定的同期 benchmark；点击勾选框可隐藏曲线，单策略详细比较仍在下方。</small>`
+              <div class="row legend">${controls}</div><div id="overviewPlot"></div><small id="overviewCursor"></small><small>橙线为首个策略绑定的同期 benchmark；点击勾选框可隐藏曲线，单策略详细比较仍在下方。</small>`
             document.querySelectorAll('[data-overview]').forEach(box => box.onchange = () => {
               if (box.checked) overviewHidden.delete(box.dataset.overview)
               else overviewHidden.add(box.dataset.overview)
               overviewView()
             })
-            curveChart(days, visible, palette, '', false, '同期 benchmark', 'overviewPlot')
+            curveChart(days, visible, palette, '', false, '同期 benchmark', 'overviewPlot', 'overviewCursor')
           }
           function listRecords() {
             const subset = keys.filter(key => !comparison.group || key.startsWith(comparison.group+':'))
@@ -1999,8 +1999,9 @@
           .map(key => [key, result.curves[key + '_' + capital + '_' + scenario]]))
         curveChart(result.days, accounts, colors, focus, drawdown)
       }
-      function curveChart(days, accounts, palette, highlight, loss, dashed, targetId = 'plot') {
+      function curveChart(days, accounts, palette, highlight, loss, dashed, targetId = 'plot', cursorId = 'cursor') {
         const series = {}, target = $(targetId)
+        const cursor = $(cursorId)
         let low = loss ? -0.15 : 1, high = loss ? 0 : 1
         for (const [key,nav] of Object.entries(accounts)) {
           if (nav.length !== days.length) throw Error('净值与交易日未对齐')
@@ -2016,7 +2017,7 @@
         if (!Object.keys(series).length) {
           window.onresize = null
           target.textContent = '请至少勾选一条曲线'
-          $('cursor').textContent = ''
+          if (cursor) cursor.textContent = ''
           return
         }
         if (high === low) { high += .01; low -= .01 }
@@ -2045,11 +2046,11 @@
         let index = days.length-1
         function inspect(position) {
           index = Math.max(0, Math.min(days.length-1, position))
-          $('guide').setAttribute('d', `M${xpos(index)} 12v194`)
+          target.querySelector('#guide').setAttribute('d', `M${xpos(index)} 12v194`)
           const detail = Object.entries(series).map(([key,values]) => key+' '+(loss?pct(values[index]):values[index].toFixed(4)))
-          $('cursor').textContent = [isoDay(days[index]), ...detail].join('  ·  ')
+          if (cursor) cursor.textContent = [isoDay(days[index]), ...detail].join('  ·  ')
           svg.setAttribute('aria-valuenow', index)
-          svg.setAttribute('aria-valuetext', $('cursor').textContent)
+          svg.setAttribute('aria-valuetext', cursor ? cursor.textContent : detail.join('  ·  '))
         }
         svg.onpointerdown = svg.onpointermove = event => {
           const point = ((event.clientX - target.getBoundingClientRect().left) / target.clientWidth) * width
