@@ -875,8 +875,8 @@
             root.innerHTML = `<div class="row spread"><select id="exposureCapital" aria-label="暴露诊断资金档">
                 ${[10000, 100000, 1000000].map(value => `<option value="${value}" ${value === exposureCapital ? 'selected' : ''}>${money(value)} 元</option>`).join('')}
               </select><small>实际路径与等暴露匹配路径</small></div>
-              <div class="scroll summary"><table><thead><tr><th>版本</th><th>平均非现金暴露</th><th>实际年化</th><th>匹配年化</th><th>实际回撤</th><th>匹配回撤</th></tr></thead><tbody>
-                ${rows.map(row => `<tr><td>${labels[row.key]}</td><td>${pct(row.avg_exposure)}</td><td>${pct(row.actual_cagr)}</td><td>${pct(row.matched_cagr)}</td><td>${pct(row.actual_dd)}</td><td>${pct(row.matched_dd)}</td></tr>`).join('')}
+              <div class="scroll summary"><table><thead><tr><th>版本</th><th>暴露口径</th><th>平均非现金暴露</th><th>实际年化</th><th>匹配年化</th><th>实际回撤</th><th>匹配回撤</th></tr></thead><tbody>
+                ${rows.map(row => `<tr><td>${labels[row.key]}</td><td>${row.exposure_basis === 'classified' ? '股票 / 国债 / 黄金 / 现金' : '总非现金'}</td><td>${pct(row.avg_exposure)}</td><td>${pct(row.actual_cagr)}</td><td>${pct(row.matched_cagr)}</td><td>${pct(row.actual_dd)}</td><td>${pct(row.matched_dd)}</td></tr>`).join('')}
               </tbody></table></div><small>${esc(data.note)}</small>`
             $('exposureCapital').onchange = event => { exposureCapital = Number(event.target.value); render() }
           }
