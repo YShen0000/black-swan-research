@@ -9,6 +9,7 @@
 - `research/` 已显式成为 Python 包；标准回归命令为 `python3 -m unittest discover -s . -t . -p '*_test.py'`，当前 `149` 个测试通过。
 - 路线 A 继续锁定 `CN46:P3`、`CN46:P0` 和 `CN21:V` 做 ETF-only 前瞻观察；最新冻结快照截至 `20261215`，`CN14` 的真实前瞻记录仍为 `0/12`，不能用历史预演代替。
 - 路线 B 的身份层仍为 `blocked`：`2231` 个代码级证券、`136472` 个事件、`1` 个身份冲突，全部事件缺少统一 `available_at`；在公司行为、退市连续性和历史限价证据补齐前，不继续用 Barra、HRP、HERC 或 ML 调参挽救股票因子结果。
+- FTShare 新增证据入口已确认：`stk_code_change_timeline` 返回 `251` 条结构化旧代码/新代码、最后交易日和首个交易日记录；`market_announcements` 返回公告标题、公告时间和 URL 哈希。它们现在只进入独立的证据层，不改变经济证券映射或 `available_at` Gate。
 
 ## 定义
 

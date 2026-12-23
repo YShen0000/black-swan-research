@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from . import instrument_evidence
+
 HERE = Path(__file__).resolve().parent
 DEFAULT_EXTERNAL = HERE.parents[1] / "strat-factorResearch" / "external" / "ftshare"
 DEFAULT_OUTPUT = HERE / "output" / "identity"
@@ -181,6 +183,7 @@ def audit(root: Path = DEFAULT_EXTERNAL) -> tuple[dict, pd.DataFrame, pd.DataFra
     report = {
         "sources": source,
         "supplementary_sources": _supplementary_sources(root),
+        "identity_evidence_sources": instrument_evidence.source_status(root),
         "symbols": len(symbols),
         "event_rows": len(events_frame),
         "interval_rows": len(intervals),
