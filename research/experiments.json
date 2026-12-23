@@ -1183,6 +1183,26 @@
       "decision": "The screen identifies technically affordable candidates but does not establish economic equivalence or admit a replacement product.",
       "next_action": "If needed, test one predeclared low-price bond candidate and one gold candidate as a separate capital-specific strategy, with actual post-trade exposure and no return-based product search.",
       "stop_condition": "Stop if the candidate lacks verified asset identity, introduces credit/equity risk inconsistent with the sleeve, or is selected from historical performance."
+    },
+    {
+      "id": "CN73",
+      "branch": "core",
+      "status": "blocked",
+      "route_refs": ["CN73"],
+      "plan_file": "research/CN73-plan.md",
+      "result_file": "research/CN73.md",
+      "depends_on": ["CN30", "CN66", "CN72"],
+      "data_snapshot": "FTShare attempted refresh through 2026-12-23; isolated ETF increment compared with accepted 2026-12-15 snapshot",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-23",
+      "evaluation_window": "ETF raw bars and adjustment factors through 2026-12-23; no strategy return calculation",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base"],
+      "primary_baseline": "accepted 2026-12-15 ETF prefix and six-symbol raw increment",
+      "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": false, "robustness": false},
+      "decision": "The full snapshot is not admitted because stock company-action identity is unresolved; the isolated ETF increment is internally consistent but not merged into research inputs.",
+      "next_action": "Verify the new 511010.SH non-unit adjustment factor and resolve the dividend conflict gate before rebuilding the full snapshot.",
+      "stop_condition": "Do not append the partial ETF increment to performance accounts, change the 2026-12-15 development cutoff, or deduplicate conflicting company actions by heuristic."
     }
   ]
 }
