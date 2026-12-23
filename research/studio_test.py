@@ -39,6 +39,15 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('A 线暴露拆解', html)
         self.assertIn("self.path == '/api/exposure-audit'", studio)
 
+    def test_home_renders_strategy_records_and_benchmark(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn('策略净值', html)
+        self.assertIn('全策略净值总览', html)
+        self.assertIn('同期 benchmark', html)
+        self.assertIn("/api/performance/${capital}/${scenario}", html)
+        self.assertIn("self.path == '/api/performance-status'", studio)
+
     def test_forward_status_is_read_only_and_home_visible(self):
         entry = {
             'days': ['20261231', '20270104', '20270105'],
