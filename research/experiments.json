@@ -151,7 +151,7 @@
       "result_file": "research/CN32.md",
       "depends_on": [],
       "data_snapshot": "Frozen historical stock and price snapshot",
-      "source_commit": "working-tree",
+      "source_commit": "fb5ac57",
       "development_end": "2026-12-15",
       "evaluation_window": "Frozen A-share capacity window",
       "capital_profiles": [
@@ -1201,7 +1201,7 @@
       "primary_baseline": "accepted 2026-12-15 ETF prefix and six-symbol raw increment",
       "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": false, "robustness": false},
       "decision": "The full snapshot is not admitted because stock company-action identity is unresolved; the isolated ETF increment is internally consistent but not merged into research inputs.",
-      "next_action": "Verify the new 511010.SH non-unit adjustment factor and resolve the dividend conflict gate before rebuilding the full snapshot.",
+      "next_action": "Keep the ETF increment isolated until cash settlement evidence is complete; use the announcement evidence layer to resolve dividend conflicts without heuristic amount rewriting.",
       "stop_condition": "Do not append the partial ETF increment to performance accounts, change the 2026-12-15 development cutoff, or deduplicate conflicting company actions by heuristic."
     }
   ]
