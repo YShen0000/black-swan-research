@@ -249,12 +249,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({'error': '净值文件缺失或校验不符，请运行 python3 -m research.performance'}, code=409)
         if self.path == '/api/performance-status':
             return self.send(performance.cache_status())
+        if self.path == '/api/identity':
+            try:
+                return self.send(json.loads((ROOT/'identity'/'identity_report.json').read_bytes()))
+            except (OSError, ValueError, TypeError, json.JSONDecodeError):
+                return self.send({'error': '身份层尚未生成，请运行 python3 -m research.instrument_identity'}, code=409)
         if self.path == '/api/state':
             return self.send(dict(routes=self.server.routes, branches=self.server.branches, presets=PRESETS,
                                   catalog=self.server.strategy_catalog, experiments=self.server.experiments,
                                   performance_coverage=performance.coverage(self.server.experiments),
                                   registry_hash=REGISTRY_HASH, data_health=self.server.data_health,
-                                  source_health=self.server.source_health, models=lab.MODELS,
+                                  source_health=self.server.source_health, identity=self.server.identity, models=lab.MODELS,
                                   jobs=records('job'), notes=records('note'), version=VERSION,
                                   end=lab.validation.DEVELOPMENT_END))
         if self.path == '/api/catalog':
@@ -374,6 +379,10 @@ def main():
             raise ValueError("\n".join(errors))
         server.data_health = catalog.inspect()
         server.source_health = sources.inspect()
+        try:
+            server.identity = json.loads((ROOT/'identity'/'identity_report.json').read_bytes())
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            server.identity = {'status': 'missing', 'decision': '身份层尚未生成'}
         server.docs = {'/protocol': HERE/'PROTOCOL.md', '/learning': HERE/'CN22-plan.md',
                        '/architecture': HERE/'ARCHITECTURE.md',
                        '/platform-comparison': HERE/'PLATFORM_COMPARISON.md',

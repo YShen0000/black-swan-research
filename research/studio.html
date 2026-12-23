@@ -1000,6 +1000,7 @@
       }
       function homeHealth(label) {
         const data = state.data_health || {}, source = state.source_health || {}
+        const identity = state.identity || {}
         const manifest = data.status === 'ok' ? data.manifest : null
         const badge = status => status === 'ok' ? '<span class="tag done">文件正常</span>' : `<span class="tag risk">${status ? '需检查' : '未核验'}</span>`
         const issues = [...(data.errors || []), ...(source.missing || []), ...(source.invalid || [])]
@@ -1009,6 +1010,8 @@
           ${retired.length ? `<p class="hint"><b class="risk">旧股票池含失效代码</b> · ${esc(retired.join('；'))}<br>CN40、CN65 撤出选型。<a href="/docs/CN67" target="_blank">身份核查 ↗</a> · <a href="/docs/CN68" target="_blank">更正回放 ↗</a></p>` : ''}
           <hr><div class="row spread"><b>因子数据源</b>${badge(source.status)}</div><small>因子登记 ${esc(source.factor_registry_items ?? '—')} 项</small>
           ${issues.length ? `<details><summary>异常明细 · ${issues.length}</summary><div class="note">${esc(issues.join('\n'))}</div></details>` : ''}
+          <hr><div class="row spread"><b>股票身份层</b>${tag(identity.conflict_rows ? '受限' : identity.status === 'missing' ? '未核验' : '已审计')}</div>
+          <small>${esc(identity.decision || '未生成身份层')} · ${identity.symbols ?? '—'} 个代码 · ${identity.event_rows ?? '—'} 个事件 · ${identity.conflict_rows ?? '—'} 个冲突</small>
           <hr><small>${label} · 文件可用不代表历史覆盖完整。</small>
           ${source.limitations?.length ? `<details><summary>数据使用限制</summary><ul class="muted">${source.limitations.map(text => `<li>${esc(text)}</li>`).join('')}</ul></details>` : ''}`
       }
