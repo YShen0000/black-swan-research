@@ -16,6 +16,8 @@ FACTOR_FILES = (
     "external/ftshare/suspension.parquet",
     "external/ftshare/adjust_factor.parquet",
     "external/ftshare/dividends.parquet",
+    "external/free/rights_issue.parquet",
+    "external/free/share_change.parquet",
     "factorlab/factor_registry.json",
     "out/data_processing/20261004T054705Z_c9a3ab3e/manifest.json",
     "out/data_processing/20261004T054705Z_c9a3ab3e/quality.json",
@@ -70,6 +72,7 @@ def inspect(*, factor_repo: Path | None = None) -> dict:
             "样本处理 manifest 声明的是 2024-12-31 单日分钟数据，不代表全市场历史覆盖。",
             "factor registry 的可实现性不等于因子已通过费后收益或点时财务数据检验。",
             "公告时点、修订链和历史成分仍需在进入收益回测前单独核验。",
+            "external/free 下的 rights_issue 和 share_change 只作为补充证据，不替代 FTShare 的持有人权益与 available_at 证明。",
         ],
     }
 
