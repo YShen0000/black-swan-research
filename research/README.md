@@ -10,6 +10,8 @@
 
 **路线 B 身份数据门**：运行 `python3 -m research.instrument_identity` 会从 FTShare 的 `status_change`、`names`、`risk_warning` 和 `suspension` 原始表生成代码级事件、有效区间和冲突清单，写入 `research/output/identity/`。该层只保留事实，不自动合并代码；当前没有稳定的经济证券 ID，也没有统一 `available_at`，因此报告仍为 `blocked`。未通过身份门前，不得把股票因子回测结果当作可交易结论。
 
+`python3 -m research.share_change_audit` 会将相邻 `strat-factorResearch/external/free/share_change.parquet` 与 CN44 的大公司行为事件逐条比对，结果写入 `research/output/share_change_audit.csv/json`。它是补充证据审计，不改复权因子、不补个人权益，也不生成 `available_at`。
+
 **纸面执行**：在完成月末信号并确认数据窗口后，可用 `python3 -m research.paper_etf --asof YYYYMMDD --capital 10000 --policy P3 --frozen` 生成只读目标和整手撮合预览；`--capital` 可换为 `100000` 或 `1000000`。输出写入 `research/output/`，不会提交订单，也不会替代人工检查。1 万元若当前可执行池无法买入一手，结果显示为现金，而不是强行凑仓。
 
 首页的「A 线纸面目标」卡片会从同一冻结开发快照读取三档资金的 P0/P3 目标，可切换资金档和规则，查看信号日、下一执行日、整手数量、成交后权重、费用和预计现金。它是只读的、不会连接券商或提交订单；目标不可用时显示错误，不用旧结果冒充当前信号。

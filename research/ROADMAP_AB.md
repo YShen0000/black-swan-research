@@ -78,7 +78,7 @@ flowchart LR
 4. 只有股票执行审计通过后，先跑 `POOL20_EW` 和固定价格因子；再逐个比较等权、逆波动、最小方差和风险暴露约束。
 5. Barra/ML/Swan β 进入最后一层，作为风险控制或增量检验，不用于提前修饰弱信号。
 
-已使用的外部免费补证：相邻 `strat-factorResearch/external/free/rights_issue.parquet` 明确记录了 `600030.SH` 的 2022 配股日期、比例、价格和上市日。它足以支持“已知事件不认购、不记权益”的 CN65 重放规则，但不能替代所有公司行为的持有人资格和到账明细，因此未知事件仍会让回测停止。
+已使用的外部免费补证：相邻 `strat-factorResearch/external/free/rights_issue.parquet` 明确记录了 `600030.SH` 的 2022 配股日期、比例、价格和上市日；`share_change.parquet` 对 CN44 的 15 个大事件精确匹配 13 个、±5 个自然日匹配 14 个。审计结果写入 `output/share_change_audit.csv/json`，但它仍只证明代码级股份变动日期，不证明持有人资格、到账/可卖日或统一 `available_at`，因此不能直接解除身份门。
 
 ## 阶段性决策
 
