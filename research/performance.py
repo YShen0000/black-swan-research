@@ -11,7 +11,7 @@ from . import (cn61, cn65, cn68, etf_frequency, etf_pools, index_support, index_
 from .execution import simulate
 from .forward import checksum
 from .freeze import ROOT, digest
-from .run import metrics
+from .run import POSITION_FIELDS, metrics
 
 
 STORE = ROOT/'studio'/'performance'
@@ -151,7 +151,7 @@ def sources():
     files.extend(Path(__file__).with_name(name+'.py') for name in (
         'performance', 'lab', 'execution', 'pool_backtest', 'etf_frequency', 'etf_pools', 'index_track',
         'index_support', 'index_volume', 'cn61', 'cn65', 'cn68', 'price_factor_backtest', 'stock_universe',
-        'price_factor_audit', 'stock_panel', 'model', 'run', 'forward', 'freeze', 'validation'))
+        'price_factor_audit', 'stock_panel', 'model', 'run', 'forward', 'freeze', 'validation', 'state_rules'))
     return {path.name: digest(path) for path in files}
 
 
@@ -176,7 +176,7 @@ def cache_status():
             'command': 'python3 -m research.performance', 'files': rows}
 
 
-def account(days, capital, daily, reference=None):
+def account(days, capital, daily, reference=None, holdings=None):
     if not daily.index.equals(pd.Index(days)) or not daily.index.is_monotonic_increasing or not daily.index.is_unique:
         raise ValueError('交易日缺失、重复或错位')
     wealth, cash = daily.wealth, daily.cash
@@ -189,9 +189,29 @@ def account(days, capital, daily, reference=None):
     if reference is not None:
         if not np.allclose([cagr, dd, exposure], reference, atol=1e-8, rtol=0):
             raise ValueError(f'曲线与原年化、最大回撤或平均仓位不符：{reference}')
-    return dict(start=days[0], cagr=cagr, dd=dd, exposure=exposure,
-                nav=(wealth/capital).round(10).tolist(),
-                cash_nav=(daily.cash/capital).round(10).tolist())
+    result = dict(start=days[0], cagr=cagr, dd=dd, exposure=exposure,
+                  nav=(wealth/capital).round(10).tolist(),
+                  cash_nav=(daily.cash/capital).round(10).tolist(),
+                  exposure_status='total_non_cash_only')
+    if holdings is not None:
+        from .state_rules import exposure_frame
+
+        classified = exposure_frame(daily, holdings)
+        result.update({key + '_exposure': float(value)
+                       for key, value in classified.iloc[1:].mean().items()})
+        result['exposure_series'] = {
+            key: classified[key].round(10).tolist() for key in classified
+        }
+        result['exposure_status'] = 'classified'
+    elif all(key in daily for key in ('stock_exposure', 'gold_exposure', 'bond_exposure', 'cash_exposure')):
+        result.update({key: float(daily[key].iloc[1:].mean())
+                       for key in ('stock_exposure', 'gold_exposure', 'bond_exposure', 'cash_exposure')})
+        result['exposure_series'] = {
+            key.removesuffix('_exposure'): daily[key].round(10).tolist()
+            for key in ('stock_exposure', 'gold_exposure', 'bond_exposure', 'cash_exposure')
+        }
+        result['exposure_status'] = 'classified'
+    return result
 
 
 def references(hashes):
@@ -252,10 +272,13 @@ def build():
 
             def index_account(plan, first, reference=None):
                 days = calendar[calendar.index(first):]
-                daily, _, _, gaps = simulate(capital, plan, days, bars, flags, multiplier, delay, limits=limits)
+                book = []
+                daily, _, _, gaps = simulate(capital, plan, days, bars, flags, multiplier, delay,
+                                             limits=limits, position_log=book)
                 if gaps:
                     raise ValueError('指数账户存在未解释权益')
-                return account(days, capital, daily, reference)
+                holdings = pd.DataFrame(book, columns=POSITION_FIELDS)
+                return account(days, capital, daily, reference, holdings)
 
             for key, plan in index_plans.items():
                 name, code = ('index_support', 'CN62') if key == 'S' else ('index_track', 'CN60')
@@ -266,16 +289,17 @@ def build():
                 plan = {day: {index_track.INDEX: 1.} for day in [first, *months] if day >= first}
                 book['B:'+first] = index_account(plan, first)
             for key, plan in fixed.items():
-                daily, _, _ = pool.account(capital, plan, dates, bars, flags, limits, scenario)
-                book['CN38:'+key] = account(dates, capital, daily, checks['pool_backtest', capital, scenario, key, None])
+                daily, _, holdings = pool.account(capital, plan, dates, bars, flags, limits, scenario)
+                book['CN38:'+key] = account(dates, capital, daily,
+                    checks['pool_backtest', capital, scenario, key, None], holdings)
             for freq, every in etf_frequency.FREQUENCIES.items():
                 if every == 1:
                     continue
                 for key in ('P0', 'P3'):
                     plan = etf_frequency.sampled_plan(months, base, states, every, key, symbols)
-                    daily, _, _ = pool.account(capital, plan, dates, bars, flags, limits, scenario)
+                    daily, _, holdings = pool.account(capital, plan, dates, bars, flags, limits, scenario)
                     book[f'CN63:{key}_{freq}'] = account(dates, capital, daily,
-                        checks['etf_frequency', capital, scenario, key, freq])
+                        checks['etf_frequency', capital, scenario, key, freq], holdings)
 
     print('CN21 / 22 · 六 ETF 实验室', flush=True)
     ledgers = []

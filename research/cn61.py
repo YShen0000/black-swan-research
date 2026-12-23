@@ -202,7 +202,13 @@ def run(*, rights=(), inputs=load_execution_inputs, ledger_log=None) -> tuple[pd
                     raise ValueError(f"Account mismatch: {method} {capital} {scenario}")
                 reconcile(daily, orders, holdings, capital)
                 if ledger_log is not None:
-                    ledger_log.append(daily.reset_index().assign(key=method, capital=capital, scenario=scenario))
+                    from .state_rules import exposure_frame
+
+                    ledger = daily.reset_index().assign(key=method, capital=capital, scenario=scenario)
+                    classified = exposure_frame(daily, holdings).reset_index(drop=True)
+                    for name in classified:
+                        ledger[name + '_exposure'] = classified[name].to_numpy()
+                    ledger_log.append(ledger)
                 returns = daily.wealth.pct_change(fill_method=None).iloc[1:]
                 if rights:
                     cagr, drawdown = metrics(returns, years)

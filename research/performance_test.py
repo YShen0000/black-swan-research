@@ -22,6 +22,22 @@ class PerformanceTest(TestCase):
         with self.assertRaises(ValueError):
             performance.account(self.days, 100, self.daily, [row['cagr'], .1, .5])
 
+    def test_classified_exposure_is_saved_when_holdings_are_available(self):
+        daily = pd.DataFrame({'wealth': [100., 100.], 'cash': [100., 10.]},
+                             index=['20200102', '20200103'])
+        holdings = pd.DataFrame({
+            'day': ['20200103', '20200103'],
+            'symbol': ['518880.SH', '511010.SH'],
+            'value': [45., 45.],
+        })
+        row = performance.account(daily.index.tolist(), 100, daily, holdings=holdings)
+        self.assertEqual(row['exposure_status'], 'classified')
+        self.assertAlmostEqual(row['stock_exposure'], 0.)
+        self.assertAlmostEqual(row['gold_exposure'], .45)
+        self.assertAlmostEqual(row['bond_exposure'], .45)
+        self.assertAlmostEqual(row['cash_exposure'], .1)
+        self.assertEqual(len(row['exposure_series']['gold']), len(daily))
+
     def test_reject_gaps_wrong_principal_and_bad_marks(self):
         for daily in (self.daily.iloc[1:], self.daily.iloc[::-1], self.daily * 2,
                       self.daily.replace(90, float('nan')), self.daily.replace(60, -1)):

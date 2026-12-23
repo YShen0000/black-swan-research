@@ -59,6 +59,7 @@ def diagnostic(payload: dict, key: str) -> dict:
         "end": days[-1],
         "avg_exposure": float(exposure.iloc[1:].mean()),
         "cash_share": float(1 - exposure.iloc[1:].mean()),
+        "exposure_basis": account.get("exposure_status", "total_non_cash_only"),
         "actual_cagr": float(actual_cagr),
         "actual_dd": float(actual_dd),
         "benchmark_cagr": float(benchmark_cagr),
@@ -67,6 +68,9 @@ def diagnostic(payload: dict, key: str) -> dict:
         "matched_dd": float(matched_dd),
         "actual_minus_matched_cagr": float(actual_cagr - matched_cagr),
         "actual_minus_matched_dd": float(actual_dd - matched_dd),
+        **{name: account[name] for name in (
+            "stock_exposure", "bond_exposure", "gold_exposure", "cash_exposure"
+        ) if name in account},
     }
 
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import numpy as np
 import pandas as pd
@@ -13,15 +14,21 @@ from .run import POSITION_FIELDS, metrics, reconcile, segments
 
 STOCK_ETFS = ("510300.SH", "510500.SH", "159915.SZ", "510880.SH")
 DEFENSIVE_ETFS = {"511010.SH", "518880.SH"}
+STOCK_SYMBOL = re.compile(r"(?:(?:600|601|603|605|688)\d{3}\.SH|(?:000|001|002|003|300|301)\d{3}\.SZ)")
 KEYS = ("C0", "C1", "C2", "C3")
 CAPITALS = (10_000, 100_000, 1_000_000)
 SCENARIOS = {"base": (1, 1), "stress": (2, 1), "delay": (1, 2)}
 CRISES = component_ablation.CRISES
 
 
-def exposures(daily, holdings):
-    groups = {**dict.fromkeys(STOCK_ETFS, 'stock'), '518880.SH': 'gold', '511010.SH': 'bond'}
-    labels = holdings.symbol.map(groups)
+def _group(symbol):
+    if symbol in STOCK_ETFS or STOCK_SYMBOL.fullmatch(str(symbol)):
+        return 'stock'
+    return {'518880.SH': 'gold', '511010.SH': 'bond'}.get(symbol)
+
+
+def exposure_frame(daily, holdings):
+    labels = holdings.symbol.map(_group)
     if labels.isna().any():
         raise ValueError('Unclassified ETF position')
     fractions = pd.DataFrame(index=daily.index)
@@ -30,8 +37,12 @@ def exposures(daily, holdings):
         fractions[group] = values.reindex(daily.index, fill_value=0.) / daily.wealth
     fractions['cash'] = daily.cash / daily.wealth
     if not np.isfinite(fractions).all().all() or not np.allclose(fractions.sum(axis=1), 1, rtol=0, atol=1e-9):
-        raise ValueError('ETF weights do not reconcile')
-    return {key + '_exposure': float(value) for key, value in fractions.iloc[1:].mean().items()}
+        raise ValueError('Asset weights do not reconcile')
+    return fractions
+
+
+def exposures(daily, holdings):
+    return {key + '_exposure': float(value) for key, value in exposure_frame(daily, holdings).iloc[1:].mean().items()}
 
 
 def signal_days(calendar: pd.Index) -> list[str]:

@@ -236,7 +236,13 @@ def experiment(selected, blend, progress=print, *, cash_log=None, ledger_log=Non
                 if cash_log is not None:
                     cash_log.append(breakdown.assign(**labels))
                 if ledger_log is not None:
-                    ledger_log.append(daily.reset_index().assign(**labels))
+                    from .state_rules import exposure_frame
+
+                    ledger = daily.reset_index().assign(**labels)
+                    classified = exposure_frame(daily, holdings).reset_index(drop=True)
+                    for name in classified:
+                        ledger[name + '_exposure'] = classified[name].to_numpy()
+                    ledger_log.append(ledger)
                 rows.append(dict(**labels, cagr=cagr, dd=dd, stale_days=len(stale), trades=int(orders.qty.ne(0).sum()),
                                  exposure=(1-daily.cash/daily.wealth).iloc[1:].mean(), fees=orders.cost.sum(),
                                  terminal=daily.wealth.iloc[-1], **segments(returns)))
