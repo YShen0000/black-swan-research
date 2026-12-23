@@ -1163,6 +1163,26 @@
       "decision": "The diagnostic is internally reconciled and makes capital-specific implementation shortfall and cash exposure explicit; it does not promote either P0 or P3.",
       "next_action": "Use actual post-trade exposure in all ETF comparisons and keep CN46:P3/CN21:V as fixed forward-observation controls.",
       "stop_condition": "Do not redistribute unfilled targets, infer signal quality from theoretical weights, or tune products and thresholds from this diagnostic."
+    },
+    {
+      "id": "CN72",
+      "branch": "index",
+      "status": "audited",
+      "route_refs": ["CN72"],
+      "plan_file": "research/CN72-plan.md",
+      "result_file": "research/CN72.md",
+      "depends_on": ["CN71", "CN70"],
+      "data_snapshot": "FTShare ETF metadata and daily quotes through 2026-12-15",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-23",
+      "evaluation_window": "as-of 2026-12-15; technical capital screening only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base"],
+      "primary_baseline": "fixed P0/P3 products; no substitution",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "The screen identifies technically affordable candidates but does not establish economic equivalence or admit a replacement product.",
+      "next_action": "If needed, test one predeclared low-price bond candidate and one gold candidate as a separate capital-specific strategy, with actual post-trade exposure and no return-based product search.",
+      "stop_condition": "Stop if the candidate lacks verified asset identity, introduces credit/equity risk inconsistent with the sleeve, or is selected from historical performance."
     }
   ]
 }
