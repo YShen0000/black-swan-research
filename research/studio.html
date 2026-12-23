@@ -709,6 +709,8 @@
         family = '',
         query = '',
         verdict = '',
+        paperCapital = 10000,
+        paperPolicy = 'P0',
         timer,
         epoch = 0
       const current = () => state.jobs.find((job) => job.id === jobId),
@@ -774,10 +776,13 @@
             <small>中美股历史复盘共 ${state.routes.length} 条 · 条形长度表示记录数</small>
             <div class="directions">${state.branches.map(item => `<button class="item" data-branch="${esc(item.id)}"><b>${esc(item.name)}</b>${tag(item.stage)}
               <span class="track"><span style="width:${100 * item.evidence.length / largest}%"></span></span><small>${item.evidence.length} 条</small></button>`).join('')}</div>`)}</div>
-          <div>${panel(`<div class="row spread"><h2>数据检查</h2><button class="chip" id="verify">重新核验</button></div><div id="health" aria-live="polite"></div>`)}
+          <div>${panel(`<div class="row spread"><h2>A 线纸面目标</h2><span class="tag watch">只读</span></div>
+            <div id="paperTargets" aria-live="polite"><div class="hint">正在读取冻结快照目标…</div></div>`)}
+          ${panel(`<div class="row spread"><h2>数据检查</h2><button class="chip" id="verify">重新核验</button></div><div id="health" aria-live="polite"></div>`)}
           ${panel(`<div class="row spread"><h2>本机运行</h2><button class="chip" id="allJobs">实验室 →</button></div>
             <div id="recent"></div><button class="primary full" id="create">＋ 新建实验</button>`)}</div></div>`
         performanceView()
+        paperTargetsView()
         function selectGroup(key) {
           tracking = key
           const [,label,statuses] = groups.find(group => group[0] === key)
@@ -822,6 +827,34 @@
         homeHealth('缓存结果')
         if (firstLoad) homeJobs()
         else refreshQueue().catch(error)
+      }
+      async function paperTargetsView() {
+        const root = $('paperTargets')
+        const token = epoch
+        try {
+          const data = await api('/api/paper-targets')
+          if (token !== epoch || !root.isConnected) return
+          const render = () => {
+            const item = data.targets.find(row => row.capital === paperCapital && row.policy === paperPolicy)
+            if (!item) {
+              root.innerHTML = '<div class="hint"><b>纸面目标不可用</b> · 没有对应的冻结快照记录。</div>'
+              return
+            }
+            root.innerHTML = `<div class="row spread"><select id="paperCapital" aria-label="纸面目标资金档">
+                ${[10000, 100000, 1000000].map(value => `<option value="${value}" ${value === paperCapital ? 'selected' : ''}>${money(value)} 元</option>`).join('')}
+              </select><div class="row">${['P0','P3'].map(policy => `<button class="chip ${policy === paperPolicy ? 'active' : ''}" data-paper-policy="${policy}" aria-pressed="${policy === paperPolicy}">${policy}</button>`).join('')}</div></div>
+              <div class="hint">信号日 ${esc(item.signal)} · 下一执行日 ${esc(item.execution)} · ${esc(item.source)}</div>
+              <div class="scroll summary"><table><thead><tr><th>标的</th><th>目标</th><th>整手数量</th><th>成交后权重</th><th>费用</th><th>状态</th></tr></thead><tbody>
+                ${item.rows.map(row => `<tr><td>${esc(row.symbol)}</td><td>${pct(row.weight)}</td><td>${money(row.qty)}</td><td>${pct(row.rounded_weight)}</td><td>${money(row.cost)}</td><td>${tag(row.status)}</td></tr>`).join('')}
+              </tbody></table></div>
+              <small>预计现金 ${pct(item.cash_weight)} · ${esc(data.note)}</small>`
+            $('paperCapital').onchange = event => { paperCapital = Number(event.target.value); render() }
+            root.querySelectorAll('[data-paper-policy]').forEach(button => button.onclick = () => { paperPolicy = button.dataset.paperPolicy; render() })
+          }
+          render()
+        } catch (reason) {
+          if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>纸面目标不可用</b> · ${esc(reason.message)}<br>请先核对冻结快照和 research.paper_etf 输入。</div>`
+        }
       }
       function performancePage() {
         $('side').innerHTML = $('rail').innerHTML = ''

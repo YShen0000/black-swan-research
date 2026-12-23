@@ -25,6 +25,12 @@ class PaperEtfTest(unittest.TestCase):
             self.assertTrue(path.is_file())
             self.assertEqual(len(table), len(set(table.symbol)))
 
+    def test_build_preview_does_not_require_an_output_path(self):
+        table, report = paper_etf.build_preview("20261215", 10000, "P0", frozen=True)
+        self.assertEqual(report["source"], "frozen:20261215")
+        self.assertTrue(report["read_only"])
+        self.assertIn("symbol", table)
+
 
 if __name__ == "__main__":
     unittest.main()

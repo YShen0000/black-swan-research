@@ -14,7 +14,7 @@ import pandas as pd
 
 from . import (catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
-               limit_gaps, performance, strategy_catalog, swan_history, swan_increment)
+               limit_gaps, paper_etf, performance, strategy_catalog, swan_history, swan_increment)
 from .forward import checksum
 from .freeze import ROOT, digest
 
@@ -83,6 +83,37 @@ def save(path, payload):
 def records(prefix):
     return sorted((json.loads(path.read_text()) for path in STORE.glob(prefix+'-*.json')),
                   key=lambda row: row['created'], reverse=True)
+
+
+def paper_targets():
+    snapshot = lab.validation.DEVELOPMENT_END
+    targets = []
+    for capital in lab.CAPITALS:
+        for policy in ('P0', 'P3'):
+            table, report = paper_etf.build_preview(snapshot, capital, policy, frozen=True)
+            rows = []
+            for row in table.itertuples(index=False):
+                rows.append({
+                    'symbol': str(row.symbol),
+                    'weight': float(row.weight),
+                    'qty': int(round(row.qty)),
+                    'rounded_weight': float(row.rounded_weight),
+                    'cost': float(row.cost),
+                    'status': str(row.status),
+                })
+            targets.append({
+                'capital': capital,
+                'policy': policy,
+                'signal': report['signal'],
+                'execution': report['execution_days'][1],
+                'source': report['source'],
+                'weights': {str(symbol): float(weight) for symbol, weight in report['weights'].items()},
+                'cash_weight': float(max(0., 1. - sum(report['weights'].values()))),
+                'rows': rows,
+            })
+    return {'snapshot': snapshot, 'read_only': True, 'broker_order_submitted': False,
+            'targets': targets,
+            'note': '冻结快照纸面目标；不代表当前行情，不连接券商，不提交订单。'}
 
 
 def text(value, limit):
@@ -281,6 +312,11 @@ class Handler(BaseHTTPRequestHandler):
                                   'decision': report.get('decision')})
             except (OSError, ValueError, TypeError, json.JSONDecodeError):
                 return self.send({'error': '缺少 ETF 资金适配诊断，请运行 python3 -m research.etf_capital'}, code=409)
+        if self.path == '/api/paper-targets':
+            try:
+                return self.send(paper_targets())
+            except (OSError, KeyError, ValueError, TypeError):
+                return self.send({'error': '冻结快照纸面目标不可用，请检查 research.paper_etf 输入。'}, code=409)
         if self.path in self.server.docs:
             return self.send(self.server.docs[self.path].read_bytes(), 'text/plain')
         check = re.fullmatch(r'/checks/([a-z0-9_]+)\.(json|csv)', self.path)

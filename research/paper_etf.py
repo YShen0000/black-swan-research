@@ -102,8 +102,8 @@ def target(data: pd.DataFrame, signal: str, capital: int, policy: str) -> tuple[
     return weights, {"state": current, "eligibility": rows, "previous": previous}
 
 
-def run(asof: str, capital: int, policy: str, *, frozen: bool = False,
-        holdings: Path | None = None, output: Path | None = None) -> tuple[pd.DataFrame, dict]:
+def build_preview(asof: str, capital: int, policy: str, *, frozen: bool = False,
+                  holdings: Path | None = None) -> tuple[pd.DataFrame, dict]:
     data, execution_days, source = inputs(asof, frozen=frozen)
     signal = execution_days[0]
     close = data.close.unstack().loc[signal]
@@ -131,8 +131,14 @@ def run(asof: str, capital: int, policy: str, *, frozen: bool = False,
         "broker_order_submitted": False,
         "note": "Preview uses signal-close prices; live execution still requires a human to review the next-session order and account constraints.",
     }
+    return preview, report
+
+
+def run(asof: str, capital: int, policy: str, *, frozen: bool = False,
+        holdings: Path | None = None, output: Path | None = None) -> tuple[pd.DataFrame, dict]:
+    preview, report = build_preview(asof, capital, policy, frozen=frozen, holdings=holdings)
     if output is None:
-        output = ROOT / f"paper_etf_{policy}_{signal}.csv"
+        output = ROOT / f"paper_etf_{policy}_{report['signal']}.csv"
     output.parent.mkdir(parents=True, exist_ok=True)
     preview.to_csv(output, index=False, float_format="%.10g")
     report_path = output.with_suffix(".json")
