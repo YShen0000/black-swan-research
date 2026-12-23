@@ -8,6 +8,8 @@
 
 从仓库根目录运行 `python3 -m research.studio`，打开 [本机工作台](http://127.0.0.1:8876/)。仅监听本机；关闭服务后可以用同一命令恢复。`/api/data` 可只读检查当前 FTShare 快照的文件、哈希、覆盖日期和 manifest；`/api/sources` 可检查相邻 `strat-factorResearch` 的 FTShare 文件、因子注册表和质量报告；命令行等价检查是 `python3 -m research.catalog` 与 `python3 -m research.sources`。旧 `output/index.html` 的「研究实验室」也通往该入口。历史复盘页和前瞻档案仍可独立查看。**这不是实盘系统**：不需要账户、密钥或券商权限，不自动更新数据，不写前瞻档案。
 
+**路线 B 身份数据门**：运行 `python3 -m research.instrument_identity` 会从 FTShare 的 `status_change`、`names`、`risk_warning` 和 `suspension` 原始表生成代码级事件、有效区间和冲突清单，写入 `research/output/identity/`。该层只保留事实，不自动合并代码；当前没有稳定的经济证券 ID，也没有统一 `available_at`，因此报告仍为 `blocked`。未通过身份门前，不得把股票因子回测结果当作可交易结论。
+
 **纸面执行**：在完成月末信号并确认数据窗口后，可用 `python3 -m research.paper_etf --asof YYYYMMDD --capital 10000 --policy P3 --frozen` 生成只读目标和整手撮合预览；`--capital` 可换为 `100000` 或 `1000000`。输出写入 `research/output/`，不会提交订单，也不会替代人工检查。1 万元若当前可执行池无法买入一手，结果显示为现金，而不是强行凑仓。
 
 **首页 · 策略表现**：首页保留摘要，顶部「策略表现」是独立的完整页面。从「策略记录」按实验筛选、点选版本，查看费后日净值或回撤，悬停或用左右键逐日读数。点击编号进入原复盘；下载 CSV 始终导出日期、策略净值、同期对照净值。默认展示 CN46 P3 与沪深 300 ETF，可换同起点策略。切换 1 万 / 10 万 / 100 万元、正常费用 / 双倍费用 / 延迟一天会同时更换双方账户。注册覆盖表同时列出已登记但尚无净值曲线的实验，避免把“已审计”误读为“已有业绩”。
