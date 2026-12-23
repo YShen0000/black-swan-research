@@ -106,6 +106,14 @@ def freeze_halts(api, folder, calendar):
     print('Additional suspension snapshots:', len(halts), digest(path))
 
 
+def recent_dividend_rows(records, last_external_day):
+    records = records.copy()
+    records['day'] = pd.to_datetime(records.ex_dividend_date).dt.strftime('%Y%m%d')
+    return records.loc[records.day > last_external_day,
+                       ['symbol', 'day', 'cash_dividend_ratio', 'bonus_issue_ratio',
+                        'bonus_issue_from_capital_reserves_ratio']]
+
+
 def freeze(end, external, catalog, halts_only=False):
     import ftshare
     api = ftshare.market_api(timeout=45)
@@ -177,15 +185,17 @@ def freeze(end, external, catalog, halts_only=False):
     splits = pd.read_parquet(external / 'dividends.parquet')
     splits['symbol'] = splits.symbol + '.' + splits.exchange
     splits['day'] = splits.ex_date.dt.strftime('%Y%m%d')
+    last_external_day = splits.day.dropna().max()
     more = []
     for symbol in factors.loc[(factors.day > '20260930') & ~factors.symbol.isin(ETFS), 'symbol'].unique():
         path = folder / f'actions-{symbol}.parquet'
         if not path.exists():
             records = api.stock_dividends_effective(symbol=symbol)
-            records['day'] = pd.to_datetime(records.ex_dividend_date).dt.strftime('%Y%m%d')
-            records[['symbol','day','cash_dividend_ratio','bonus_issue_ratio',
-                     'bonus_issue_from_capital_reserves_ratio']].to_parquet(path, index=False)
-        more.append(pd.read_parquet(path))
+            recent_dividend_rows(records, last_external_day).to_parquet(path, index=False)
+        rows = pd.read_parquet(path)
+        rows = rows[rows.day > last_external_day].copy()
+        if not rows.empty:
+            more.append(rows)
     splits = pd.concat([splits, *more], ignore_index=True)
     for field in ['cash_dividend_ratio','bonus_issue_ratio','bonus_issue_from_capital_reserves_ratio']:
         splits[field] = pd.to_numeric(splits[field]).fillna(0.)
