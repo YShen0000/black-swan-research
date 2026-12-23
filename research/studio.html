@@ -2064,7 +2064,7 @@
         }
         inspect(index)
         window.onresize = () => {
-          if (target.isConnected && svg.isConnected) curveChart(days, accounts, palette, highlight, loss, dashed, targetId)
+          if (target.isConnected && svg.isConnected) curveChart(days, accounts, palette, highlight, loss, dashed, targetId, cursorId)
         }
       }
       document
