@@ -768,7 +768,8 @@
           blocked:'受阻', audited:'已审计', rejected:'已否决', retired:'已退役', live_eligible:'具备准入资格', live:'实盘'}
         const filtered = statuses => state.experiments.filter(item => !statuses.length || statuses.includes(item.status))
         const largest = Math.max(1, ...state.branches.map(item => item.evidence.length))
-        $('stage').innerHTML = `<section id="strategyArchive" class="panel" aria-label="策略档案"><div class="hint">正在读取策略记录…</div></section>
+        $('stage').innerHTML = `<section id="strategySummary" class="panel" aria-label="已测试策略总览"><div class="hint">正在读取策略净值总览…</div></section>
+          <section id="strategyArchive" class="panel" aria-label="策略档案"><div class="hint">正在读取策略记录…</div></section>
           <section id="performance" class="panel" aria-label="策略表现"><div class="hint">正在读取策略净值与同期基准…</div></section>
           <section id="candidateObservation" class="panel" aria-label="候选前瞻快照"><div class="hint">正在读取候选前瞻快照…</div></section>
           <section id="candidateAttribution" class="panel" aria-label="候选策略归因"><div class="hint">正在读取候选策略归因…</div></section>
@@ -789,6 +790,7 @@
           ${panel(`<div class="row spread"><h2>数据检查</h2><button class="chip" id="verify">重新核验</button></div><div id="health" aria-live="polite"></div>`)}
           ${panel(`<div class="row spread"><h2>本机运行</h2><button class="chip" id="allJobs">实验室 →</button></div>
             <div id="recent"></div><button class="primary full" id="create">＋ 新建实验</button>`)}</div></div>`
+        strategySummaryView()
         strategyArchiveView()
         performanceView()
         candidateObservationView()
@@ -838,6 +840,66 @@
             })
           }
           render()
+        }
+        async function strategySummaryView() {
+          const root = $('strategySummary')
+          const token = epoch
+          try {
+            const data = await api(`/api/performance/${capital}/${scenario}`)
+            if (token !== epoch || !root.isConnected) return
+            const keys = Object.keys(data.strategies || {})
+            if (!keys.length) throw Error('尚未接入可回放策略净值')
+            const coverage = new Map((state.performance_coverage || []).map(item => [item.id, item]))
+            const start = keys.map(key => data.accounts[key].start).sort().at(-1)
+            const startIndex = data.days.indexOf(start)
+            if (startIndex < 0) throw Error('策略公共起点不在交易日序列中')
+            const days = data.days.slice(startIndex)
+            const series = {}
+            const palette = {}
+            const shades = ['#007d70','#2963b4','#ae6c12','#c44256','#7d4bad','#475ba2','#846942','#00838f','#6d4c41','#5e35b1']
+            keys.forEach((key, index) => {
+              const account = data.accounts[key]
+              const offset = startIndex - data.days.indexOf(account.start)
+              series[key] = account.nav.slice(offset)
+              palette[key] = shades[index % shades.length]
+            })
+            const reference = data.accounts[keys[0]].benchmark
+            const benchmark = data.accounts[reference]
+            const benchmarkOffset = startIndex - data.days.indexOf(benchmark.start)
+            series['同期 benchmark'] = benchmark.nav.slice(benchmarkOffset)
+            palette['同期 benchmark'] = '#a55b14'
+            const rows = keys.map(key => {
+              const row = data.accounts[key]
+              const base = data.accounts[row.benchmark]
+              const code = key.split(':', 1)[0]
+              const registered = coverage.get(code)
+              const relative = row.nav.at(-1) - base.nav.at(-1)
+              return `<tr><td><b>${esc(key)}</b><small>${esc(data.strategies[key][0])}</small></td>
+                <td>${tag(data.strategies[key][1])}</td><td>${pct(row.cagr)}</td>
+                <td class="${row.dd > 0.15 ? 'risk' : ''}">${pct(row.dd)}</td>
+                <td class="${relative >= 0 ? '' : 'risk'}">${pct(relative)}</td>
+                <td>${esc(registered?.benchmark_keys?.join('、') || row.benchmark)}</td></tr>`
+            }).join('')
+            const controls = [...keys, '同期 benchmark'].map(key =>
+              `<label style="color:${palette[key]}"><input type="checkbox" data-home-curve="${esc(key)}" checked>${esc(key)}</label>`
+            ).join('')
+            root.innerHTML = `<div class="row spread"><div><h2>已测试策略 · 净值与 benchmark</h2>
+                <small>${keys.length} 条逐日策略曲线 · ${isoDay(start)} 起 · ${labels[scenario]} · ${capital/10000} 万元</small></div>
+                <button class="chip" id="openPerformance">查看完整策略页 →</button></div>
+              <div class="row legend">${controls}</div><div id="homeOverviewPlot"></div><small id="homeOverviewCursor"></small>
+              <div class="scroll"><table><thead><tr><th>策略</th><th>状态</th><th>年化</th><th>最大回撤</th><th>相对 benchmark</th><th>benchmark</th></tr></thead><tbody>${rows}</tbody></table></div>
+              <small>曲线是费后账户净值；相对 benchmark 为同期终值差，不把无曲线实验伪造为已回测结果。无曲线实验见下方“策略档案”。</small>`
+            $('openPerformance').onclick = () => show('performance')
+            root.querySelectorAll('[data-home-curve]').forEach(box => box.onchange = () => {
+              const visible = Object.fromEntries(Object.entries(series).filter(([key]) =>
+                key === '同期 benchmark' || root.querySelector(`[data-home-curve="${CSS.escape(key)}"]`)?.checked
+              ))
+              curveChart(days, visible, palette, '', false, '同期 benchmark', 'homeOverviewPlot', 'homeOverviewCursor')
+            })
+            curveChart(days, series, palette, '', false, '同期 benchmark', 'homeOverviewPlot', 'homeOverviewCursor')
+          } catch (reason) {
+            if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>策略净值总览暂不可用</b> · ${esc(reason.message)}<br>请运行 <code>python3 -m research.performance</code> 重建净值缓存。</div>`
+          }
         }
         function candidateObservationView() {
           const root = $('candidateObservation')
