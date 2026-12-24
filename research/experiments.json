@@ -1396,8 +1396,8 @@
       "cost_scenarios": ["base", "stress", "delay"],
       "primary_baseline": "CN82:EQ6_CONTROL and CN81 market-level brake",
       "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
-      "decision": "固定12%波动目标和60日窗口在百万档约5.95%年化、19.60%最大回撤，略优于等权控制；优势小，暂列候选而非正式策略。",
-      "next_action": "在不搜索参数的前提下完成固定子区间、危机逐段、资金档和前瞻纸面稳健性核查。",
+      "decision": "固定12%波动目标和60日窗口在10万/100万档略优于等权，但1万档受整手约束反而更差；百万档约5.95%年化、19.60%最大回撤。优势小，暂列候选而非正式策略。",
+      "next_action": "不采用1万档；其余资金档进入前瞻纸面观察，不搜索新的目标波动率或窗口。",
       "stop_condition": "Do not search the 60-session window or 12% target, add leverage, or promote the small historical advantage without a prospective observation."
     }
   ]
