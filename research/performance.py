@@ -6,7 +6,7 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 import pandas as pd
 
-from . import (cn61, cn65, cn68, cn75, cn76, cn77, cn78, cn79, cn80, cn81, cn82, etf_frequency, etf_pools, index_support, index_track,
+from . import (cn61, cn65, cn68, cn75, cn76, cn77, cn78, cn79, cn80, cn81, cn82, cn83, etf_frequency, etf_pools, index_support, index_track,
                index_volume, lab, pool_backtest as pool)
 from .execution import simulate
 from .forward import checksum
@@ -69,6 +69,8 @@ STRATEGIES = {
     'CN81:EQ6_CONTROL': ('ETF 六只等权 · 控制', '对照'),
     'CN82:VOL12_60': ('ETF 无杠杆波动预算', '候选'),
     'CN82:EQ6_CONTROL': ('ETF 六只等权 · 控制', '对照'),
+    'CN83:MOM3_VOL12': ('动量前三 · 无杠杆波动预算', '候选'),
+    'CN83:CN82_CONTROL': ('CN82 波动预算 · 控制', '对照'),
 }
 
 
@@ -170,7 +172,7 @@ def sources():
     files = [ROOT/f'{name}.{suffix}' for name in ARCHIVES for suffix in ('json', 'csv')]
     files.extend(Path(__file__).with_name(name+'.py') for name in (
         'performance', 'lab', 'execution', 'pool_backtest', 'etf_frequency', 'etf_pools', 'index_track',
-        'index_support', 'index_volume', 'cn61', 'cn65', 'cn68', 'cn75', 'cn76', 'cn77', 'cn78', 'cn79', 'cn80', 'cn81', 'cn82', 'price_factor_backtest', 'stock_universe',
+        'index_support', 'index_volume', 'cn61', 'cn65', 'cn68', 'cn75', 'cn76', 'cn77', 'cn78', 'cn79', 'cn80', 'cn81', 'cn82', 'cn83', 'price_factor_backtest', 'stock_universe',
         'price_factor_audit', 'stock_panel', 'model', 'run', 'forward', 'freeze', 'validation', 'state_rules'))
     return {path.name: digest(path) for path in files}
 
@@ -351,6 +353,7 @@ def build():
     new_plans.update(cn80.plans(calendar, panel))
     new_plans.update(cn81.plans(calendar, panel))
     new_plans.update(cn82.plans(calendar, panel))
+    new_plans.update(cn83.plans(calendar, panel))
     for capital, scenario in books:
         multiplier, delay = lab.SCENARIOS[scenario]
         book = books[capital, scenario]

@@ -1399,6 +1399,28 @@
       "decision": "固定12%波动目标和60日窗口在10万/100万档略优于等权，但1万档受整手约束反而更差；百万档约5.95%年化、19.60%最大回撤。优势小，暂列候选而非正式策略。",
       "next_action": "不采用1万档；其余资金档进入前瞻纸面观察，不搜索新的目标波动率或窗口。",
       "stop_condition": "Do not search the 60-session window or 12% target, add leverage, or promote the small historical advantage without a prospective observation."
+    },
+    {
+      "id": "CN83",
+      "branch": "index",
+      "status": "candidate",
+      "performance_keys": ["CN83:MOM3_VOL12", "CN83:CN82_CONTROL"],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN83"],
+      "plan_file": "research/CN83-plan.md",
+      "result_file": "research/CN83.md",
+      "depends_on": ["CN82", "CN80"],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed CN80 momentum/breadth plus CN82 unlevered volatility budget",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-24",
+      "evaluation_window": "2018-01-31 through 2026-12-15; development only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "CN83:CN82_CONTROL and B:20180131",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "固定动量前三叠加12%波动预算在百万档约5.47%年化、12.59%最大回撤，但平均现金约51.6%，低回撤主要由低仓位解释；暂列候选。",
+      "next_action": "固定规则下拆分现金贡献并进入前瞻纸面观察，不搜索相近参数。",
+      "stop_condition": "Do not tune momentum, breadth, top-N, volatility window, or target after seeing the replay; do not call cash-created protection alpha."
     }
   ]
 }

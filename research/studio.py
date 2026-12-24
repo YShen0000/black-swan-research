@@ -313,12 +313,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(json.loads((ROOT/'identity'/'identity_report.json').read_bytes()))
             except (OSError, ValueError, TypeError, json.JSONDecodeError):
                 return self.send({'error': '身份层尚未生成，请运行 python3 -m research.instrument_identity'}, code=409)
+        if self.path == '/api/identity-gate':
+            try:
+                return self.send(json.loads((ROOT/'identity_gate'/'identity_gate.json').read_bytes()))
+            except (OSError, ValueError, TypeError, json.JSONDecodeError):
+                return self.send({'error': '身份数据门尚未生成，请运行 python3 -m research.identity_gate'}, code=409)
         if self.path == '/api/state':
             return self.send(dict(routes=self.server.routes, branches=self.server.branches, presets=PRESETS,
                                   catalog=self.server.strategy_catalog, experiments=self.server.experiments,
                                   performance_coverage=performance.coverage(self.server.experiments),
                                   registry_hash=REGISTRY_HASH, data_health=self.server.data_health,
-                                  source_health=self.server.source_health, identity=self.server.identity, models=lab.MODELS,
+                                  source_health=self.server.source_health, identity=self.server.identity,
+                                  identity_gate=self.server.identity_gate, models=lab.MODELS,
                                   jobs=records('job'), notes=records('note'), version=VERSION,
                                   end=lab.validation.DEVELOPMENT_END))
         if self.path == '/api/catalog':
@@ -474,11 +480,16 @@ def main():
             server.identity = json.loads((ROOT/'identity'/'identity_report.json').read_bytes())
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             server.identity = {'status': 'missing', 'decision': '身份层尚未生成'}
+        try:
+            server.identity_gate = json.loads((ROOT/'identity_gate'/'identity_gate.json').read_bytes())
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            server.identity_gate = {'status': 'missing', 'decision': '身份数据门尚未生成'}
         server.docs = {'/protocol': HERE/'PROTOCOL.md', '/learning': HERE/'CN22-plan.md',
                        '/architecture': HERE/'ARCHITECTURE.md',
                        '/platform-comparison': HERE/'PLATFORM_COMPARISON.md',
                        '/roadmap-ab': HERE/'ROADMAP_AB.md',
                        '/identity-sample-audit': HERE/'IDENTITY_SAMPLE_AUDIT.md',
+                       '/identity-gate': HERE/'IDENTITY_GATE.md',
                        '/external-components': HERE/'EXTERNAL_COMPONENTS.md',
                        '/registry': HERE/'experiments.json', '/catalog': HERE/'strategy_catalog.json',
                        '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md',
