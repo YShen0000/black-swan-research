@@ -1264,8 +1264,8 @@
       "cost_scenarios": ["base", "stress", "delay"],
       "primary_baseline": "CN75 fixed 50/25/25 replay and 510300.SH buy-and-hold benchmark",
       "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
-      "decision": "Keep the fixed variants as dashboard diagnostics. Lowering the equity budget reduces return more than it resolves the tail loss; the trend gate is not admitted without a separate out-of-sample lock.",
-      "next_action": "Expose daily curves and benchmark attribution in the studio, then test only predeclared non-COVID holdout windows before considering live use.",
+      "decision": "Keep the fixed variants as dashboard diagnostics. The 2023-01-01 holdout confirms that EQ25 still has about 20% drawdown while GATE50 reaches about 15.7% only by giving up relative return; no variant is admitted.",
+      "next_action": "Attribute stock, bond, gold and cash contributions, then move to Route B data repair without tuning the tested weights or gate.",
       "stop_condition": "Do not tune the ten-month gate, change the equity weights after seeing results, or treat cash created by the gate as alpha."
     }
   ]

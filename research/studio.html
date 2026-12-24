@@ -957,6 +957,7 @@
             <details ${unavailable ? 'open' : ''}><summary>查看注册覆盖明细</summary><div class="scroll"><table><thead><tr><th>登记项</th><th>状态</th><th>净值</th><th>性能键</th><th>benchmark</th><th>原因</th></tr></thead><tbody>${coverageRows}</tbody></table></div></details>
             <div id="capitalFit" class="hint">正在读取整手资金适配诊断…</div>
             <div id="candidateEtf" class="hint">正在读取 CN74 候选产品诊断…</div>
+            <div id="holdoutAudit" class="hint">正在读取 CN76 非 COVID holdout…</div>
             <div id="overview" class="overview"></div>
             <div id="comparison"></div><div><div class="row spread"><h3>策略净值 · ${keys.length} 版</h3>
             <select id="perfGroup" aria-label="按实验筛选"><option value="">全部实验</option>${Object.entries(portfolios).map(([code,title]) => `<option value="${code}" ${code===comparison.group?'selected':''}>${code} · ${title}</option>`).join('')}</select></div>
@@ -980,6 +981,16 @@
               `<small>${esc(candidate.note || '诊断，不改变正式策略规则')}；城投债和转债不能解释成国债或现金。</small>`
           } catch (reason) {
             $('candidateEtf').textContent = 'CN74 候选诊断不可用：' + reason.message
+          }
+          try {
+            const audit = await api('/api/cn76-holdout')
+            const rows = (audit.rows || []).filter(row => Number(row.capital) === capital && row.scenario === 'base' && row.period === 'holdout')
+            $('holdoutAudit').innerHTML = `<b>CN76 非 COVID holdout · 2023-01-01 起</b> · 只读、未接入正式策略`+
+              `<div class="scroll"><table><thead><tr><th>策略</th><th>年化</th><th>最大回撤</th><th>benchmark 年化</th><th>相对年化</th><th>相对回撤</th></tr></thead><tbody>`+
+              `${rows.map(row => `<tr><td>${esc(row.strategy)}</td><td>${pct(row.cagr)}</td><td>${pct(row.max_drawdown)}</td><td>${pct(row.benchmark_cagr)}</td><td class="${row.relative_cagr >= 0 ? '' : 'risk'}">${pct(row.relative_cagr)}</td><td>${pct(row.relative_drawdown)}</td></tr>`).join('')}</tbody></table></div>`+
+              `<small>${esc(audit.note || '固定 holdout；不改参数、不按结果挑选变体')}；双费和延迟情景保留在导出的审计 CSV 中。</small>`
+          } catch (reason) {
+            $('holdoutAudit').textContent = 'CN76 holdout 不可用：' + reason.message
           }
           function overviewView() {
             const start = keys.map(key => data.accounts[key].start).sort().at(-1)

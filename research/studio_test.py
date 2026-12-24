@@ -51,6 +51,13 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn("/api/performance/${capital}/${scenario}", html)
         self.assertIn("self.path == '/api/performance-status'", studio)
 
+    def test_home_renders_cn76_holdout_diagnostic(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn('id="holdoutAudit"', html)
+        self.assertIn("api('/api/cn76-holdout')", html)
+        self.assertIn("self.path == '/api/cn76-holdout'", studio)
+
     def test_candidate_diagnostic_verifies_archive_hash_and_is_not_formal(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

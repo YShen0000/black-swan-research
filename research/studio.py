@@ -14,7 +14,8 @@ import pandas as pd
 
 from . import (catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
-               limit_gaps, paper_etf, performance, strategy_catalog, swan_history, swan_increment, forward_status)
+               limit_gaps, paper_etf, performance, strategy_catalog, swan_history, swan_increment, forward_status,
+               cn76_holdout)
 from .forward import checksum
 from .freeze import ROOT, digest
 
@@ -338,6 +339,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(candidate_etf_diagnostic())
             except (OSError, ValueError, TypeError, json.JSONDecodeError):
                 return self.send({'error': '缺少 CN74 候选诊断或 CSV 指纹不一致，请运行 python3 -m research.etf_candidate_backtest'}, code=409)
+        if self.path == '/api/cn76-holdout':
+            try:
+                return self.send(cn76_holdout.diagnostic())
+            except (OSError, ValueError, TypeError, json.JSONDecodeError):
+                return self.send({'error': '缺少 CN76 holdout 审计，请运行 python3 -m research.cn76_holdout'}, code=409)
         if self.path == '/api/paper-targets':
             try:
                 return self.send(paper_targets())
