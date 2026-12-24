@@ -34,6 +34,15 @@ FTShare 的只读采集器以旧/新代码各一份查询了 `2010-01-01` 至 `2
 
 FTShare 的 `stock_announcements_download(url_hash)` 对 3 条候选 PDF 均返回 `404 文件未到或不存在`；当前只有标题、日期和 `url_hash`，没有可独立核验的正文。公告时间中，`600849.SH` 的候选公告有 `06:35:00`，但仍不能把接口时间当作原始发布时间；`000022.SZ` 的实施公告只有 `00:00:00`。
 
+可复现的只读汇总命令：
+
+```bash
+python3 -m research.instrument_sample_audit \
+  --announcements research/output/identity_sample_ftshare_v2/market_announcements.parquet
+```
+
+本次输出的 `identity_sample_audit.json` 记录了输入文件路径、窗口和 CSV 指纹；采集原始公告时使用了旧/新代码各一份、`20100101–20261215`、最多 20 页/代码的固定探针。
+
 ## 结论与最小补证
 
 日期级公告可以保守设为“公告日后的下一个交易日”作为近似 `available_at`，但这不是真实发布时间，不能解除数据门。正式股票因子、Barra、HRP/HERC、机器学习和 Swan Beta 股票回测继续保持禁用。
