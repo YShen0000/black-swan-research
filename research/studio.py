@@ -14,7 +14,7 @@ import pandas as pd
 
 from . import (attribution, candidate_attribution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
-               limit_gaps, paper_etf, performance, strategy_catalog, swan_history, swan_increment, forward_status,
+               limit_gaps, paper_etf, performance, route_b_official_extract, strategy_catalog, swan_history, swan_increment, forward_status,
                cn76_holdout)
 from .forward import checksum
 from .freeze import ROOT, digest
@@ -328,6 +328,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(candidate_attribution.read())
             except (OSError, ValueError, TypeError, json.JSONDecodeError):
                 return self.send({'error': '候选策略归因尚未生成，请运行 python3 -m research.candidate_attribution'}, code=409)
+        if self.path == '/api/route-b-official-extract':
+            try:
+                rows = json.loads((route_b_official_extract.DEFAULT_OUTPUT / 'extracted.json').read_bytes())
+                summary = json.loads((route_b_official_extract.DEFAULT_OUTPUT / 'summary.json').read_bytes())
+                return self.send(dict(status='ready', rows=rows,
+                                      manual_review_required=summary.get('manual_review_required', len(rows)),
+                                      decision=summary.get('decision', 'evidence extraction only')))
+            except (OSError, ValueError, TypeError, json.JSONDecodeError):
+                return self.send({'error': 'Route B 公告正文提取尚未生成，请运行 python3 -m research.route_b_official_extract'}, code=409)
         if self.path == '/api/state':
             return self.send(dict(routes=self.server.routes, branches=self.server.branches, presets=PRESETS,
                                   catalog=self.server.strategy_catalog, experiments=self.server.experiments,
@@ -336,6 +345,7 @@ class Handler(BaseHTTPRequestHandler):
                                   source_health=self.server.source_health, identity=self.server.identity,
                                   identity_gate=self.server.identity_gate,
                                   route_b_rights_evidence=self.server.route_b_rights_evidence,
+                                  route_b_official_extract=self.server.route_b_official_extract,
                                   candidate_observation=self.server.candidate_observation, models=lab.MODELS,
                                   jobs=records('job'), notes=records('note'), version=VERSION,
                                   end=lab.validation.DEVELOPMENT_END))
@@ -505,6 +515,17 @@ def main():
             server.route_b_rights_evidence = {
                 'status': 'missing',
                 'decision': 'Route B 权益证据尚未生成',
+            }
+        try:
+            server.route_b_official_extract = {
+                'status': 'ready',
+                'rows': json.loads((route_b_official_extract.DEFAULT_OUTPUT / 'extracted.json').read_bytes()),
+            }
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            server.route_b_official_extract = {
+                'status': 'missing',
+                'rows': [],
+                'decision': 'Route B 公告正文提取尚未生成',
             }
         try:
             server.candidate_observation = json.loads((ROOT/'candidate_observation.json').read_bytes())

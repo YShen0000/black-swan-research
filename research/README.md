@@ -12,6 +12,8 @@
 
 **策略记录与净值对比**：首页「策略表现」会列出已登记实验的状态、逐日净值、绑定 benchmark、累计收益、年化、最大回撤和平均实际仓位。选择策略编号可查看单策略曲线、同期 benchmark、固定子区间和 CSV 导出；当前 CN82、CN83、CN84 已接入逐日账户，CN84 是固定 50/50 组合诊断，不是实盘候选。性能缓存可用 `python3 -m research.performance` 重建。
 
+**Route B 公告证据**：首页「Route B 公告正文证据」和 `/api/route-b-official-extract` 只展示已归档 PDF 的哈希、正文日期、关键词和比例线索。所有记录仍标记为待人工复核，`available_at` 不从公告日期推导；该证据层不会进入回测，也不会解除 Route B Gate。
+
 FTShare 的 `stk_code_change_timeline` 和 `market_announcements` 作为补充证据单独保存。先用 `PYTHONPATH=/path/to/FTShare-python-sdk/src python3 -m research.export_instrument_evidence --symbols 601313.SH,601360.SH --start-date 20170101 --end-date 20181231` 导出；只刷新完整换码表时使用 `--code-only`，不会覆盖已有公告文件。再用 `python3 -m research.instrument_evidence` 生成 `instrument_code_continuity.csv`、`instrument_announcement_evidence.csv` 和 `instrument_evidence_report.json`。代码变更只证明代码连续性；公告索引只提供公告日或有限精确时间，二者都不自动证明经济证券连续、持有人权益或交易决策时点。
 
 固定路线 B 样本可用 `python3 -m research.instrument_sample_audit --announcements <sample parquet>` 汇总 10 条换码样本的公告标题证据。该命令只做证据统计，不构造经济证券 ID，也不会解除股票回测数据门。

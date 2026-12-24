@@ -773,6 +773,7 @@
           <section id="performance" class="panel" aria-label="策略表现"><div class="hint">正在读取策略净值与同期基准…</div></section>
           <section id="candidateObservation" class="panel" aria-label="候选前瞻快照"><div class="hint">正在读取候选前瞻快照…</div></section>
           <section id="candidateAttribution" class="panel" aria-label="候选策略归因"><div class="hint">正在读取候选策略归因…</div></section>
+          <section id="officialEvidence" class="panel" aria-label="Route B 公告正文证据"><div class="hint">正在读取公告正文证据…</div></section>
           <div class="metrics" role="group" aria-label="按登记状态筛选实验">${groups.map(([key,label,statuses]) =>
           `<button data-filter="${key}" aria-controls="tracking" aria-pressed="${key === tracking}">${label}<b>${filtered(statuses).length}</b></button>`).join('')}</div>
           <div class="dashboard"><div>${panel(`<div class="row spread"><h2 id="trackingTitle"></h2><a href="/registry" target="_blank">注册表 ↗</a></div>
@@ -795,6 +796,7 @@
         performanceView()
         candidateObservationView()
         candidateAttributionView()
+        officialEvidenceView()
         paperTargetsView()
         exposureAuditView()
         forwardStatusView()
@@ -887,7 +889,7 @@
             const controls = [...keys, ...benchmarkKeys.map(reference => `benchmark · ${reference}`)].map(key =>
               `<label style="color:${palette[key]}"><input type="checkbox" data-home-curve="${esc(key)}" checked>${esc(key)}</label>`
             ).join('')
-            root.innerHTML = `<div class="row spread"><div><h2>已测试策略 · 净值与 benchmark</h2>
+            root.innerHTML = `<div class="row spread"><div><h2>已测试策略 · 净值与同期 benchmark</h2>
                 <small>${keys.length} 条逐日策略曲线 · ${isoDay(start)} 起 · ${labels[scenario]} · ${capital/10000} 万元</small></div>
                 <button class="chip" id="openPerformance">查看完整策略页 →</button></div>
               <div class="row legend">${controls}</div><div id="homeOverviewPlot"></div><small id="homeOverviewCursor"></small>
@@ -896,7 +898,7 @@
             $('openPerformance').onclick = () => show('performance')
             root.querySelectorAll('[data-home-curve]').forEach(box => box.onchange = () => {
               const visible = Object.fromEntries(Object.entries(series).filter(([key]) =>
-                key === '同期 benchmark' || root.querySelector(`[data-home-curve="${CSS.escape(key)}"]`)?.checked
+                key.startsWith('benchmark · ') || root.querySelector(`[data-home-curve="${CSS.escape(key)}"]`)?.checked
               ))
               curveChart(days, visible, palette, '', false, 'benchmark ·', 'homeOverviewPlot', 'homeOverviewCursor')
             })
@@ -943,6 +945,22 @@
           } catch (reason) {
             if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>候选策略归因不可用</b> · ${esc(reason.message)}<br>运行 <code>python3 -m research.candidate_attribution</code> 生成诊断。</div>`
           }
+        }
+        function officialEvidenceView() {
+          const root = $('officialEvidence')
+          const payload = state.route_b_official_extract || {}
+          if (payload.status !== 'ready' || !payload.rows?.length) {
+            root.innerHTML = `<div class="row spread"><h2>Route B 公告正文证据</h2>${tag('未生成')}</div><small>${esc(payload.decision || '请先运行 research.route_b_official_extract')}</small>`
+            return
+          }
+          const rows = payload.rows.map(row => `<tr><td><b>${esc((row.security_codes || []).join('、') || '未识别')}</b><small>${esc(String(row.body_sha256 || '').slice(0, 12))}</small></td>
+            <td>${esc((row.mentioned_dates || []).slice(0, 6).join('、') || '未提取')}</td>
+            <td>${esc((row.keyword_hits || []).join('、') || '未命中')}</td>
+            <td title="${esc((row.ratio_excerpts || []).join('；'))}">${esc((row.ratio_excerpts || [])[0] || '—')}</td>
+            <td>${tag('待人工复核')}</td></tr>`).join('')
+          root.innerHTML = `<div class="row spread"><div><h2>Route B 公告正文证据</h2><small>${rows.length} 份 PDF 已提取正文线索 · 哈希归档 · 不进入回测</small></div>${tag('证据层')}</div>
+            <div class="scroll"><table><thead><tr><th>代码 / 哈希</th><th>原文提到的日期</th><th>关键词</th><th>比例线索</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div>
+            <small>日期、关键词和比例均为原文线索，不等于事件发生日、可用日或持有人权益；需要人工复核，Route B Gate 仍保持关闭。</small>`
         }
         function selectGroup(key) {
           tracking = key
