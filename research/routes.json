@@ -1095,5 +1095,14 @@
     "finding": "CN44 的 15 个大事件、固定 10 组身份样本和现有 FTShare/free 数据共整理 9,281 行证据；available_at 与账户分配股数仍为空，旧新代码不自动合并。",
     "source": "research/CN89.md",
     "methods": ["统一证据字段", "source SHA-256", "date-only 不推断可见时间", "rights/share_change 不自动入账", "固定身份样本", "失败关闭"]
+  },
+  {
+    "id": "CN90",
+    "family": "多因子与因子库",
+    "title": "外部因子引擎接入边界审计",
+    "verdict": "审计完成，暂不直接接入",
+    "finding": "factorlab 的日线读取、因子计算、质量检查和因果性检查可作为未来因子层对照；但它不提供完整 available_at、供应商版本、身份连续性或个人公司行为权益证据。",
+    "source": "research/CN90.md",
+    "methods": ["只读源码审计", "字段盘点", "全天日线泄露检查", "因果检查边界", "manifest 接入要求", "不运行收益回测"]
   }
 ]

@@ -1553,6 +1553,28 @@
       "decision": "9,281 rows were normalized with source hashes; available_at remains 0, allocation_shares remains empty, and old/new codes remain separate. Route B remains blocked.",
       "next_action": "Only obtain independently verifiable announcement visibility, holder eligibility, credited shares, credit date, and sellable date; do not start stock return research before those fields are proven.",
       "stop_condition": "Do not infer point-in-time availability, personal allocation, or economic continuity from date-only announcements, rights ratios, or company-level share changes."
+    },
+    {
+      "id": "CN90",
+      "branch": "factor",
+      "status": "audited",
+      "performance_keys": [],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN90"],
+      "plan_file": "research/CN90-plan.md",
+      "result_file": "research/CN90.md",
+      "depends_on": ["CN89"],
+      "data_snapshot": "strat-factorResearch factorlab source audit through 2026-12-24",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-24",
+      "evaluation_window": "component and leakage-boundary audit only; no stock return backtest",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["audit-only"],
+      "primary_baseline": "local FTShare snapshot and Route B Gate",
+      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "decision": "factorlab interfaces are suitable for a future offline factor-layer cross-check, but do not prove available_at, data-version stability, identity continuity, or personal corporate-action rights; no direct integration is admitted.",
+      "next_action": "If Route B passes, build a narrow adapter that binds input hashes, snapshot, decision cutoff, factor version and Gate result before comparing factorlab with the local implementation.",
+      "stop_condition": "Do not use factorlab data or causality checks as a substitute for point-in-time, identity, corporate-action, or A-share execution evidence."
     }
   ]
 }
