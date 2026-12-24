@@ -22,7 +22,7 @@ FTShare 的 `stk_code_change_timeline` 和 `market_announcements` 作为补充�
 
 CN40 涉券范围的下一层只读审计可用 `python3 -m research.route_b_data_gate`，结果写入 `research/output/route_b_data_gate/`。其中 `admit` 只表示本层无已知阻塞，仍不能绕过全局 Gate，也不代表收益或实盘准入。
 
-CN40 涉券事件证据账本可用 `python3 -m research.route_b_event_ledger`，结果写入 `research/output/route_b_event_ledger/`。它保留来源日期和输入哈希，但永远不自动生成 `available_at`、经济证券映射或持有人权益。
+CN40 涉券事件证据账本可用 `python3 -m research.route_b_event_ledger`，结果写入 `research/output/route_b_event_ledger/`。当前账本包含 `79,568` 条事件、`316` 条公告时间记录，但只有 `1` 条公告含日内时分秒，`available_at` 仍为 `0`。它保留来源日期和输入哈希，但永远不自动生成 `available_at`、经济证券映射或持有人权益。
 
 高风险公司行为的官方公告候选可用 `python3 -m research.route_b_official_candidates`，结果写入 `research/output/route_b_official_candidates/`。候选 URL 只用于后续正文核验，不自动下载、不改变回测数据；交易所反爬响应也不能视为正文证据。
 
