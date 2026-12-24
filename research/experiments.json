@@ -1027,7 +1027,7 @@
       "result_file": "research/CN61.md",
       "depends_on": ["CN59", "CN43", "CN44"],
       "data_snapshot": "CN14 frozen stock panel, point-in-time annual pool, FTShare limits, and CN43/CN44 corporate-action audits",
-      "source_commit": "working-tree",
+      "source_commit": "b10fb59",
       "development_end": "2026-12-17",
       "evaluation_window": "2017-01-03 through 2026-12-15; fixed monthly signals and three capital profiles",
       "capital_profiles": ["10000", "100000", "1000000"],
