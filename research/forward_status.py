@@ -12,10 +12,15 @@ from datetime import datetime
 from . import forward
 
 
-def _probable_seal_window(stamp: datetime) -> bool:
-    last = date(stamp.year, stamp.month, calendar_module.monthrange(stamp.year, stamp.month)[1])
+def _last_weekday(year: int, month: int) -> date:
+    last = date(year, month, calendar_module.monthrange(year, month)[1])
     while last.weekday() >= 5:
         last = last.replace(day=last.day - 1)
+    return last
+
+
+def _probable_seal_window(stamp: datetime) -> bool:
+    last = _last_weekday(stamp.year, stamp.month)
     return stamp.date() == last and stamp.hour >= 16
 
 
@@ -35,8 +40,10 @@ def status_payload(at: datetime | None = None) -> dict:
     ]
     if current in forward.MONTHS and current not in entries:
         next_action = 'seal' if _probable_seal_window(stamp) else 'wait'
+        estimated_window = f'{_last_weekday(stamp.year, stamp.month).isoformat()} 16:00 Asia/Shanghai'
     else:
         next_action = 'status'
+        estimated_window = None
     return {
         'protocol': 'CN14',
         'months': list(forward.MONTHS),
@@ -48,5 +55,6 @@ def status_payload(at: datetime | None = None) -> dict:
         'read_only': True,
         'broker_order_submitted': False,
         'next_action': next_action,
+        'estimated_window': estimated_window,
         'note': '前瞻档案只保存月末目标，不是成交、持仓或收益。漏月不可补录。',
     }

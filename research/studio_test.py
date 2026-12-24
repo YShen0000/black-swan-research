@@ -105,3 +105,4 @@ class DashboardMarkupTest(unittest.TestCase):
             report = forward_status.status_payload(datetime(2026, 12, 24, 12, 0,
                                                             tzinfo=forward_status.forward.ZONE))
         self.assertEqual(report['next_action'], 'wait')
+        self.assertEqual(report['estimated_window'], '2026-12-31 16:00 Asia/Shanghai')
