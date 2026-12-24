@@ -48,7 +48,7 @@ def _selected(monthly: pd.DataFrame, day: str) -> tuple[str, ...]:
 def _vol_target(prices: pd.DataFrame, day: str, selected: tuple[str, ...]) -> dict[str, float]:
     if not selected:
         return {}
-    returns = prices.loc[:, list(selected)].pct_change().loc[:day].tail(LOOKBACK)
+    returns = prices.loc[:, list(selected)].pct_change(fill_method=None).loc[:day].tail(LOOKBACK)
     portfolio = returns.mean(axis=1).dropna()
     if len(portfolio) < LOOKBACK - 1:
         raise ValueError(f"Insufficient CN83 volatility history at {day}")

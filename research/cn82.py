@@ -31,7 +31,7 @@ def _daily_prices(panel: pd.DataFrame, calendar: list[str]) -> pd.DataFrame:
 
 
 def _volatility(prices: pd.DataFrame, day: str) -> float:
-    returns = prices.pct_change().loc[:day].tail(LOOKBACK)
+    returns = prices.pct_change(fill_method=None).loc[:day].tail(LOOKBACK)
     portfolio = returns.mean(axis=1).dropna()
     if len(portfolio) < LOOKBACK - 1:
         raise ValueError(f"Insufficient CN82 volatility history at {day}")

@@ -133,7 +133,7 @@ def freeze(api, start: str, asof: str, output: Path) -> dict:
     panel, product_rows = _validate_panel(panel, calendar, selected)
     factors = _factors(api, SYMBOLS, start, asof)
     panel = panel.merge(factors, how="left", on=["day", "symbol"], validate="1:1")
-    panel["adj_factor"] = panel.adj_factor.fillna(1.).astype(float)
+    panel["adj_factor"] = pd.to_numeric(panel.adj_factor, errors="coerce").fillna(1.)
     if not np.isfinite(panel.adj_factor).all() or not panel.adj_factor.gt(0).all():
         raise ValueError("candidate adjustment factors are invalid")
     if output.exists() and any(output.iterdir()):
