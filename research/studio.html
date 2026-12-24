@@ -863,11 +863,15 @@
               series[key] = account.nav.slice(offset)
               palette[key] = shades[index % shades.length]
             })
-            const reference = data.accounts[keys[0]].benchmark
-            const benchmark = data.accounts[reference]
-            const benchmarkOffset = startIndex - data.days.indexOf(benchmark.start)
-            series['同期 benchmark'] = benchmark.nav.slice(benchmarkOffset)
-            palette['同期 benchmark'] = '#a55b14'
+            const benchmarkKeys = [...new Set(keys.map(key => data.accounts[key].benchmark))]
+            benchmarkKeys.forEach((reference, index) => {
+              const benchmark = data.accounts[reference]
+              const benchmarkOffset = startIndex - data.days.indexOf(benchmark.start)
+              const label = `benchmark · ${reference}`
+              series[label] = benchmark.nav.slice(benchmarkOffset)
+              palette[label] = ['#a55b14', '#8b5a2b', '#b07d3c'][index % 3]
+              if (series[label].length !== days.length) throw Error(`${reference} 净值长度与公共起点不一致`)
+            })
             const rows = keys.map(key => {
               const row = data.accounts[key]
               const base = data.accounts[row.benchmark]
@@ -880,7 +884,7 @@
                 <td class="${relative >= 0 ? '' : 'risk'}">${pct(relative)}</td>
                 <td>${esc(registered?.benchmark_keys?.join('、') || row.benchmark)}</td></tr>`
             }).join('')
-            const controls = [...keys, '同期 benchmark'].map(key =>
+            const controls = [...keys, ...benchmarkKeys.map(reference => `benchmark · ${reference}`)].map(key =>
               `<label style="color:${palette[key]}"><input type="checkbox" data-home-curve="${esc(key)}" checked>${esc(key)}</label>`
             ).join('')
             root.innerHTML = `<div class="row spread"><div><h2>已测试策略 · 净值与 benchmark</h2>
@@ -888,15 +892,15 @@
                 <button class="chip" id="openPerformance">查看完整策略页 →</button></div>
               <div class="row legend">${controls}</div><div id="homeOverviewPlot"></div><small id="homeOverviewCursor"></small>
               <div class="scroll"><table><thead><tr><th>策略</th><th>状态</th><th>年化</th><th>最大回撤</th><th>相对 benchmark</th><th>benchmark</th></tr></thead><tbody>${rows}</tbody></table></div>
-              <small>曲线是费后账户净值；相对 benchmark 为同期终值差，不把无曲线实验伪造为已回测结果。无曲线实验见下方“策略档案”。</small>`
+              <small>曲线是费后账户净值；橙色系曲线按各策略实际绑定的 benchmark 分组；相对 benchmark 为同期终值差，不把无曲线实验伪造为已回测结果。无曲线实验见下方“策略档案”。</small>`
             $('openPerformance').onclick = () => show('performance')
             root.querySelectorAll('[data-home-curve]').forEach(box => box.onchange = () => {
               const visible = Object.fromEntries(Object.entries(series).filter(([key]) =>
                 key === '同期 benchmark' || root.querySelector(`[data-home-curve="${CSS.escape(key)}"]`)?.checked
               ))
-              curveChart(days, visible, palette, '', false, '同期 benchmark', 'homeOverviewPlot', 'homeOverviewCursor')
+              curveChart(days, visible, palette, '', false, 'benchmark ·', 'homeOverviewPlot', 'homeOverviewCursor')
             })
-            curveChart(days, series, palette, '', false, '同期 benchmark', 'homeOverviewPlot', 'homeOverviewCursor')
+            curveChart(days, series, palette, '', false, 'benchmark ·', 'homeOverviewPlot', 'homeOverviewCursor')
           } catch (reason) {
             if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>策略净值总览暂不可用</b> · ${esc(reason.message)}<br>请运行 <code>python3 -m research.performance</code> 重建净值缓存。</div>`
           }
@@ -1174,22 +1178,25 @@
               series[key] = nav
               palette[key] = shades[index % shades.length]
             })
-            const reference = data.accounts[keys[0]].benchmark
-            const benchmark = data.accounts[reference]
-            const benchmarkOffset = startIndex - data.days.indexOf(benchmark.start)
-            series['同期 benchmark'] = benchmark.nav.slice(benchmarkOffset)
-            palette['同期 benchmark'] = '#a55b14'
-            if (series['同期 benchmark'].length !== days.length) throw Error('benchmark 净值长度与公共起点不一致')
+            const benchmarkKeys = [...new Set(keys.map(key => data.accounts[key].benchmark))]
+            benchmarkKeys.forEach((reference, index) => {
+              const benchmark = data.accounts[reference]
+              const benchmarkOffset = startIndex - data.days.indexOf(benchmark.start)
+              const label = `benchmark · ${reference}`
+              series[label] = benchmark.nav.slice(benchmarkOffset)
+              palette[label] = ['#a55b14', '#8b5a2b', '#b07d3c'][index % 3]
+              if (series[label].length !== days.length) throw Error(`${reference} 净值长度与公共起点不一致`)
+            })
             const visible = Object.fromEntries(Object.entries(series).filter(([key]) => !overviewHidden.has(key)))
-            const controls = [...keys, '同期 benchmark'].map(key => `<label style="color:${palette[key]}"><input type="checkbox" data-overview="${esc(key)}" ${overviewHidden.has(key) ? '' : 'checked'}>${esc(key === '同期 benchmark' ? key : key+' · '+data.strategies[key][0])}</label>`).join('')
+            const controls = [...keys, ...benchmarkKeys.map(reference => `benchmark · ${reference}`)].map(key => `<label style="color:${palette[key]}"><input type="checkbox" data-overview="${esc(key)}" ${overviewHidden.has(key) ? '' : 'checked'}>${esc(key.startsWith('benchmark · ') ? key : key+' · '+data.strategies[key][0])}</label>`).join('')
             $('overview').innerHTML = `<div class="row spread"><h3>全策略净值总览</h3><small>${isoDay(start)} 起 · 曲线均归一化为 1 · 当前为 ${labels[scenario]} / ${capital/10000} 万元</small></div>
-              <div class="row legend">${controls}</div><div id="overviewPlot"></div><small id="overviewCursor"></small><small>橙线为首个策略绑定的同期 benchmark；点击勾选框可隐藏曲线，单策略详细比较仍在下方。</small>`
+              <div class="row legend">${controls}</div><div id="overviewPlot"></div><small id="overviewCursor"></small><small>橙色系曲线按各策略实际绑定的 benchmark 分组；点击勾选框可隐藏曲线，单策略详细比较仍在下方。</small>`
             document.querySelectorAll('[data-overview]').forEach(box => box.onchange = () => {
               if (box.checked) overviewHidden.delete(box.dataset.overview)
               else overviewHidden.add(box.dataset.overview)
               overviewView()
             })
-            curveChart(days, visible, palette, '', false, '同期 benchmark', 'overviewPlot', 'overviewCursor')
+            curveChart(days, visible, palette, '', false, 'benchmark ·', 'overviewPlot', 'overviewCursor')
           }
           function listRecords() {
             const subset = keys.filter(key => !comparison.group || key.startsWith(comparison.group+':'))
@@ -2327,7 +2334,7 @@
         }
         if (loss) html += `<path d="M${left} ${ypos(-0.15)}h${span}" stroke="#c3493d" stroke-dasharray="4 4"/>`
         for (const [key, values] of Object.entries(series))
-          html += `<polyline fill="none" stroke="${palette[key]}" ${key===dashed?'stroke-dasharray="5 3"':''} stroke-width="${key === highlight ? 2.1 : 1.5}" points="${values.map((value, index) => xpos(index).toFixed(1) + ',' + ypos(value).toFixed(1)).join(' ')}"/>`
+          html += `<polyline fill="none" stroke="${palette[key]}" ${dashed && (key===dashed || key.startsWith(dashed))?'stroke-dasharray="5 3"':''} stroke-width="${key === highlight ? 2.1 : 1.5}" points="${values.map((value, index) => xpos(index).toFixed(1) + ',' + ypos(value).toFixed(1)).join(' ')}"/>`
         target.innerHTML = `<svg viewBox="0 0 ${width} 238" role="slider" tabindex="0" aria-label="${loss?'回撤':'净值'}，左右键逐日查看" aria-valuemin="0" aria-valuemax="${days.length-1}">${html}<path id="guide" stroke="#536d76"/></svg>`
         const svg = target.firstElementChild
         let index = days.length-1
