@@ -1289,6 +1289,28 @@
       "decision": "The fixed component test is reproducible but not admitted: low drawdown is explained by high government-bond exposure and small-capital cash, while return remains modest.",
       "next_action": "Keep the rule frozen; compare only a pre-registered equity-risk-budget version and opportunity-cost attribution before considering a blended sleeve.",
       "stop_condition": "Do not tune the 252-session window, add weight caps after seeing results, or call the low-drawdown outcome stock alpha."
+    },
+    {
+      "id": "CN78",
+      "branch": "index",
+      "status": "rejected",
+      "performance_keys": ["CN78:RB25", "CN78:RB50", "CN78:RB75"],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN78"],
+      "plan_file": "research/CN78-plan.md",
+      "result_file": "research/CN78.md",
+      "depends_on": ["CN77"],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed 252-session diagonal risk-budget proxy",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-24",
+      "evaluation_window": "2018-01-31 through 2026-12-15; development only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "CN75 fixed 50/25/25, CN76 stock budgets and CN77 inverse-volatility control",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "RB25/RB50 的低回撤主要来自国债和现金；RB75 的百万档年化约4.60%、最大回撤约11.88%，仍不构成健康的收益/风险 trade-off。保留为诊断，不进入正式策略。",
+      "next_action": "停止在三 ETF 配权层继续调参；转向路线 B 数据门和独立 ETF 状态/趋势机制，只有独立机制通过后再考虑组合。",
+      "stop_condition": "Do not search the lookback, alter the three budgets after seeing results, use leverage, or call cash-created protection alpha."
     }
   ]
 }
