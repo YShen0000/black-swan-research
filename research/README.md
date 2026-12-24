@@ -24,6 +24,8 @@ CN40 涉券事件证据账本可用 `python3 -m research.route_b_event_ledger`�
 
 高风险公司行为的官方公告候选可用 `python3 -m research.route_b_official_candidates`，结果写入 `research/output/route_b_official_candidates/`。候选 URL 只用于后续正文核验，不自动下载、不改变回测数据；交易所反爬响应也不能视为正文证据。
 
+CN88 候选公告 URL 的只读正文探针可用 `python3 -m research.route_b_official_verify`，结果写入 `research/output/route_b_official_verify/`。它只访问白名单交易所域名，记录 HTTP 响应、PDF 魔数和正文哈希；不会把抓取时间、公告日期或 PDF 存在性写成 `available_at`，也不会改变股票回测输入。
+
 CN44 大事件、固定十组身份样本和现有 FTShare/free 数据的统一证据索引可用 `python3 -m research.route_b_rights_evidence`，结果写入 `research/output/route_b_rights_evidence/`。该索引固定 `source_path`/`source_sha256`，但不把日期推成 `available_at`，不把公司层配股或股份变动推成个人账户分配，CN89 不解除 Route B Gate。
 首页「数据与交易验证」会同步显示 CN89 的行数、`available_at` 数量和账户分配数量；这些字段为零时，页面仍明确标记 Route B 为阻塞。
 
