@@ -13,6 +13,12 @@ class PerformanceTest(TestCase):
         self.days = ['20200102', '20200103', '20200106', '20210104']
         self.daily = pd.DataFrame({'wealth': [100, 120, 90, 110], 'cash': [100, 60, 0, 110]}, index=self.days)
 
+    def test_current_defensive_variants_are_registered_for_curve_replay(self):
+        self.assertEqual(
+            {key for key in performance.STRATEGIES if key.startswith('CN75:') or key.startswith('CN76:')},
+            {'CN75:R1', 'CN76:EQ25', 'CN76:EQ50', 'CN76:EQ75', 'CN76:GATE50'},
+        )
+
     def test_daily_path_includes_opening_cash_and_intermediate_loss(self):
         row = performance.account(self.days, 100, self.daily)
         self.assertEqual(row['nav'], [1, 1.2, .9, 1.1])

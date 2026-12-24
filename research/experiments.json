@@ -1228,6 +1228,8 @@
       "id": "CN75",
       "branch": "index",
       "status": "candidate",
+      "performance_keys": ["CN75:R1"],
+      "benchmark": "B:20180131",
       "route_refs": ["CN75"],
       "plan_file": "research/CN75-plan.md",
       "result_file": "research/CN75.md",
@@ -1235,7 +1237,7 @@
       "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15 plus isolated CN74 candidate archive",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
-      "evaluation_window": "capital-specific rule definition; replay not yet admitted",
+      "evaluation_window": "2018-01-31 through 2026-12-15; development only",
       "capital_profiles": ["10000", "100000", "1000000"],
       "cost_scenarios": ["base", "stress", "delay"],
       "primary_baseline": "CN46/P0 and P3 actual post-trade exposure; no product substitution",
@@ -1243,6 +1245,28 @@
       "decision": "The fixed replay is internally reconciled, but the 50/25/25 mix still has about 19% maximum drawdown at 1 million yuan; CN75 remains a diagnostic baseline, not a formal strategy.",
       "next_action": "Compare a lower-equity risk budget and explicit cash gate against this fixed baseline without changing the product rule from the result.",
       "stop_condition": "Stop if the apparent protection is only uninvested cash, or if the rule requires relabeling credit or convertible products as government bonds or cash."
+    },
+    {
+      "id": "CN76",
+      "branch": "index",
+      "status": "candidate",
+      "performance_keys": ["CN76:EQ25", "CN76:EQ50", "CN76:EQ75", "CN76:GATE50"],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN76"],
+      "plan_file": "research/CN76-plan.md",
+      "result_file": "research/CN76.md",
+      "depends_on": ["CN75"],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed CN76 variants",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-24",
+      "evaluation_window": "2018-01-31 through 2026-12-15; development only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "CN75 fixed 50/25/25 replay and 510300.SH buy-and-hold benchmark",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "Keep the fixed variants as dashboard diagnostics. Lowering the equity budget reduces return more than it resolves the tail loss; the trend gate is not admitted without a separate out-of-sample lock.",
+      "next_action": "Expose daily curves and benchmark attribution in the studio, then test only predeclared non-COVID holdout windows before considering live use.",
+      "stop_condition": "Do not tune the ten-month gate, change the equity weights after seeing results, or treat cash created by the gate as alpha."
     }
   ]
 }

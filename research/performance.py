@@ -6,12 +6,12 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 import pandas as pd
 
-from . import (cn61, cn65, cn68, etf_frequency, etf_pools, index_support, index_track,
+from . import (cn61, cn65, cn68, cn75, cn76, etf_frequency, etf_pools, index_support, index_track,
                index_volume, lab, pool_backtest as pool)
 from .execution import simulate
 from .forward import checksum
 from .freeze import ROOT, digest
-from .run import POSITION_FIELDS, metrics
+from .run import POSITION_FIELDS, metrics, reconcile
 
 
 STORE = ROOT/'studio'/'performance'
@@ -49,6 +49,11 @@ STRATEGIES = {
     'CN63:P3_quarterly': ('固定池 · P3 季调', '否决'),
     'CN63:P0_semiannual': ('固定池 · P0 半年调', '否决'),
     'CN63:P3_semiannual': ('固定池 · P3 半年调', '否决'),
+    'CN75:R1': ('固定三 ETF · 50/25/25 防御基线', '候选'),
+    'CN76:EQ25': ('风险预算 · 25% 股票', '候选'),
+    'CN76:EQ50': ('风险预算 · 50% 股票', '对照'),
+    'CN76:EQ75': ('风险预算 · 75% 股票', '候选'),
+    'CN76:GATE50': ('趋势门控 · 50% 股票', '探索'),
 }
 
 
@@ -150,7 +155,7 @@ def sources():
     files = [ROOT/f'{name}.{suffix}' for name in ARCHIVES for suffix in ('json', 'csv')]
     files.extend(Path(__file__).with_name(name+'.py') for name in (
         'performance', 'lab', 'execution', 'pool_backtest', 'etf_frequency', 'etf_pools', 'index_track',
-        'index_support', 'index_volume', 'cn61', 'cn65', 'cn68', 'price_factor_backtest', 'stock_universe',
+        'index_support', 'index_volume', 'cn61', 'cn65', 'cn68', 'cn75', 'cn76', 'price_factor_backtest', 'stock_universe',
         'price_factor_audit', 'stock_panel', 'model', 'run', 'forward', 'freeze', 'validation', 'state_rules'))
     return {path.name: digest(path) for path in files}
 
@@ -319,6 +324,27 @@ def build():
         scenario = SCENARIOS[cn61.SCENARIOS[row.scenario]]
         books[row.capital, scenario]['CN68:'+row.key] = account(dates[dates.index(months[1]):], row.capital,
             ledger.set_index('day'), checks['cn68', row.capital, scenario, row.key, None])
+
+    print('CN75 / CN76 · 资本适配与风险预算', flush=True)
+    fixed_r1 = cn75.fixed_plan(calendar)
+    budget_plans = cn76.plans(calendar, panel)
+    new_plans = {'CN75:R1': fixed_r1}
+    new_plans.update({f'CN76:{key}': plan for key, plan in budget_plans.items()})
+    for capital, scenario in books:
+        multiplier, delay = lab.SCENARIOS[scenario]
+        book = books[capital, scenario]
+        for key, plan in new_plans.items():
+            first = min(plan)
+            replay_days = calendar[calendar.index(first):]
+            position_log = []
+            daily, orders, _, gaps = simulate(capital, plan, replay_days, bars, flags, multiplier, delay,
+                                              limits=limits, position_log=position_log)
+            if gaps or daily.cash.min() < -1e-7:
+                raise ValueError(f'{key} 账户存在未解释权益')
+            holdings = pd.DataFrame(position_log, columns=POSITION_FIELDS)
+            reconcile(daily, orders, holdings, capital)
+            book[key] = account(replay_days, capital, daily, holdings=holdings)
+
     if hashes != sources():
         raise ValueError('回放期间源文件变更')
     expected = set(STRATEGIES) | {'CN60:B', 'B:'+volume_start, 'B:'+months[1]}
