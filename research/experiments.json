@@ -1203,6 +1203,26 @@
       "decision": "The full snapshot is not admitted because stock company-action identity is unresolved; the isolated ETF increment is internally consistent but not merged into research inputs.",
       "next_action": "Keep the ETF increment isolated until cash settlement evidence is complete; use the announcement evidence layer to resolve dividend conflicts without heuristic amount rewriting.",
       "stop_condition": "Do not append the partial ETF increment to performance accounts, change the 2026-12-15 development cutoff, or deduplicate conflicting company actions by heuristic."
+    },
+    {
+      "id": "CN74",
+      "branch": "index",
+      "status": "audited",
+      "route_refs": ["CN74"],
+      "plan_file": "research/CN74-plan.md",
+      "result_file": "research/CN74.md",
+      "depends_on": ["CN72", "CN73"],
+      "data_snapshot": "FTShare read-only ETF candidate archive through 2026-12-15",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-15",
+      "evaluation_window": "2017-01-03 through 2026-12-15; candidate input audit only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base"],
+      "primary_baseline": "isolated four-product candidate archive; no product substitution",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": false, "capital": false, "robustness": false},
+      "decision": "The candidate input archive and fixed 50/50 diagnostic are reproducible and isolated; no candidate is admitted as a国债 or cash substitute.",
+      "next_action": "Keep the four products as labeled diagnostics and design capital-adaptive targets before any further product comparison.",
+      "stop_condition": "Do not rank or admit candidates by historical return, merge them into the formal snapshot, or relabel credit/convertible risk as cash or government bonds."
     }
   ]
 }
