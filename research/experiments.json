@@ -1049,7 +1049,7 @@
       "result_file": "research/CN62.md",
       "depends_on": ["CN60", "CN42"],
       "data_snapshot": "CN14 frozen ETF panel, FTShare limits, and CN42 execution model",
-      "source_commit": "working-tree",
+      "source_commit": "73f7630",
       "development_end": "2026-12-18",
       "evaluation_window": "2018-01-11 through 2026-12-15; fixed stress-entry and daily T proxy",
       "capital_profiles": ["10000", "100000", "1000000"],
