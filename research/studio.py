@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from . import (catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
+from . import (attribution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                limit_gaps, paper_etf, performance, strategy_catalog, swan_history, swan_increment, forward_status,
                cn76_holdout)
@@ -302,6 +302,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({'error': '净值文件缺失或校验不符，请运行 python3 -m research.performance'}, code=409)
         if self.path == '/api/performance-status':
             return self.send(performance.cache_status())
+        match = re.fullmatch(r'/api/cn76-attribution/(10000|100000|1000000)/(base|stress|delay)', self.path)
+        if match:
+            try:
+                return self.send(attribution.diagnostic(int(match[1]), match[2]))
+            except (OSError, KeyError, ValueError, TypeError):
+                return self.send({'error': 'CN76 资产归因不可用，请确认净值缓存完整且未失效。'}, code=409)
         if self.path == '/api/identity':
             try:
                 return self.send(json.loads((ROOT/'identity'/'identity_report.json').read_bytes()))

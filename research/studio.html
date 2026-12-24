@@ -869,15 +869,17 @@
         try {
           const data = await api('/api/exposure-audit')
           if (token !== epoch || !root.isConnected) return
-          const labels = {'CN46:P3':'CN46 P3', 'CN21:V':'CN21 V', 'CN60:T':'CN60 T', 'CN68:COMPOSITE20':'CN68 合成20'}
+          const labels = {'CN75:R1':'CN75 R1', 'CN76:EQ25':'CN76 EQ25', 'CN76:EQ50':'CN76 EQ50',
+            'CN76:EQ75':'CN76 EQ75', 'CN76:GATE50':'CN76 GATE50', 'CN46:P3':'CN46 P3',
+            'CN21:V':'CN21 V', 'CN60:T':'CN60 T', 'CN68:COMPOSITE20':'CN68 合成20'}
           const render = () => {
             const rows = data.rows.filter(row => row.capital === exposureCapital && row.scenario === 'base' && labels[row.key])
             root.innerHTML = `<div class="row spread"><select id="exposureCapital" aria-label="暴露诊断资金档">
                 ${[10000, 100000, 1000000].map(value => `<option value="${value}" ${value === exposureCapital ? 'selected' : ''}>${money(value)} 元</option>`).join('')}
               </select><small>实际路径与等暴露匹配路径</small></div>
-              <div class="scroll summary"><table><thead><tr><th>版本</th><th>暴露口径</th><th>平均非现金暴露</th><th>实际年化</th><th>匹配年化</th><th>实际回撤</th><th>匹配回撤</th></tr></thead><tbody>
-                ${rows.map(row => `<tr><td>${labels[row.key]}</td><td>${row.exposure_basis === 'classified' ? '股票 / 国债 / 黄金 / 现金' : '总非现金'}</td><td>${pct(row.avg_exposure)}</td><td>${pct(row.actual_cagr)}</td><td>${pct(row.matched_cagr)}</td><td>${pct(row.actual_dd)}</td><td>${pct(row.matched_dd)}</td></tr>`).join('')}
-              </tbody></table></div><small>${esc(data.note)}</small>`
+              <div class="scroll summary"><table><thead><tr><th>版本</th><th>股票</th><th>国债</th><th>黄金</th><th>现金</th><th>实际年化</th><th>代理年化</th><th>实际回撤</th><th>代理回撤</th><th>代理累计贡献：股 / 债 / 金 / 现金</th></tr></thead><tbody>
+                ${rows.map(row => `<tr><td>${labels[row.key]}</td><td>${row.stock_exposure == null ? '—' : pct(row.stock_exposure)}</td><td>${row.bond_exposure == null ? '—' : pct(row.bond_exposure)}</td><td>${row.gold_exposure == null ? '—' : pct(row.gold_exposure)}</td><td>${row.cash_exposure == null ? '—' : pct(row.cash_exposure)}</td><td>${pct(row.actual_cagr)}</td><td>${row.proxy_cagr == null ? '—' : pct(row.proxy_cagr)}</td><td>${pct(row.actual_dd)}</td><td>${row.proxy_dd == null ? '—' : pct(row.proxy_dd)}</td><td>${row.stock_proxy_contribution == null ? '—' : [row.stock_proxy_contribution,row.bond_proxy_contribution,row.gold_proxy_contribution,row.cash_proxy_contribution].map(pct).join(' / ')}</td></tr>`).join('')}
+              </tbody></table></div><small>${esc(data.note)} 代理贡献按前一日分类暴露乘冻结 ETF / benchmark 日收益计算，不能替代持仓级已实现盈亏。</small>`
             $('exposureCapital').onchange = event => { exposureCapital = Number(event.target.value); render() }
           }
           render()
@@ -958,6 +960,7 @@
             <div id="capitalFit" class="hint">正在读取整手资金适配诊断…</div>
             <div id="candidateEtf" class="hint">正在读取 CN74 候选产品诊断…</div>
             <div id="holdoutAudit" class="hint">正在读取 CN76 非 COVID holdout…</div>
+            <div id="cn76Attribution" class="hint">正在读取 CN76 资产暴露归因…</div>
             <div id="overview" class="overview"></div>
             <div id="comparison"></div><div><div class="row spread"><h3>策略净值 · ${keys.length} 版</h3>
             <select id="perfGroup" aria-label="按实验筛选"><option value="">全部实验</option>${Object.entries(portfolios).map(([code,title]) => `<option value="${code}" ${code===comparison.group?'selected':''}>${code} · ${title}</option>`).join('')}</select></div>
@@ -991,6 +994,19 @@
               `<small>${esc(audit.note || '固定 holdout；不改参数、不按结果挑选变体')}；双费和延迟情景保留在导出的审计 CSV 中。</small>`
           } catch (reason) {
             $('holdoutAudit').textContent = 'CN76 holdout 不可用：' + reason.message
+          }
+          try {
+            const attribution = await api(`/api/cn76-attribution/${capital}/${scenario}`)
+            const groups = [
+              ['stock', '股票'], ['bond', '国债'], ['gold', '黄金'], ['cash', '现金'],
+            ]
+            const rows = attribution.strategies || []
+            $('cn76Attribution').innerHTML = `<b>CN76 资产暴露归因 · ${capital / 10000} 万元 · ${labels[scenario]}</b>`+
+              `<div class="scroll"><table><thead><tr><th>策略</th><th>股票暴露</th><th>国债暴露</th><th>黄金暴露</th><th>现金暴露</th><th>股票贡献</th><th>国债贡献</th><th>黄金贡献</th><th>执行/费用</th></tr></thead><tbody>`+
+              `${rows.map(row => `<tr><td>${esc(row.strategy)}</td>${groups.map(([key]) => `<td>${pct(row.average_exposure[key])}</td>`).join('')}<td>${pct(row.cumulative_contribution.stock)}</td><td>${pct(row.cumulative_contribution.bond)}</td><td>${pct(row.cumulative_contribution.gold)}</td><td>${pct(row.cumulative_contribution.execution_and_cost)}</td></tr>`).join('')}</tbody></table></div>`+
+              `<small>${esc(attribution.rule || 't 日贡献使用 t-1 日暴露；调仓日新增持仓收益不回填到前一日。')} CN75/CN76 均使用同一分类口径；贡献列为逐日收益点加总，执行/费用残差与实际账户收益相加后可对账。</small>`
+          } catch (reason) {
+            $('cn76Attribution').textContent = 'CN76 资产归因不可用：' + reason.message
           }
           function overviewView() {
             const start = keys.map(key => data.accounts[key].start).sort().at(-1)

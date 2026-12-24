@@ -38,3 +38,22 @@ class InstrumentIdentityTest(TestCase):
         self.assertEqual(intervals.iloc[0]["instrument_id"], "code:000001.SZ")
         self.assertEqual(intervals.iloc[0]["identity_status"], "code_level_only")
         self.assertTrue(conflicts.iloc[0]["do_not_merge"])
+
+    def test_does_not_turn_intraday_resume_clock_into_a_date(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            base = {"symbol": "000001", "exchange": "SZ"}
+            pd.DataFrame([{**base, "date": "2020-01-01", "status": "上市",
+                           "name": "A", "change_details": ""}]).to_parquet(root / "status_change.parquet")
+            pd.DataFrame([{**base, "name": "A", "start_date": "2020-01-01", "end_date": None}]).to_parquet(
+                root / "names.parquet")
+            pd.DataFrame([{**base, "type": "ST", "name": "ST A", "date": "2020-01-01",
+                           "st_start_date": "2020-01-01", "st_end_date": None}]).to_parquet(
+                root / "risk_warning.parquet")
+            pd.DataFrame([{**base, "date": "2020-01-02", "suspension_type": "full-day",
+                           "suspend_time": None, "resume_time": "09:41:00", "reason": "test"}]).to_parquet(
+                root / "suspension.parquet")
+            report, events, _, _ = instrument_identity.audit(root)
+
+        self.assertNotIn("RESUME", set(events["event_type"]))
+        self.assertEqual(report["resume_time_only_rows_ignored"], 1)

@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -53,6 +54,24 @@ def _date(value: object) -> str | None:
     if pd.isna(value):
         return None
     return pd.Timestamp(value).strftime("%Y%m%d")
+
+
+def _resume_date(value: object) -> str | None:
+    """Return a resume date only when the source contains a calendar date.
+
+    FTShare's suspension table uses ``resume_time`` for an intraday clock on
+    the frozen snapshot.  Treating that clock as a date silently creates
+    fabricated future events, so time-only values are deliberately ignored.
+    """
+    if pd.isna(value):
+        return None
+    text = str(value).strip()
+    if re.fullmatch(r"\d{1,2}:\d{2}(?::\d{2})?", text):
+        return None
+    try:
+        return _date(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _event_id(row: dict) -> str:
@@ -136,7 +155,9 @@ def audit(root: Path = DEFAULT_EXTERNAL) -> tuple[dict, pd.DataFrame, pd.DataFra
     add(warning_starts, "RISK_WARNING", "st_start_date", "risk_warning.parquet")
     add(suspension, "SUSPEND", "date", "suspension.parquet", "reason")
     resumed = suspension[suspension.resume_time.notna()].copy()
-    add(resumed, "RESUME", "resume_time", "suspension.parquet", "reason")
+    resumed["resume_date"] = resumed.resume_time.map(_resume_date)
+    usable_resumes = resumed[resumed.resume_date.notna()]
+    add(usable_resumes, "RESUME", "resume_date", "suspension.parquet", "reason")
     events_frame = pd.DataFrame(events)
     if events_frame.empty:
         events_frame = pd.DataFrame(columns=["event_id", "symbol", "event_type", "event_date",
@@ -189,6 +210,7 @@ def audit(root: Path = DEFAULT_EXTERNAL) -> tuple[dict, pd.DataFrame, pd.DataFra
         "interval_rows": len(intervals),
         "conflict_rows": len(conflicts),
         "events_without_available_at": int(events_frame.available_at.isna().sum()),
+        "resume_time_only_rows_ignored": int(resumed.resume_date.isna().sum()),
         "canonical_mapping_rows": 0,
         "decision": "blocked: code-level identity is available, but economic-security continuity and event availability timestamps are not proven",
     }
