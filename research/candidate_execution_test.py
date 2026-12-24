@@ -53,3 +53,20 @@ def test_ledger_append_is_idempotent(tmp_path):
     assert first["appended"] is True
     assert second["appended"] is False
     assert len(path.read_text().splitlines()) == 1
+
+
+def test_ledger_allows_execution_on_snapshot_cutoff(tmp_path):
+    report = {
+        "read_only": True,
+        "broker_order_submitted": False,
+        "signal": "20261201",
+        "planned_execution": "20261202",
+        "snapshot": "20261202",
+        "output": "candidate_execution_20261201.json",
+        "output_sha256": "abc",
+        "policies": {"P": {"capital": {"10000": {
+            "filled": 0, "unfilled": 0, "cash": 10000.0, "exposure": 0.0, "fees": 0.0,
+        }}}},
+    }
+    result = append_ledger(report, tmp_path / "ledger.jsonl")
+    assert result["appended"] is True

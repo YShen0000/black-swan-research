@@ -156,7 +156,7 @@ def append_ledger(report: dict, ledger: Path = ROOT / "candidate_execution_ledge
         raise ValueError("Only read-only, non-broker execution reports may enter the ledger")
     signal = str(report["signal"])
     execution = str(report["planned_execution"])
-    if execution >= str(report["snapshot"]):
+    if execution > str(report["snapshot"]):
         raise ValueError("Execution day is not complete in the frozen snapshot")
     existing = []
     if ledger.exists():
