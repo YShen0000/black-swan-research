@@ -23,13 +23,20 @@ class RouteBOfficialExtractTest(unittest.TestCase):
                 "body_path": str(path),
                 "body_sha256": "unused in extraction",
             })
-            text = "证券代码：600518 关于重整计划资本公积金转增股本事项实施的公告 2025年12月16日 每10股转增13股"
+            text = ("证券代码：600518 关于重整计划资本公积金转增股本事项实施的公告 "
+                    "2025年12月16日 股权登记日：2025年12月30日，转增股票上市日为2025年12月31日 "
+                    "每10股转增13股，不向原股东分配")
             with patch("research.route_b_official_extract.extract_text", return_value=(text, 1)):
                 result = extract_record(row, Path(folder))
             self.assertEqual(result["security_codes"], ["600518"])
             self.assertIn("restructuring", result["keyword_hits"])
             self.assertIn("capital_reserve_conversion", result["keyword_hits"])
-            self.assertEqual(result["mentioned_dates"], ["2025-12-16"])
+            self.assertEqual(result["mentioned_dates"], ["2025-12-16", "2025-12-30", "2025-12-31"])
+            self.assertEqual(result["document_event_dates"], {
+                "registration_date": ["2025-12-30"],
+                "listing_date": ["2025-12-31"],
+            })
+            self.assertIn("不向原股东分配", result["document_rights_snippets"])
             self.assertTrue(result["manual_review_required"])
             self.assertIsNone(result["available_at"])
 

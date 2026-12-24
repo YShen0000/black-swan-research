@@ -953,13 +953,19 @@
             root.innerHTML = `<div class="row spread"><h2>Route B 公告正文证据</h2>${tag('未生成')}</div><small>${esc(payload.decision || '请先运行 research.route_b_official_extract')}</small>`
             return
           }
-          const rows = payload.rows.map(row => `<tr><td><b>${esc((row.security_codes || []).join('、') || '未识别')}</b><small>${esc(String(row.body_sha256 || '').slice(0, 12))}</small></td>
+          const eventLabels = {registration_date:'登记日', ex_rights_date:'除权除息日', listing_date:'上市日', suspension_date:'停牌日', resumption_date:'复牌日'}
+          const rows = payload.rows.map(row => {
+            const dates = Object.entries(row.document_event_dates || {}).flatMap(([key, values]) => values.map(value => `${eventLabels[key] || key} ${value}`))
+            const rights = Object.keys(row.document_rights_snippets || {})
+            return `<tr><td><b>${esc((row.security_codes || []).join('、') || '未识别')}</b><small>${esc(String(row.body_sha256 || '').slice(0, 12))}</small></td>
             <td>${esc((row.mentioned_dates || []).slice(0, 6).join('、') || '未提取')}</td>
             <td>${esc((row.keyword_hits || []).join('、') || '未命中')}</td>
             <td title="${esc((row.ratio_excerpts || []).join('；'))}">${esc((row.ratio_excerpts || [])[0] || '—')}</td>
-            <td>${tag('待人工复核')}</td></tr>`).join('')
+            <td>${esc(dates.join('；') || '未提取')}<small>${esc(rights.join('、') || '无权益措辞')}</small></td>
+            <td>${tag('待人工复核')}</td></tr>`
+          }).join('')
           root.innerHTML = `<div class="row spread"><div><h2>Route B 公告正文证据</h2><small>${rows.length} 份 PDF 已提取正文线索 · 哈希归档 · 不进入回测</small></div>${tag('证据层')}</div>
-            <div class="scroll"><table><thead><tr><th>代码 / 哈希</th><th>原文提到的日期</th><th>关键词</th><th>比例线索</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div>
+            <div class="scroll"><table><thead><tr><th>代码 / 哈希</th><th>原文提到的日期</th><th>关键词</th><th>比例线索</th><th>公告字段 / 权益措辞</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div>
             <small>日期、关键词和比例均为原文线索，不等于事件发生日、可用日或持有人权益；需要人工复核，Route B Gate 仍保持关闭。</small>`
         }
         function selectGroup(key) {

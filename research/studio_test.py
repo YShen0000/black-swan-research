@@ -48,6 +48,7 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('策略净值', html)
         self.assertIn('全策略净值总览', html)
         self.assertIn('同期 benchmark', html)
+        self.assertIn('公告字段 / 权益措辞', html)
         self.assertIn("/api/performance/${capital}/${scenario}", html)
         self.assertIn("self.path == '/api/performance-status'", studio)
 

@@ -25,6 +25,19 @@ KEYWORDS = (
     ("rights_issue", "配股"),
     ("dividend", "分红"),
 )
+EVENT_DATE_LABELS = (
+    ("registration_date", "股权登记日"),
+    ("ex_rights_date", "除权除息日"),
+    ("listing_date", "转增股票上市日"),
+    ("suspension_date", "停牌"),
+    ("resumption_date", "复牌"),
+)
+RIGHTS_TERMS = (
+    "不向原股东分配",
+    "登记至中小股东证券账户",
+    "无限售条件流通股",
+    "转增股票上市",
+)
 
 
 def _hash(data: bytes) -> str:
@@ -56,6 +69,15 @@ def _snippets(text: str, keyword: str, limit: int = 2) -> list[str]:
     return snippets
 
 
+def _label_dates(text: str, label: str) -> list[str]:
+    normalized = _normalize(text)
+    values = []
+    pattern = re.compile(re.escape(label) + r"[^。；]{0,100}?" + DATE_PATTERN.pattern)
+    for match in pattern.finditer(normalized):
+        values.extend(_dates(match.group(0)))
+    return list(dict.fromkeys(values))
+
+
 def extract_text(path: Path) -> tuple[str, int]:
     reader = PdfReader(str(path))
     text = "\n".join(page.extract_text() or "" for page in reader.pages)
@@ -74,6 +96,16 @@ def extract_record(row: pd.Series, root: Path) -> dict:
     text, pages = extract_text(body_path)
     normalized = _normalize(text)
     event_types = [name for name, keyword in KEYWORDS if keyword in normalized]
+    event_dates = {
+        name: _label_dates(normalized, label)
+        for name, label in EVENT_DATE_LABELS
+        if _label_dates(normalized, label)
+    }
+    rights_snippets = {
+        term: _snippets(normalized, term, limit=3)
+        for term in RIGHTS_TERMS
+        if term in normalized
+    }
     return {
         "ann_url": str(row.get("ann_url", "")),
         "final_url": str(row.get("final_url", "")),
@@ -84,6 +116,8 @@ def extract_record(row: pd.Series, root: Path) -> dict:
         "security_codes": sorted(set(CODE_PATTERN.findall(normalized))),
         "mentioned_dates": _dates(normalized),
         "keyword_hits": event_types,
+        "document_event_dates": event_dates,
+        "document_rights_snippets": rights_snippets,
         "title_excerpt": normalized[:260],
         "ratio_excerpts": list(dict.fromkeys(_normalize(value) for value in RATIO_PATTERN.findall(normalized)))[:5],
         "quantity_excerpts": list(dict.fromkeys(_normalize(value) for value in QUANTITY_PATTERN.findall(normalized)))[:8],
