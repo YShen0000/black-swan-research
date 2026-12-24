@@ -1,5 +1,7 @@
 import io
+import tempfile
 import unittest
+from pathlib import Path
 
 import pandas as pd
 
@@ -30,6 +32,15 @@ class RouteBOfficialVerifyTest(unittest.TestCase):
         self.assertTrue(result["is_pdf"])
         self.assertTrue(result["body_sha256"])
         self.assertNotIn("available_at", result)
+
+    def test_verified_pdf_can_be_archived_by_content_hash(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = verify_url("https://static.sse.com.cn/test.pdf", opener=lambda *_args, **_kwargs: Response(),
+                               body_dir=Path(folder))
+            path = Path(result["body_path"])
+            self.assertTrue(path.is_file())
+            self.assertEqual(path.name, result["body_sha256"] + ".pdf")
+            self.assertEqual(path.read_bytes(), b"%PDF-1.7 test")
 
     def test_non_allowlisted_url_is_rejected_without_request(self):
         called = []

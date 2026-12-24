@@ -12,6 +12,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from urllib.parse import urlparse
 
 import pandas as pd
@@ -39,6 +40,7 @@ def _error(url: str, status: str, reason: str) -> dict:
         "content_type": "",
         "bytes": 0,
         "body_sha256": "",
+        "body_path": "",
         "is_pdf": False,
         "status": status,
         "reason": reason,
@@ -46,7 +48,19 @@ def _error(url: str, status: str, reason: str) -> dict:
     }
 
 
-def verify_url(url: str, opener=urllib.request.urlopen) -> dict:
+def _archive_pdf(body: bytes, body_dir: Path, digest: str) -> str:
+    body_dir.mkdir(parents=True, exist_ok=True)
+    path = body_dir / f"{digest}.pdf"
+    if not path.is_file():
+        with NamedTemporaryFile("wb", dir=body_dir, delete=False) as temporary:
+            temporary.write(body)
+            temporary.flush()
+            path_tmp = Path(temporary.name)
+        path_tmp.replace(path)
+    return str(path)
+
+
+def verify_url(url: str, opener=urllib.request.urlopen, body_dir: Path | None = None) -> dict:
     parsed = urlparse(str(url))
     if parsed.scheme not in {"http", "https"} or parsed.hostname not in ALLOWED_DOMAINS:
         return _error(str(url), "rejected", "domain is not allowlisted")
@@ -68,13 +82,15 @@ def verify_url(url: str, opener=urllib.request.urlopen) -> dict:
             is_pdf = body.startswith(b"%PDF")
             status = "verified_pdf" if int(response.status) == 200 and is_pdf else "unresolved"
             reason = "" if status == "verified_pdf" else "HTTP response is not a verified PDF"
+            digest = _hash(body)
             return {
                 "ann_url": str(url),
                 "final_url": str(getattr(response, "url", "")),
                 "http_status": int(response.status),
                 "content_type": content_type,
                 "bytes": len(body),
-                "body_sha256": _hash(body),
+                "body_sha256": digest,
+                "body_path": _archive_pdf(body, body_dir, digest) if status == "verified_pdf" and body_dir else "",
                 "is_pdf": is_pdf,
                 "status": status,
                 "reason": reason,
@@ -84,7 +100,7 @@ def verify_url(url: str, opener=urllib.request.urlopen) -> dict:
         return _error(str(url), "unresolved", f"request failed: {type(exc).__name__}")
 
 
-def verify(detail: pd.DataFrame, opener=urllib.request.urlopen) -> pd.DataFrame:
+def verify(detail: pd.DataFrame, opener=urllib.request.urlopen, body_dir: Path | None = None) -> pd.DataFrame:
     if "ann_url" not in detail or "candidate" not in detail:
         raise ValueError("candidate input must contain ann_url and candidate")
     rows = []
@@ -92,20 +108,21 @@ def verify(detail: pd.DataFrame, opener=urllib.request.urlopen) -> pd.DataFrame:
         if not bool(candidate) or not isinstance(url, str) or not url:
             rows.append(_error("" if pd.isna(url) else str(url), "not_candidate", "no official URL candidate"))
         else:
-            rows.append(verify_url(url, opener=opener))
+            rows.append(verify_url(url, opener=opener, body_dir=body_dir))
     return pd.DataFrame(rows)
 
 
 def run(input_path: Path = DEFAULT_INPUT, output: Path = DEFAULT_OUTPUT) -> dict:
     detail = pd.read_csv(input_path)
-    result = verify(detail)
     output.mkdir(parents=True, exist_ok=True)
+    result = verify(detail, body_dir=output / "pdf")
     result.to_csv(output / "verified.csv", index=False)
     report = {
         "version": "route-b-official-verify-v1",
         "input": {"path": str(input_path), "sha256": _hash(input_path.read_bytes())},
         "rows": int(len(result)),
         "verified_pdf": int(result.status.eq("verified_pdf").sum()),
+        "archived_pdf": int(result.body_path.astype(bool).sum()),
         "unresolved": int(result.status.eq("unresolved").sum()),
         "rejected": int(result.status.eq("rejected").sum()),
         "decision": "evidence probe only; no available_at, holder entitlement, settlement, or sellability is derived",
