@@ -958,7 +958,7 @@
       const comparison = {key:'CN46:P3', group:'', reference:'', loss:false}
       const portfolios = {
         CN46:'逐月 ETF 池', CN64:'放量共振', CN60:'宽基跟踪', CN62:'压力触发', CN68:'更正股票池',
-        CN21:'六 ETF 实验', CN22:'学习模型对照', CN38:'历史固定池', CN63:'调仓频率', CN75:'资本自适应防御', CN76:'股票预算与现金门', CN77:'逆波动风险平价', CN78:'显式股票风险预算',
+        CN21:'六 ETF 实验', CN22:'学习模型对照', CN38:'历史固定池', CN63:'调仓频率', CN75:'资本自适应防御', CN76:'股票预算与现金门', CN77:'逆波动风险平价', CN78:'显式股票风险预算', CN79:'ETF 状态与趋势',
       }
       const isoDay = day => day.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3')
       async function performanceView() {
@@ -1134,6 +1134,7 @@
           CN76:'四个股票预算与现金门变体均事先固定；现金门产生的低仓位不等于 alpha。',
           CN77:'事前固定 252 日逆波动配权；低回撤主要来自国债暴露和小资金现金，暂不作为正式策略。',
           CN78:'RB25/RB50 的低回撤主要由债券和现金解释；RB75 的百万档约 4.60% 年化、11.88% 最大回撤，未形成正式策略。',
+          CN79:'ABS10 低回撤主要由现金解释；REL12_TOP2 提高收益但最大回撤仍约 21%，两者均未形成正式策略。',
         }
         const gap = (row.cagr-base.cagr)*100
         const summary = (item, name, style) => `<tr><td><span class="track-label ${style}"></span>${name}</td><td>${pct(item.nav.at(-1)-1)}</td><td>${pct(item.cagr)}</td><td>${pct(item.dd)}</td><td>${pct(item.exposure)}</td></tr>`

@@ -1311,6 +1311,28 @@
       "decision": "RB25/RB50 的低回撤主要来自国债和现金；RB75 的百万档年化约4.60%、最大回撤约11.88%，仍不构成健康的收益/风险 trade-off。保留为诊断，不进入正式策略。",
       "next_action": "停止在三 ETF 配权层继续调参；转向路线 B 数据门和独立 ETF 状态/趋势机制，只有独立机制通过后再考虑组合。",
       "stop_condition": "Do not search the lookback, alter the three budgets after seeing results, use leverage, or call cash-created protection alpha."
+    },
+    {
+      "id": "CN79",
+      "branch": "index",
+      "status": "rejected",
+      "performance_keys": ["CN79:ABS10", "CN79:REL12_TOP2", "CN79:FIXED"],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN79"],
+      "plan_file": "research/CN79-plan.md",
+      "result_file": "research/CN79.md",
+      "depends_on": ["CN78"],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed monthly state rules on three ETFs",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-24",
+      "evaluation_window": "2018-01-31 through 2026-12-15; development only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "CN75 fixed 50/25/25 and CN78 explicit equity risk budgets",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "ABS10 降低回撤但主要靠现金且年化约2.99%；REL12_TOP2 年化约6.58%但最大回撤约21.25%。两者都没有形成满足防御定位的收益/风险 trade-off，保留为诊断。",
+      "next_action": "停止在10/12个月窗口上调参；继续测试具有独立经济逻辑的 ETF 状态机制，并保持真实资产暴露归因。",
+      "stop_condition": "Do not tune the ten- or twelve-month windows, reallocate removed weights after seeing results, or call cash-created protection ETF alpha."
     }
   ]
 }
