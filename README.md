@@ -72,11 +72,5 @@ flowchart LR
 
 > 📝 MVO DB on the S&P 500 is still open research, and Swan9 cannot run on the S&P 500 yet because the matching `optdata` is missing.
 
-## 📬 Contact
-
-For questions about the repository, or merge requests to the main branch:
-
-- Dennis Hu: huchenghongyochino@gmail.com
-- Shuda Yang: yangshuda215@gmail.com
 
 <div align="center"><sub>Shepherd Venture · Black Swan Research</sub></div>
