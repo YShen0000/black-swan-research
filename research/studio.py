@@ -318,13 +318,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(json.loads((ROOT/'identity_gate'/'identity_gate.json').read_bytes()))
             except (OSError, ValueError, TypeError, json.JSONDecodeError):
                 return self.send({'error': '身份数据门尚未生成，请运行 python3 -m research.identity_gate'}, code=409)
+        if self.path == '/api/candidate-observation':
+            try:
+                return self.send(json.loads((ROOT/'candidate_observation.json').read_bytes()))
+            except (OSError, ValueError, TypeError, json.JSONDecodeError):
+                return self.send({'error': '候选前瞻快照尚未生成，请运行 python3 -m research.candidate_observation'}, code=409)
         if self.path == '/api/state':
             return self.send(dict(routes=self.server.routes, branches=self.server.branches, presets=PRESETS,
                                   catalog=self.server.strategy_catalog, experiments=self.server.experiments,
                                   performance_coverage=performance.coverage(self.server.experiments),
                                   registry_hash=REGISTRY_HASH, data_health=self.server.data_health,
                                   source_health=self.server.source_health, identity=self.server.identity,
-                                  identity_gate=self.server.identity_gate, models=lab.MODELS,
+                                  identity_gate=self.server.identity_gate,
+                                  candidate_observation=self.server.candidate_observation, models=lab.MODELS,
                                   jobs=records('job'), notes=records('note'), version=VERSION,
                                   end=lab.validation.DEVELOPMENT_END))
         if self.path == '/api/catalog':
@@ -484,6 +490,10 @@ def main():
             server.identity_gate = json.loads((ROOT/'identity_gate'/'identity_gate.json').read_bytes())
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             server.identity_gate = {'status': 'missing', 'decision': '身份数据门尚未生成'}
+        try:
+            server.candidate_observation = json.loads((ROOT/'candidate_observation.json').read_bytes())
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            server.candidate_observation = {'status': 'missing', 'note': '候选前瞻快照尚未生成'}
         server.docs = {'/protocol': HERE/'PROTOCOL.md', '/learning': HERE/'CN22-plan.md',
                        '/architecture': HERE/'ARCHITECTURE.md',
                        '/platform-comparison': HERE/'PLATFORM_COMPARISON.md',
