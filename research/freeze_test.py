@@ -3,6 +3,7 @@ import unittest
 import pandas as pd
 
 from .freeze import recent_dividend_rows
+from .freeze import candles
 
 
 class FreezeDividendBoundaryTest(unittest.TestCase):
@@ -22,3 +23,21 @@ class FreezeDividendBoundaryTest(unittest.TestCase):
         result = recent_dividend_rows(records, "20261001")
         self.assertEqual(list(result.columns), ["symbol", "day", "cash_dividend_ratio",
                                                 "bonus_issue_ratio", "bonus_issue_from_capital_reserves_ratio"])
+
+
+class FreezeCandlesChunkTest(unittest.TestCase):
+    def test_long_request_is_split_before_calling_daily_endpoint(self):
+        calls = []
+
+        class API:
+            def etf_candlesticks_batch(self, **kwargs):
+                calls.append(kwargs)
+                start = pd.to_datetime(kwargs['since_ts_millis'], unit='ms', utc=True)
+                day = int(start.tz_convert('Asia/Shanghai').strftime('%Y%m%d'))
+                item = {'ts_millis': kwargs['since_ts_millis'], 'open': 1, 'high': 1,
+                        'low': 1, 'close': 1, 'volume': 1, 'turnover': 1}
+                return pd.DataFrame([{'symbol': '510300.SH', 'items': [item], 'total': 1}])
+
+        result = candles(API(), ['510300.SH'], '20250101', '20261224', 'etf')
+        self.assertGreater(len(calls), 1)
+        self.assertEqual(len(result), len(calls))

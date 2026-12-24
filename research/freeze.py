@@ -73,22 +73,28 @@ def universe(api, calendar, flags, folder):
 
 
 def candles(api, symbols, begin, end, kind):
-    start = pd.Timestamp(begin, tz='Asia/Shanghai')
-    stop = pd.Timestamp(end, tz='Asia/Shanghai') + pd.Timedelta(days=1)
-    batches = getattr(api, kind + '_candlesticks_batch')(
-        symbols=symbols, interval_unit='Day', adjust_kind='none',
-        since_ts_millis=int(start.timestamp()*1000), until_ts_millis=int(stop.timestamp()*1000)-1)
-    if set(batches.symbol) != set(symbols):
-        raise ValueError(f'Incomplete batch {begin}: {set(symbols)-set(batches.symbol)}')
     frames = []
-    for batch in batches.itertuples():
-        if len(batch.items) != int(batch.total):
-            raise ValueError(f'Truncated {batch.symbol} {begin}')
-        if batch.items:
-            frame = pd.DataFrame(batch.items)[['ts_millis','open','high','low','close','volume','turnover']]
-            frame['day'] = pd.to_datetime(frame.pop('ts_millis'), unit='ms').dt.strftime('%Y%m%d')
-            frame['symbol'] = batch.symbol
-            frames.append(frame)
+    chunk_start = pd.Timestamp(begin).date()
+    final_day = pd.Timestamp(end).date()
+    fetch = getattr(api, kind + '_candlesticks_batch')
+    while chunk_start <= final_day:
+        chunk_end = min(final_day, chunk_start + pd.Timedelta(days=330))
+        start = pd.Timestamp(chunk_start, tz='Asia/Shanghai')
+        stop = pd.Timestamp(chunk_end, tz='Asia/Shanghai') + pd.Timedelta(days=1)
+        batches = fetch(symbols=symbols, interval_unit='Day', adjust_kind='none',
+                        since_ts_millis=int(start.timestamp()*1000),
+                        until_ts_millis=int(stop.timestamp()*1000)-1)
+        if set(batches.symbol) != set(symbols):
+            raise ValueError(f'Incomplete batch {chunk_start}: {set(symbols)-set(batches.symbol)}')
+        for batch in batches.itertuples():
+            if len(batch.items) != int(batch.total):
+                raise ValueError(f'Truncated {batch.symbol} {chunk_start}')
+            if batch.items:
+                frame = pd.DataFrame(batch.items)[['ts_millis','open','high','low','close','volume','turnover']]
+                frame['day'] = pd.to_datetime(frame.pop('ts_millis'), unit='ms').dt.strftime('%Y%m%d')
+                frame['symbol'] = batch.symbol
+                frames.append(frame)
+        chunk_start = chunk_end + pd.Timedelta(days=1)
     return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
 
 
