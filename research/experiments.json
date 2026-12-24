@@ -1531,6 +1531,28 @@
       "decision": "15 个大事件中 8 个有 14 日内官方 PDF URL 候选；候选不证明可见时间或持有人权益，CN85 继续阻塞。",
       "next_action": "对候选 PDF 做人工/正文字段核验，优先补事件类型、登记日、分配资格、到账日和可卖日；不自动写回回测。",
       "stop_condition": "Do not turn URL reachability or date proximity into an available_at timestamp or holder entitlement."
+    },
+    {
+      "id": "CN89",
+      "branch": "factor",
+      "status": "audited",
+      "performance_keys": [],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN89"],
+      "plan_file": "research/CN89-plan.md",
+      "result_file": "research/CN89.md",
+      "depends_on": ["CN87", "CN88"],
+      "data_snapshot": "CN44 large events, fixed identity sample, and existing FTShare/free evidence through 2026-12-15",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-24",
+      "evaluation_window": "evidence index only; no stock return backtest",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["audit-only"],
+      "primary_baseline": "CN87 event ledger + CN88 official URL candidates",
+      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "decision": "9,281 rows were normalized with source hashes; available_at remains 0, allocation_shares remains empty, and old/new codes remain separate. Route B remains blocked.",
+      "next_action": "Only obtain independently verifiable announcement visibility, holder eligibility, credited shares, credit date, and sellable date; do not start stock return research before those fields are proven.",
+      "stop_condition": "Do not infer point-in-time availability, personal allocation, or economic continuity from date-only announcements, rights ratios, or company-level share changes."
     }
   ]
 }

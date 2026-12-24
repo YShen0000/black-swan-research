@@ -1086,5 +1086,14 @@
     "finding": "CN44 的 15 个大事件中 8 个有固定 14 日窗口内的交易所官方 PDF URL 候选；候选不证明公告可见时间、持有人资格、到账日或可卖日。",
     "source": "research/CN88.md",
     "methods": ["CN44 大事件", "FTShare dividends ann_url", "固定14日窗口", "交易所官方域名", "不下载正文", "不生成 available_at"]
+  },
+  {
+    "id": "CN89",
+    "family": "多因子与因子库",
+    "title": "Route B 权益与身份证据整理层",
+    "verdict": "审计完成，收益仍阻塞",
+    "finding": "CN44 的 15 个大事件、固定 10 组身份样本和现有 FTShare/free 数据共整理 9,281 行证据；available_at 与账户分配股数仍为空，旧新代码不自动合并。",
+    "source": "research/CN89.md",
+    "methods": ["统一证据字段", "source SHA-256", "date-only 不推断可见时间", "rights/share_change 不自动入账", "固定身份样本", "失败关闭"]
   }
 ]
