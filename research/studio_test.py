@@ -80,6 +80,14 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn("api('/api/etf-candidate')", html)
         self.assertIn("self.path == '/api/etf-candidate'", studio)
 
+    def test_home_renders_candidate_execution_audit(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn('id="candidateExecution"', html)
+        self.assertIn("api('/api/candidate-execution')", html)
+        self.assertIn('候选执行审计', html)
+        self.assertIn("self.path == '/api/candidate-execution'", studio)
+
     def test_forward_status_is_read_only_and_home_visible(self):
         entry = {
             'days': ['20261231', '20270104', '20270105'],
