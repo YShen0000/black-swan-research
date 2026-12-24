@@ -1,6 +1,6 @@
 # A 股策略研究与本地工作台
 
-2026-12-18｜历史模拟，不是实盘业绩。原版、美股 `v2/` 与本目录独立。参见[历史复盘](../docs/PROJECT_REVIEW_2026-12.md)、[路线 A/B 主线](ROADMAP_AB.md)、[外部组件接入决策](EXTERNAL_COMPONENTS.md)、[QuantDinger 架构借鉴决策](PLATFORM_COMPARISON.md)和[每轮研究约定](PROTOCOL.md)。
+2026-12-18｜历史模拟，不是实盘业绩。原版、美股 `v2/` 与本目录独立。参见[历史复盘](../docs/PROJECT_REVIEW_2026-12.md)、[路线 A/B 主线](ROADMAP_AB.md)、[外部组件接入决策](EXTERNAL_COMPONENTS.md)、[Route B 免费补证源边界](ROUTE_B_FREE_SOURCES.md)、[QuantDinger 架构借鉴决策](PLATFORM_COMPARISON.md)和[每轮研究约定](PROTOCOL.md)。
 
 ## 研究实验室
 
