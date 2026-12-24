@@ -1355,6 +1355,28 @@
       "decision": "DUAL6 的百万档年化约5.28%、最大回撤约23.03%，不如等权控制的5.71%和20.88%；更高现金没有带来更好的防御，三档资金结论一致。",
       "next_action": "停止在相近的动量窗口和广度阈值上调参；转向独立风险控制机制或重新评估防御目标。",
       "stop_condition": "Do not tune the six-month window or three-of-six gates, add reallocation after seeing results, or call cash-created protection alpha."
+    },
+    {
+      "id": "CN81",
+      "branch": "index",
+      "status": "exploration",
+      "performance_keys": ["CN81:MARKET_BRAKE", "CN81:EQ6_CONTROL"],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN81"],
+      "plan_file": "research/CN81-plan.md",
+      "result_file": "research/CN81.md",
+      "depends_on": ["CN80"],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed market-level monthly brake",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-24",
+      "evaluation_window": "2018-01-31 through 2026-12-15; development only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "CN81:EQ6_CONTROL and CN80 dual momentum breadth gate",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "市场级刹车确实降低回撤：百万档约14.84%，但年化约3.05%、平均现金约48.7%，机会成本显著。保留为风险控制候选，不作为独立收益策略。",
+      "next_action": "不再调10个月均线；若未来组合使用，先把它作为明确的仓位上限组件并单独报告机会成本。",
+      "stop_condition": "Do not tune the ten-month window, add hidden hysteresis after seeing results, or call cash-created protection alpha."
     }
   ]
 }
