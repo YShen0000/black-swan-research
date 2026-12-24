@@ -8,6 +8,7 @@
 - `research/CN44.md`、`research/output/cn44/large.csv`：按前收持仓交叉后的受影响路径和逐键事件。
 - `research/output/route_b_data_gate/security_detail.csv`：证券级准入状态。
 - 已归档的康美重整公告 PDF 及其 SHA-256；不把查询时间、公告日期或 PDF 下载时间写成 `available_at`。
+- 官方补充公告《关于重整计划执行完毕的公告》（中国证监会指定信息披露平台，2021-12-31）：用于核对已划转/提存的执行状态，不替代账户级过户记录。
 
 ## 必须分别证明
 
