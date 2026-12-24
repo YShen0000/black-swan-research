@@ -1001,7 +1001,7 @@
       const comparison = {key:'CN46:P3', group:'', reference:'', loss:false}
       const portfolios = {
         CN46:'逐月 ETF 池', CN64:'放量共振', CN60:'宽基跟踪', CN62:'压力触发', CN68:'更正股票池',
-        CN21:'六 ETF 实验', CN22:'学习模型对照', CN38:'历史固定池', CN63:'调仓频率', CN75:'资本自适应防御', CN76:'股票预算与现金门', CN77:'逆波动风险平价', CN78:'显式股票风险预算', CN79:'ETF 状态与趋势', CN80:'六 ETF 动量广度', CN81:'ETF 市场级刹车', CN82:'ETF 波动预算', CN83:'动量前三波动预算',
+        CN21:'六 ETF 实验', CN22:'学习模型对照', CN38:'历史固定池', CN63:'调仓频率', CN75:'资本自适应防御', CN76:'股票预算与现金门', CN77:'逆波动风险平价', CN78:'显式股票风险预算', CN79:'ETF 状态与趋势', CN80:'六 ETF 动量广度', CN81:'ETF 市场级刹车', CN82:'ETF 波动预算', CN83:'动量前三波动预算', CN84:'CN82/CN83 固定融合',
       }
       const isoDay = day => day.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3')
       async function performanceView() {
@@ -1182,6 +1182,7 @@
           CN81:'市场级刹车把百万档回撤降到约 14.8%，但年化约 3.1%，平均现金约 48.7%；保留为风险控制组件。',
           CN82:'固定 12% 波动预算略优于等权控制，但优势小；列为候选，等待稳健性和前瞻观察。',
           CN83:'动量前三叠加固定 12% 波动预算显著降低历史回撤，但平均现金约 52%；暂列候选，需前瞻观察并区分现金贡献。',
+          CN84:'固定 50/50 只组合 CN82 与 CN83，不重新调参；用于检验两条候选路径是否真正分散共同回撤。',
         }
         const gap = (row.cagr-base.cagr)*100
         const summary = (item, name, style) => `<tr><td><span class="track-label ${style}"></span>${name}</td><td>${pct(item.nav.at(-1)-1)}</td><td>${pct(item.cagr)}</td><td>${pct(item.dd)}</td><td>${pct(item.exposure)}</td></tr>`

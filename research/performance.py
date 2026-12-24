@@ -6,7 +6,7 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 import pandas as pd
 
-from . import (cn61, cn65, cn68, cn75, cn76, cn77, cn78, cn79, cn80, cn81, cn82, cn83, etf_frequency, etf_pools, index_support, index_track,
+from . import (cn61, cn65, cn68, cn75, cn76, cn77, cn78, cn79, cn80, cn81, cn82, cn83, cn84, etf_frequency, etf_pools, index_support, index_track,
                index_volume, lab, pool_backtest as pool)
 from .execution import simulate
 from .forward import checksum
@@ -71,6 +71,7 @@ STRATEGIES = {
     'CN82:EQ6_CONTROL': ('ETF 六只等权 · 控制', '对照'),
     'CN83:MOM3_VOL12': ('动量前三 · 无杠杆波动预算', '候选'),
     'CN83:CN82_CONTROL': ('CN82 波动预算 · 控制', '对照'),
+    'CN84:MIX50': ('CN82/CN83 · 固定 50/50 子策略融合', '探索'),
 }
 
 
@@ -172,7 +173,7 @@ def sources():
     files = [ROOT/f'{name}.{suffix}' for name in ARCHIVES for suffix in ('json', 'csv')]
     files.extend(Path(__file__).with_name(name+'.py') for name in (
         'performance', 'lab', 'execution', 'pool_backtest', 'etf_frequency', 'etf_pools', 'index_track',
-        'index_support', 'index_volume', 'cn61', 'cn65', 'cn68', 'cn75', 'cn76', 'cn77', 'cn78', 'cn79', 'cn80', 'cn81', 'cn82', 'cn83', 'price_factor_backtest', 'stock_universe',
+        'index_support', 'index_volume', 'cn61', 'cn65', 'cn68', 'cn75', 'cn76', 'cn77', 'cn78', 'cn79', 'cn80', 'cn81', 'cn82', 'cn83', 'cn84', 'price_factor_backtest', 'stock_universe',
         'price_factor_audit', 'stock_panel', 'model', 'run', 'forward', 'freeze', 'validation', 'state_rules'))
     return {path.name: digest(path) for path in files}
 
@@ -368,6 +369,14 @@ def build():
             holdings = pd.DataFrame(position_log, columns=POSITION_FIELDS)
             reconcile(daily, orders, holdings, capital)
             book[key] = account(replay_days, capital, daily, holdings=holdings)
+        first = book['CN82:VOL12_60']
+        second = book['CN83:MOM3_VOL12']
+        replay_days = calendar[calendar.index(first['start']):]
+        if len(replay_days) != len(first['nav']) or len(replay_days) != len(second['nav']):
+            raise ValueError('CN84 成员账户与公共交易日序列不一致')
+        blended = cn84.blend_accounts(first, second, capital)
+        blended.index = pd.Index(replay_days)
+        book[cn84.KEY] = account(replay_days, capital, blended)
 
     if hashes != sources():
         raise ValueError('回放期间源文件变更')
