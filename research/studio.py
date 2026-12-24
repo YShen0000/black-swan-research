@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from . import (attribution, candidate_attribution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
+from . import (attribution, candidate_attribution, candidate_execution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                limit_gaps, paper_etf, performance, route_b_official_extract, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status,
                cn92,
@@ -325,6 +325,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(json.loads((ROOT/'candidate_observation.json').read_bytes()))
             except (OSError, ValueError, TypeError, json.JSONDecodeError):
                 return self.send({'error': '候选前瞻快照尚未生成，请运行 python3 -m research.candidate_observation'}, code=409)
+        if self.path == '/api/candidate-execution':
+            return self.send(candidate_execution.latest())
         if self.path == '/api/candidate-attribution':
             try:
                 return self.send(candidate_attribution.read())

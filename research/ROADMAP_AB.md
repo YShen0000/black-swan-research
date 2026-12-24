@@ -124,6 +124,7 @@ flowchart LR
 4. 工作台已接入冻结快照纸面目标：`/api/paper-targets` 和首页「A 线纸面目标」卡片提供 `1 万 / 10 万 / 100 万` 的 P0/P3 信号与整手撮合预览；仍保持只读，不提交订单。
 5. 工作台已接入 `/api/exposure-audit` 和「A 线暴露拆解」卡片，用前一日实际暴露构造同 benchmark 匹配路径，单独报告现金/仓位解释，避免把低回撤直接归因于 alpha。
 6. 工作台已接入 `/api/candidate-observation` 和「候选前瞻快照」卡片；它只展示冻结信号日的 CN82/CN83 整手目标与剩余现金，不记录未来收益、不提交订单。
+7. 工作台已接入 `/api/candidate-execution` 和「候选执行审计」卡片；它只用下一交易日开盘、停牌和涨停字段回放整手可执行性，记录 `signal → execution → target_qty → executed_qty → reason → passive_cash`，按信号日不可变保存，不记录后续收益、不提交订单。
 
 ### B 线
 

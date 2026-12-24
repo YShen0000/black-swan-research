@@ -773,6 +773,7 @@
           <section id="cn92Audit" class="panel" aria-label="A线年度稳健性"><div class="hint">正在读取 A 线年度稳健性…</div></section>
           <section id="performance" class="panel" aria-label="策略表现"><div class="hint">正在读取策略净值与同期基准…</div></section>
           <section id="candidateObservation" class="panel" aria-label="候选前瞻快照"><div class="hint">正在读取候选前瞻快照…</div></section>
+          <section id="candidateExecution" class="panel" aria-label="候选执行审计"><div class="hint">正在读取下一交易日执行审计…</div></section>
           <section id="candidateAttribution" class="panel" aria-label="候选策略归因"><div class="hint">正在读取候选策略归因…</div></section>
           <section id="officialEvidence" class="panel" aria-label="Route B 公告正文证据"><div class="hint">正在读取公告正文证据…</div></section>
           <div class="metrics" role="group" aria-label="按登记状态筛选实验">${groups.map(([key,label,statuses]) =>
@@ -797,6 +798,7 @@
         cn92AuditView()
         performanceView()
         candidateObservationView()
+        candidateExecutionView()
         candidateAttributionView()
         officialEvidenceView()
         paperTargetsView()
@@ -934,6 +936,25 @@
           root.innerHTML = `<div class="row spread"><div><h2>候选前瞻快照 · 只读</h2><small>冻结信号日 ${esc(data.signal)} · 不含未来收益 · 不提交订单</small></div>${tag('观察')}</div>
             <div class="scroll"><table><thead><tr><th>候选</th><th>资金</th><th>实际 ETF 仓位</th><th>现金比例</th><th>选中资产</th><th>整手目标</th></tr></thead><tbody>${rows}</tbody></table></div>
             <small>${esc(data.note || '')}</small>`
+        }
+        async function candidateExecutionView() {
+          const root = $('candidateExecution')
+          try {
+            const data = await api('/api/candidate-execution')
+            if (data.status === 'missing') {
+              root.innerHTML = `<div class="row spread"><h2>候选执行审计</h2>${tag('未生成')}</div><small>${esc(data.note)}</small>`
+              return
+            }
+            const rows = Object.entries(data.policies || {}).flatMap(([key, policy]) => Object.entries(policy.capital || {}).map(([capital, item]) => {
+              const failed = (item.unfilled || 0) > 0
+              return `<tr><td>${esc(key)}</td><td>${money(Number(capital))}</td><td>${esc(data.signal)} → ${esc(data.planned_execution)}</td><td>${pct(item.exposure)}</td><td>${pct(item.cash_ratio)}</td><td>${item.filled}/${item.filled + item.unfilled}</td><td class="${failed ? 'risk' : ''}">${failed ? '有未成交' : '全部可执行'}</td></tr>`
+            })).join('')
+            root.innerHTML = `<div class="row spread"><div><h2>候选执行审计 · 只读</h2><small>仅用下一交易日开盘、停牌和涨停字段测试整手可执行性</small></div>${tag('回放')}</div>
+              <div class="scroll"><table><thead><tr><th>候选</th><th>资金</th><th>信号 → 执行</th><th>实际暴露</th><th>现金比例</th><th>已填/目标数</th><th>结果</th></tr></thead><tbody>${rows}</tbody></table></div>
+              <small>${esc(data.note || '')}</small>`
+          } catch (reason) {
+            root.innerHTML = `<div class="hint"><b>候选执行审计不可用</b> · ${esc(reason.message)}<br>运行 <code>python3 -m research.candidate_execution</code> 生成审计。</div>`
+          }
         }
         async function candidateAttributionView() {
           const root = $('candidateAttribution')
