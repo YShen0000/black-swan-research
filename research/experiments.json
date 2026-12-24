@@ -1113,7 +1113,7 @@
       "result_file": "research/CN69.md",
       "depends_on": ["CN68", "CN61"],
       "data_snapshot": "Corrected point-in-time stock panel with independently documented 600030.SH non-subscription rule",
-      "source_commit": "working-tree",
+      "source_commit": "016422d",
       "development_end": "2026-12-18",
       "evaluation_window": "2018-01-31 through 2026-12-15; monthly signal and next-open execution",
       "capital_profiles": ["10000", "100000", "1000000"],
