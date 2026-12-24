@@ -1113,5 +1113,23 @@
     "finding": "CN88 的 9 个官方 URL 候选中 5 个返回可验证 PDF，4 个返回交易所 HTML；响应哈希可复核，但不能证明历史可见性、available_at 或持有人权益。",
     "source": "research/CN91.md",
     "methods": ["白名单域名", "HTTP 只读探针", "PDF 魔数检查", "响应哈希", "失败关闭", "不运行收益回测"]
+  },
+  {
+    "id": "CN92",
+    "family": "风险预算与防御",
+    "title": "A 线候选的年度依赖检验",
+    "verdict": "未通过稳定性 Gate，保留为诊断",
+    "finding": "CN82 的收益和回撤方向不稳定；CN83 在 36 个资金档、情景和分段比较中全部降低回撤，但只有 7 个年化更高，不能称稳定 alpha。",
+    "source": "research/CN92.md",
+    "methods": ["固定配对", "三档资金", "双费/延迟", "逐年剔除", "固定危机窗口", "只读账户日账", "不重训"]
+  },
+  {
+    "id": "CN93",
+    "family": "多因子与因子库",
+    "title": "Route B 公告 URL 的历史存档可见性补充",
+    "verdict": "无新增可见性证据，继续阻塞",
+    "finding": "5 个已验证 PDF URL 均未在 Internet Archive CDX 中找到历史捕获；这不能证明当时不可见，也不能生成 available_at。",
+    "source": "research/CN93.md",
+    "methods": ["Wayback CDX", "固定 URL 清单", "只读补充证据", "不推断 available_at", "失败关闭"]
   }
 ]

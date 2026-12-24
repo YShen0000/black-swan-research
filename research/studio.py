@@ -14,7 +14,8 @@ import pandas as pd
 
 from . import (attribution, candidate_attribution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
-               limit_gaps, paper_etf, performance, route_b_official_extract, strategy_catalog, swan_history, swan_increment, forward_status,
+               limit_gaps, paper_etf, performance, route_b_official_extract, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status,
+               cn92,
                cn76_holdout)
 from .forward import checksum
 from .freeze import ROOT, digest
@@ -44,6 +45,7 @@ VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), *HE
                                                        HERE/'CN14.lock.json', HERE/'ARCHITECTURE.md',
                                                        HERE/'PLATFORM_COMPARISON.md', HERE/'ROADMAP_AB.md',
                                                        HERE/'EXTERNAL_COMPONENTS.md',
+                                                       HERE/'CN92.md', HERE/'CN92-plan.md',
                                                        HERE/'strategy_catalog.json', HERE/'routes.json',
                                                        HERE/'branches.json', HERE/'experiments.json',
                                                        HERE/'etf_distributions.csv', HERE/'dividend_notices.csv',
@@ -337,6 +339,10 @@ class Handler(BaseHTTPRequestHandler):
                                       decision=summary.get('decision', 'evidence extraction only')))
             except (OSError, ValueError, TypeError, json.JSONDecodeError):
                 return self.send({'error': 'Route B 公告正文提取尚未生成，请运行 python3 -m research.route_b_official_extract'}, code=409)
+        if self.path == '/api/route-b-visibility':
+            return self.send(self.server.route_b_visibility)
+        if self.path == '/api/cn92':
+            return self.send(self.server.cn92)
         if self.path == '/api/state':
             return self.send(dict(routes=self.server.routes, branches=self.server.branches, presets=PRESETS,
                                   catalog=self.server.strategy_catalog, experiments=self.server.experiments,
@@ -346,6 +352,8 @@ class Handler(BaseHTTPRequestHandler):
                                   identity_gate=self.server.identity_gate,
                                   route_b_rights_evidence=self.server.route_b_rights_evidence,
                                   route_b_official_extract=self.server.route_b_official_extract,
+                                  route_b_visibility=self.server.route_b_visibility,
+                                  cn92=self.server.cn92,
                                   candidate_observation=self.server.candidate_observation, models=lab.MODELS,
                                   jobs=records('job'), notes=records('note'), version=VERSION,
                                   end=lab.validation.DEVELOPMENT_END))
@@ -528,6 +536,22 @@ def main():
                 'decision': 'Route B 公告正文提取尚未生成',
             }
         try:
+            server.route_b_visibility = json.loads((ROOT/'route_b_visibility'/'summary.json').read_bytes())
+            server.route_b_visibility['status'] = 'ready'
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            server.route_b_visibility = {
+                'status': 'missing',
+                'decision': 'Route B Internet Archive 可见性补充尚未生成',
+            }
+        try:
+            server.cn92 = json.loads((ROOT/'cn92'/'CN92.json').read_bytes())
+            server.cn92['status'] = 'ready'
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            server.cn92 = {
+                'status': 'missing',
+                'decision': 'CN92 年度依赖检验尚未生成',
+            }
+        try:
             server.candidate_observation = json.loads((ROOT/'candidate_observation.json').read_bytes())
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             server.candidate_observation = {'status': 'missing', 'note': '候选前瞻快照尚未生成'}
@@ -540,6 +564,7 @@ def main():
                        '/external-components': HERE/'EXTERNAL_COMPONENTS.md',
                        '/registry': HERE/'experiments.json', '/catalog': HERE/'strategy_catalog.json',
                        '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md',
+                       '/cn92': HERE/'CN92.md',
                        '/plans/CN51-sensitivity': HERE/'CN51-sensitivity-plan.md',
                        '/paper-etf': HERE/'PAPER_ETF.md', '/paper-index': HERE/'PAPER_INDEX.md',
                        '/index-events': HERE/'INDEX_EVENTS.md'}

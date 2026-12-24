@@ -6,13 +6,13 @@
 
 先读[平台架构](ARCHITECTURE.md)和[分支架构、数据要求与复盘模板](FRAMEWORK.md)。[分支清单](branches.json)回答接下来研究什么、还缺什么；[策略组件契约](strategy_catalog.json)说明每类策略能复用哪些层、缺什么数据；[历史导图](routes.json)回答试过什么、为什么保留或否决；[实验注册表](experiments.json)记录每个关键节点的状态、依赖、数据版本、资金档、成本情景和公共 Gate；股票因子从[FACTOR_DATA.md](FACTOR_DATA.md)的点时面板入口开始。分支不等于可交易策略。
 
-从仓库根目录运行 `python3 -m research.studio`，打开 [本机工作台](http://127.0.0.1:8876/)。仅监听本机；关闭服务后可以用同一命令恢复。首页第一屏的「已测试策略 · 净值与 benchmark」直接展示所有已接入逐日曲线、各策略实际绑定的 benchmark、年化、最大回撤和相对收益；不同 benchmark 会分开画线，不把不同起点的基准混成一条线。下方「策略档案」再汇总每个已登记实验的状态、复盘结论、逐日曲线覆盖和绑定 benchmark。点击有曲线的实验编号可进入单策略净值/基准对比，点击无曲线的实验编号可回到研究路线。性能页默认显示 `1 万 / 正常费用`，可切换三档资金、双倍费用和延迟一天，并导出逐日净值 CSV。`/api/data` 可只读检查当前 FTShare 快照的文件、哈希、覆盖日期和 manifest；`/api/sources` 可检查相邻 `strat-factorResearch` 的 FTShare 文件、因子注册表和质量报告；命令行等价检查是 `python3 -m research.catalog` 与 `python3 -m research.sources`。旧 `output/index.html` 的「研究实验室」也通往该入口。历史复盘页和前瞻档案仍可独立查看。**这不是实盘系统**：不需要账户、密钥或券商权限，不自动更新数据，不写前瞻档案。
+从仓库根目录运行 `python3 -m research.studio`，打开 [本机工作台](http://127.0.0.1:8876/)。仅监听本机；关闭服务后可以用同一命令恢复。首页第一屏的「策略研究台 · 净值与同期 benchmark」直接展示所有已接入逐日曲线、各策略实际绑定的 benchmark、年化、最大回撤和相对收益；不同 benchmark 会分开画线，不把不同起点的基准混成一条线。下方「策略档案」再汇总每个已登记实验的状态、复盘结论、逐日曲线覆盖和绑定 benchmark；「A 线年度稳健性 · CN92」显示固定配对、逐年剔除和危机窗口的 Gate 结果。点击有曲线的实验编号可进入单策略净值/基准对比，点击无曲线的实验编号可回到研究路线。性能页默认显示 `1 万 / 正常费用`，可切换三档资金、双倍费用和延迟一天，并导出逐日净值 CSV。`/api/data` 可只读检查当前 FTShare 快照的文件、哈希、覆盖日期和 manifest；`/api/sources` 可检查相邻 `strat-factorResearch` 的 FTShare 文件、因子注册表和质量报告；命令行等价检查是 `python3 -m research.catalog` 与 `python3 -m research.sources`。旧 `output/index.html` 的「研究实验室」也通往该入口。历史复盘页和前瞻档案仍可独立查看。**这不是实盘系统**：不需要账户、密钥或券商权限，不自动更新数据，不写前瞻档案。
 
 **路线 B 身份数据门**：运行 `python3 -m research.instrument_identity` 会从 FTShare 的 `status_change`、`names`、`risk_warning` 和 `suspension` 原始表生成代码级事件、有效区间和冲突清单，写入 `research/output/identity/`。该层只保留事实，不自动合并代码；当前没有稳定的经济证券 ID，也没有统一 `available_at`，因此报告仍为 `blocked`。未通过身份门前，不得把股票因子回测结果当作可交易结论。
 
 **策略记录与净值对比**：首页「策略表现」会列出已登记实验的状态、逐日净值、绑定 benchmark、累计收益、年化、最大回撤和平均实际仓位。选择策略编号可查看单策略曲线、同期 benchmark、固定子区间和 CSV 导出；当前 CN82、CN83、CN84 已接入逐日账户，CN84 是固定 50/50 组合诊断，不是实盘候选。性能缓存可用 `python3 -m research.performance` 重建。
 
-**Route B 公告证据**：首页「Route B 公告正文证据」和 `/api/route-b-official-extract` 只展示已归档 PDF 的哈希、正文日期、关键词和比例线索。所有记录仍标记为待人工复核，`available_at` 不从公告日期推导；该证据层不会进入回测，也不会解除 Route B Gate。
+**Route B 公告证据**：首页「Route B 公告正文证据」和 `/api/route-b-official-extract` 只展示已归档 PDF 的哈希、正文日期、关键词和比例线索；`/api/route-b-visibility` 只补充 Internet Archive 的历史捕获状态。所有记录仍标记为待人工复核，`available_at` 不从公告日期、响应时间或无捕获结果推导；该证据层不会进入回测，也不会解除 Route B Gate。
 
 FTShare 的 `stk_code_change_timeline` 和 `market_announcements` 作为补充证据单独保存。先用 `PYTHONPATH=/path/to/FTShare-python-sdk/src python3 -m research.export_instrument_evidence --symbols 601313.SH,601360.SH --start-date 20170101 --end-date 20181231` 导出；只刷新完整换码表时使用 `--code-only`，不会覆盖已有公告文件。再用 `python3 -m research.instrument_evidence` 生成 `instrument_code_continuity.csv`、`instrument_announcement_evidence.csv` 和 `instrument_evidence_report.json`。代码变更只证明代码连续性；公告索引只提供公告日或有限精确时间，二者都不自动证明经济证券连续、持有人权益或交易决策时点。
 

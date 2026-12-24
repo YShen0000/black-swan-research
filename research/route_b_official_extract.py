@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import re
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -25,13 +26,14 @@ KEYWORDS = (
     ("rights_issue", "配股"),
     ("dividend", "分红"),
 )
-EVENT_DATE_LABELS = (
-    ("registration_date", "股权登记日"),
-    ("ex_rights_date", "除权除息日"),
-    ("listing_date", "转增股票上市日"),
-    ("suspension_date", "停牌"),
-    ("resumption_date", "复牌"),
-)
+DAY = r"(20\d{2}年\d{1,2}月\d{1,2}日)"
+EVENT_DATES = {
+    "registration_date": r"股权登记日[为：:]" + DAY,
+    "ex_rights_date": r"除权除息日(?:及上市日)?[为：:]" + DAY,
+    "listing_date": r"(?:转增股[票本]|除权除息日及)上市日[为：:]" + DAY,
+    "suspension_date": DAY + rf"(?:起至{DAY}|起)?，?(?:公司股票)?停牌",
+    "resumption_date": DAY + r"(?:开市起)?复牌",
+}
 RIGHTS_TERMS = (
     "不向原股东分配",
     "登记至中小股东证券账户",
@@ -53,7 +55,10 @@ def _dates(text: str) -> list[str]:
     for raw in DATE_PATTERN.findall(text):
         normalized = re.sub(r"\s+", "", raw).replace("年", "-").replace("月", "-").replace("日", "")
         parts = normalized.split("-")
-        values.append(f"{int(parts[0]):04d}-{int(parts[1]):02d}-{int(parts[2]):02d}")
+        try:
+            values.append(date(*map(int, parts)).isoformat())
+        except ValueError:
+            continue
     return list(dict.fromkeys(values))
 
 
@@ -69,13 +74,14 @@ def _snippets(text: str, keyword: str, limit: int = 2) -> list[str]:
     return snippets
 
 
-def _label_dates(text: str, label: str) -> list[str]:
-    normalized = _normalize(text)
-    values = []
-    pattern = re.compile(re.escape(label) + r"[^。；]{0,100}?" + DATE_PATTERN.pattern)
-    for match in pattern.finditer(normalized):
-        values.extend(_dates(match.group(0)))
-    return list(dict.fromkeys(values))
+def document_dates(text: str) -> dict[str, list[str]]:
+    compact = re.sub(r"\s+", "", text)
+    result = {}
+    for name, pattern in EVENT_DATES.items():
+        dates = _dates(" ".join(match[1] for match in re.finditer(pattern, compact)))
+        if dates:
+            result[name] = dates
+    return result
 
 
 def extract_text(path: Path) -> tuple[str, int]:
@@ -96,11 +102,6 @@ def extract_record(row: pd.Series, root: Path) -> dict:
     text, pages = extract_text(body_path)
     normalized = _normalize(text)
     event_types = [name for name, keyword in KEYWORDS if keyword in normalized]
-    event_dates = {
-        name: _label_dates(normalized, label)
-        for name, label in EVENT_DATE_LABELS
-        if _label_dates(normalized, label)
-    }
     rights_snippets = {
         term: _snippets(normalized, term, limit=3)
         for term in RIGHTS_TERMS
@@ -116,7 +117,7 @@ def extract_record(row: pd.Series, root: Path) -> dict:
         "security_codes": sorted(set(CODE_PATTERN.findall(normalized))),
         "mentioned_dates": _dates(normalized),
         "keyword_hits": event_types,
-        "document_event_dates": event_dates,
+        "document_event_dates": document_dates(text),
         "document_rights_snippets": rights_snippets,
         "title_excerpt": normalized[:260],
         "ratio_excerpts": list(dict.fromkeys(_normalize(value) for value in RATIO_PATTERN.findall(normalized)))[:5],
@@ -143,7 +144,7 @@ def run(input_path: Path = DEFAULT_INPUT, output: Path = DEFAULT_OUTPUT) -> dict
     extracted.to_json(output / "extracted.json", orient="records", force_ascii=False, indent=2)
     extracted.to_csv(output / "extracted.csv", index=False)
     report = {
-        "version": "route-b-official-extract-v1",
+        "version": "route-b-official-extract-v2",
         "input": {"path": str(input_path), "sha256": _hash(input_path.read_bytes())},
         "rows": len(rows),
         "manual_review_required": len(rows),

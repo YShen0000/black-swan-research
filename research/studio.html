@@ -770,6 +770,7 @@
         const largest = Math.max(1, ...state.branches.map(item => item.evidence.length))
         $('stage').innerHTML = `<section id="strategySummary" class="panel" aria-label="已测试策略总览"><div class="hint">正在读取策略净值总览…</div></section>
           <section id="strategyArchive" class="panel" aria-label="策略档案"><div class="hint">正在读取策略记录…</div></section>
+          <section id="cn92Audit" class="panel" aria-label="A线年度稳健性"><div class="hint">正在读取 A 线年度稳健性…</div></section>
           <section id="performance" class="panel" aria-label="策略表现"><div class="hint">正在读取策略净值与同期基准…</div></section>
           <section id="candidateObservation" class="panel" aria-label="候选前瞻快照"><div class="hint">正在读取候选前瞻快照…</div></section>
           <section id="candidateAttribution" class="panel" aria-label="候选策略归因"><div class="hint">正在读取候选策略归因…</div></section>
@@ -793,6 +794,7 @@
             <div id="recent"></div><button class="primary full" id="create">＋ 新建实验</button>`)}</div></div>`
         strategySummaryView()
         strategyArchiveView()
+        cn92AuditView()
         performanceView()
         candidateObservationView()
         candidateAttributionView()
@@ -843,6 +845,18 @@
           }
           render()
         }
+        function cn92AuditView() {
+          const root = $('cn92Audit')
+          const audit = state.cn92 || {}
+          if (audit.status !== 'ready' || !audit.summary) {
+            root.innerHTML = `<div class="row spread"><h2>A 线年度稳健性</h2>${tag('未生成')}</div><small>${esc(audit.decision || '运行 python3 -m research.cn92 生成固定规则审计')}</small>`
+            return
+          }
+          const rows = audit.summary.map(row => `<tr><td>${esc(row.pair)}</td><td>${row.both_improve} / ${row.rows}</td><td>${row.lower_drawdown} / ${row.rows}</td><td>${row.higher_cagr} / ${row.rows}</td><td class="${row.stable_all ? '' : 'risk'}">${row.stable_all ? '通过' : '不通过'}</td></tr>`).join('')
+          root.innerHTML = `<div class="row spread"><div><h2>A 线年度稳健性 · CN92</h2><small>只读日账审计，不重训、不调参、不伪造新净值</small></div><a href="/cn92" target="_blank">查看规则与结论 ↗</a></div>
+            <div class="scroll"><table><thead><tr><th>固定配对</th><th>年化与回撤都改善</th><th>回撤更低</th><th>年化更高</th><th>稳定性 Gate</th></tr></thead><tbody>${rows}</tbody></table></div>
+            <small>${esc(audit.decision)}；年度剔除和危机窗口结果只用于判断依赖，不替换策略曲线。</small>`
+        }
         async function strategySummaryView() {
           const root = $('strategySummary')
           const token = epoch
@@ -889,7 +903,7 @@
             const controls = [...keys, ...benchmarkKeys.map(reference => `benchmark · ${reference}`)].map(key =>
               `<label style="color:${palette[key]}"><input type="checkbox" data-home-curve="${esc(key)}" checked>${esc(key)}</label>`
             ).join('')
-            root.innerHTML = `<div class="row spread"><div><h2>已测试策略 · 净值与同期 benchmark</h2>
+            root.innerHTML = `<div class="row spread"><div><h2>策略研究台 · 净值与同期 benchmark</h2>
                 <small>${keys.length} 条逐日策略曲线 · ${isoDay(start)} 起 · ${labels[scenario]} · ${capital/10000} 万元</small></div>
                 <button class="chip" id="openPerformance">查看完整策略页 →</button></div>
               <div class="row legend">${controls}</div><div id="homeOverviewPlot"></div><small id="homeOverviewCursor"></small>
