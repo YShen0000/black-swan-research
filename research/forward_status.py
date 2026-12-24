@@ -5,9 +5,18 @@ locked journal state without changing the prospective signal implementation.
 """
 from __future__ import annotations
 
+import calendar as calendar_module
+from datetime import date
 from datetime import datetime
 
 from . import forward
+
+
+def _probable_seal_window(stamp: datetime) -> bool:
+    last = date(stamp.year, stamp.month, calendar_module.monthrange(stamp.year, stamp.month)[1])
+    while last.weekday() >= 5:
+        last = last.replace(day=last.day - 1)
+    return stamp.date() == last and stamp.hour >= 16
 
 
 def status_payload(at: datetime | None = None) -> dict:
@@ -24,6 +33,10 @@ def status_payload(at: datetime | None = None) -> dict:
         }
         for month, entry in sorted(entries.items())
     ]
+    if current in forward.MONTHS and current not in entries:
+        next_action = 'seal' if _probable_seal_window(stamp) else 'wait'
+    else:
+        next_action = 'status'
     return {
         'protocol': 'CN14',
         'months': list(forward.MONTHS),
@@ -34,6 +47,6 @@ def status_payload(at: datetime | None = None) -> dict:
         'complete': len(recorded) == len(forward.MONTHS),
         'read_only': True,
         'broker_order_submitted': False,
-        'next_action': 'seal' if current in forward.MONTHS and current not in entries else 'status',
+        'next_action': next_action,
         'note': '前瞻档案只保存月末目标，不是成交、持仓或收益。漏月不可补录。',
     }

@@ -98,3 +98,10 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('id="forwardStatus"', html)
         self.assertIn("api('/api/forward-status')", html)
         self.assertIn("self.path == '/api/forward-status'", studio)
+
+    def test_forward_status_waits_for_month_end_window(self):
+        with mock.patch.object(forward_status.forward, 'MONTHS', ('202612',)), \
+                mock.patch.object(forward_status.forward, 'read_journal', return_value={}):
+            report = forward_status.status_payload(datetime(2026, 12, 24, 12, 0,
+                                                            tzinfo=forward_status.forward.ZONE))
+        self.assertEqual(report['next_action'], 'wait')
