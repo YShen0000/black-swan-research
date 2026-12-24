@@ -1093,7 +1093,7 @@
       "result_file": "research/INDEX_T.md",
       "depends_on": ["CN60", "CN62"],
       "data_snapshot": "CN14 frozen ETF panel and FTShare daily ETF coverage audit",
-      "source_commit": "working-tree",
+      "source_commit": "9cd0c83",
       "development_end": "2026-12-18",
       "evaluation_window": "VP v3: warmup from 2017-01-03; 2017-10-30 through 2026-12-15, daily proxy only",
       "capital_profiles": ["10000", "100000", "1000000"],
