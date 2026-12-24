@@ -371,7 +371,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == '/api/paper-targets':
             try:
                 return self.send(paper_targets())
-            except (OSError, KeyError, ValueError, TypeError):
+            except (OSError, ImportError, KeyError, ValueError, TypeError):
                 return self.send({'error': '冻结快照纸面目标不可用，请检查 research.paper_etf 输入。'}, code=409)
         if self.path == '/api/forward-status':
             try:
