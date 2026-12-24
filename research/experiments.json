@@ -1333,6 +1333,28 @@
       "decision": "ABS10 降低回撤但主要靠现金且年化约2.99%；REL12_TOP2 年化约6.58%但最大回撤约21.25%。两者都没有形成满足防御定位的收益/风险 trade-off，保留为诊断。",
       "next_action": "停止在10/12个月窗口上调参；继续测试具有独立经济逻辑的 ETF 状态机制，并保持真实资产暴露归因。",
       "stop_condition": "Do not tune the ten- or twelve-month windows, reallocate removed weights after seeing results, or call cash-created protection ETF alpha."
+    },
+    {
+      "id": "CN80",
+      "branch": "index",
+      "status": "rejected",
+      "performance_keys": ["CN80:DUAL6", "CN80:EQ6_CONTROL"],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN80"],
+      "plan_file": "research/CN80-plan.md",
+      "result_file": "research/CN80.md",
+      "depends_on": ["CN79"],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed six-ETF monthly momentum and breadth rule",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-24",
+      "evaluation_window": "2018-01-31 through 2026-12-15; development only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "CN80:EQ6_CONTROL and CN79 independent ETF state rules",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "DUAL6 的百万档年化约5.28%、最大回撤约23.03%，不如等权控制的5.71%和20.88%；更高现金没有带来更好的防御，三档资金结论一致。",
+      "next_action": "停止在相近的动量窗口和广度阈值上调参；转向独立风险控制机制或重新评估防御目标。",
+      "stop_condition": "Do not tune the six-month window or three-of-six gates, add reallocation after seeing results, or call cash-created protection alpha."
     }
   ]
 }
