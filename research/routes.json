@@ -1131,5 +1131,14 @@
     "finding": "5 个已验证 PDF URL 均未在 Internet Archive CDX 中找到历史捕获；这不能证明当时不可见，也不能生成 available_at。",
     "source": "research/CN93.md",
     "methods": ["Wayback CDX", "固定 URL 清单", "只读补充证据", "不推断 available_at", "失败关闭"]
+  },
+  {
+    "id": "CN94",
+    "family": "多因子与因子库",
+    "title": "600518 康美重整权益闭环",
+    "verdict": "持有人权益未闭环，继续阻塞",
+    "finding": "公告已确认登记日、除权日、上市日和总量分配口径，但缺少个人账户到账股数、到账日、可卖日和尾数处理证据；不得把总转增比例直接用于个股收益回测。",
+    "source": "research/CN94.md",
+    "methods": ["固定证券事件", "公司行为字段核对", "持仓穿透", "公告证据", "到账/可卖日 Gate", "不修改收益", "失败关闭"]
   }
 ]

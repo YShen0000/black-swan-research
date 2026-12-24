@@ -1641,6 +1641,28 @@
       "decision": "No historical archive captures were found for five verified PDF URLs; this adds no point-in-time visibility proof. Route B remains blocked.",
       "next_action": "Keep archive results as negative supplementary evidence and seek an independent publication/version chain; do not admit stock return research.",
       "stop_condition": "Do not treat missing archive capture as proof of non-visibility or use CDX query time as available_at."
+    },
+    {
+      "id": "CN94",
+      "branch": "factor",
+      "status": "blocked",
+      "performance_keys": [],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN94"],
+      "plan_file": "research/CN94-plan.md",
+      "result_file": "research/CN94.md",
+      "depends_on": ["CN43", "CN44", "CN93"],
+      "data_snapshot": "CN43/CN44 frozen event evidence through 2026-12-15",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-25",
+      "evaluation_window": "single 600518.SH corporate-action evidence audit; no stock return backtest",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["audit-only"],
+      "primary_baseline": "CN43/CN44 held-action evidence and archived official announcement",
+      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "decision": "Existing announcements explain the event but do not prove personal holder entitlement, receipt date, sellable date, or economic-security continuity; keep 600518 isolated and do not run stock returns.",
+      "next_action": "Only seek independent account-level allocation and sellability evidence; if unavailable, leave Route B blocked and do not alter historical prices or holdings.",
+      "stop_condition": "Do not map total conversion shares or the 1.8 split field to a personal position, and do not use announcement date as available_at or sellability."
     }
   ]
 }
