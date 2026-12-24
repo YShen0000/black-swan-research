@@ -1267,6 +1267,28 @@
       "decision": "Keep the fixed variants as dashboard diagnostics. The 2023-01-01 holdout confirms that EQ25 still has about 20% drawdown while GATE50 reaches about 15.7% only by giving up relative return; no variant is admitted.",
       "next_action": "Attribute stock, bond, gold and cash contributions, then move to Route B data repair without tuning the tested weights or gate.",
       "stop_condition": "Do not tune the ten-month gate, change the equity weights after seeing results, or treat cash created by the gate as alpha."
+    },
+    {
+      "id": "CN77",
+      "branch": "index",
+      "status": "exploration",
+      "performance_keys": ["CN77:RP", "CN77:FIXED", "CN77:BUYHOLD"],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN77"],
+      "plan_file": "research/CN77-plan.md",
+      "result_file": "research/CN77.md",
+      "depends_on": ["CN75", "CN76"],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed 252-session inverse-volatility rule",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-15",
+      "evaluation_window": "2018-01-31 through 2026-12-15; development only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "CN75 fixed 50/25/25 and 510300.SH monthly buy-and-hold controls",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "The fixed component test is reproducible but not admitted: low drawdown is explained by high government-bond exposure and small-capital cash, while return remains modest.",
+      "next_action": "Keep the rule frozen; compare only a pre-registered equity-risk-budget version and opportunity-cost attribution before considering a blended sleeve.",
+      "stop_condition": "Do not tune the 252-session window, add weight caps after seeing results, or call the low-drawdown outcome stock alpha."
     }
   ]
 }

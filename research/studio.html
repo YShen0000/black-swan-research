@@ -768,7 +768,8 @@
           blocked:'受阻', audited:'已审计', rejected:'已否决', retired:'已退役', live_eligible:'具备准入资格', live:'实盘'}
         const filtered = statuses => state.experiments.filter(item => !statuses.length || statuses.includes(item.status))
         const largest = Math.max(1, ...state.branches.map(item => item.evidence.length))
-        $('stage').innerHTML = `<section id="performance" class="panel" aria-label="策略表现"><div class="hint">正在读取策略净值与同期基准…</div></section>
+        $('stage').innerHTML = `<section id="strategyArchive" class="panel" aria-label="策略档案"><div class="hint">正在读取策略记录…</div></section>
+          <section id="performance" class="panel" aria-label="策略表现"><div class="hint">正在读取策略净值与同期基准…</div></section>
           <div class="metrics" role="group" aria-label="按登记状态筛选实验">${groups.map(([key,label,statuses]) =>
           `<button data-filter="${key}" aria-controls="tracking" aria-pressed="${key === tracking}">${label}<b>${filtered(statuses).length}</b></button>`).join('')}</div>
           <div class="dashboard"><div>${panel(`<div class="row spread"><h2 id="trackingTitle"></h2><a href="/registry" target="_blank">注册表 ↗</a></div>
@@ -786,10 +787,54 @@
           ${panel(`<div class="row spread"><h2>数据检查</h2><button class="chip" id="verify">重新核验</button></div><div id="health" aria-live="polite"></div>`)}
           ${panel(`<div class="row spread"><h2>本机运行</h2><button class="chip" id="allJobs">实验室 →</button></div>
             <div id="recent"></div><button class="primary full" id="create">＋ 新建实验</button>`)}</div></div>`
+        strategyArchiveView()
         performanceView()
         paperTargetsView()
         exposureAuditView()
         forwardStatusView()
+        function strategyArchiveView() {
+          const root = $('strategyArchive')
+          const coverage = new Map((state.performance_coverage || []).map(item => [item.id, item]))
+          const statusLabels = {all:'全部', curve:'有曲线', no_curve:'无曲线', candidate:'候选/锁定', exploration:'探索', audited:'已审计', rejected:'已否决', blocked:'受阻'}
+          const render = (filter = 'all') => {
+            const rows = [...state.experiments]
+              .sort((left, right) => String(right.development_end).localeCompare(String(left.development_end)) || left.id.localeCompare(right.id))
+              .filter(item => {
+                const itemCoverage = coverage.get(item.id)
+                if (filter === 'curve') return itemCoverage?.curve_available
+                if (filter === 'no_curve') return !itemCoverage?.curve_available
+                if (filter === 'candidate') return ['candidate', 'forward_locked', 'live_eligible', 'live'].includes(item.status)
+                return filter === 'all' || item.status === filter
+              })
+            const withCurve = [...coverage.values()].filter(item => item.curve_available).length
+            const noCurve = [...coverage.values()].filter(item => !item.curve_available).length
+            root.innerHTML = `<div class="row spread"><div><h2>策略档案 · 实验记录 + 净值入口</h2><small>登记 ${state.experiments.length} 个实验 · ${withCurve} 个实验组有逐日曲线 · ${noCurve} 个实验组暂未接入回放</small></div>
+              <select id="archiveFilter" aria-label="策略档案筛选">${Object.entries(statusLabels).map(([key, label]) => `<option value="${key}" ${key === filter ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
+              <div class="scroll"><table><thead><tr><th>实验</th><th>状态</th><th>曲线</th><th>绑定 benchmark</th><th>结论 / 记录</th></tr></thead><tbody>
+              ${rows.map(item => {
+                const itemCoverage = coverage.get(item.id) || {}
+                const route = state.routes.find(record => record.id === item.route_refs?.[0])
+                const benchmark = (itemCoverage.benchmark_keys || []).join('、') || '—'
+                const curve = itemCoverage.curve_available ? '有逐日曲线' : '无曲线'
+                return `<tr><td><button class="chip" data-archive="${esc(item.id)}">${esc(item.id)}</button><small>${esc(route?.title || item.id)}</small></td><td>${tag(statusLabels[item.status] || item.status)}</td><td class="${itemCoverage.curve_available ? '' : 'risk'}">${curve}<small>${esc((itemCoverage.performance_keys || []).join('、') || '未登记性能键')}</small></td><td>${esc(benchmark)}</td><td title="${esc(item.decision || '')}">${esc(item.decision || item.next_action || '—')}</td></tr>`
+              }).join('') || '<tr><td colspan="5">没有符合筛选条件的实验。</td></tr>'}
+              </tbody></table></div><small>点击实验编号：有曲线的实验打开对应净值对比；没有曲线的实验打开研究路线和复盘记录。无曲线不代表没有研究结论，只代表尚未接入逐日回放。</small>`
+            $('archiveFilter').onchange = event => render(event.target.value)
+            root.querySelectorAll('[data-archive]').forEach(button => button.onclick = () => {
+              const item = state.experiments.find(record => record.id === button.dataset.archive)
+              const itemCoverage = coverage.get(item.id)
+              if (itemCoverage?.curve_available && itemCoverage.performance_keys?.length) {
+                comparison.group = item.id
+                comparison.key = itemCoverage.performance_keys[0]
+                show('performance')
+              } else {
+                node = item.route_refs?.[0] || ''
+                show('map')
+              }
+            })
+          }
+          render()
+        }
         function selectGroup(key) {
           tracking = key
           const [,label,statuses] = groups.find(group => group[0] === key)
@@ -913,7 +958,7 @@
       const comparison = {key:'CN46:P3', group:'', reference:'', loss:false}
       const portfolios = {
         CN46:'逐月 ETF 池', CN64:'放量共振', CN60:'宽基跟踪', CN62:'压力触发', CN68:'更正股票池',
-        CN21:'六 ETF 实验', CN22:'学习模型对照', CN38:'历史固定池', CN63:'调仓频率', CN75:'资本自适应防御', CN76:'股票预算与现金门',
+        CN21:'六 ETF 实验', CN22:'学习模型对照', CN38:'历史固定池', CN63:'调仓频率', CN75:'资本自适应防御', CN76:'股票预算与现金门', CN77:'逆波动风险平价',
       }
       const isoDay = day => day.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3')
       async function performanceView() {
@@ -963,7 +1008,7 @@
             <div id="cn76Attribution" class="hint">正在读取 CN76 资产暴露归因…</div>
             <div id="overview" class="overview"></div>
             <div id="comparison"></div><div><div class="row spread"><h3>策略净值 · ${keys.length} 版</h3>
-            <select id="perfGroup" aria-label="按实验筛选"><option value="">全部实验</option>${Object.entries(portfolios).map(([code,title]) => `<option value="${code}" ${code===comparison.group?'selected':''}>${code} · ${title}</option>`).join('')}</select></div>
+            <select id="perfGroup" aria-label="按实验筛选"><option value="">全部实验</option>${[...new Set([...Object.keys(portfolios), ...keys.map(key => key.split(':', 1)[0])])].map(code => `<option value="${code}" ${code===comparison.group?'selected':''}>${code} · ${portfolios[code] || '已接入曲线'}</option>`).join('')}</select></div>
             <div id="records" class="scroll"></div><small>不同实验起点可能不同。已撤回的旧股票池不参与对比。</small></div>`
           try {
             const fit = await api('/api/etf-capital')
@@ -1044,10 +1089,10 @@
           function listRecords() {
             const subset = keys.filter(key => !comparison.group || key.startsWith(comparison.group+':'))
             if (!subset.includes(comparison.key)) comparison.key = subset[0]
-            $('records').innerHTML = `<table><thead><tr><th>策略 / 结论</th><th>累计</th><th>基准</th><th>相对</th><th>年化</th><th>最大回撤</th><th>平均仓位</th></tr></thead><tbody>${subset.map(key => {
+            $('records').innerHTML = `<table><thead><tr><th>策略 / 结论</th><th>绑定 benchmark</th><th>累计</th><th>基准收益</th><th>相对</th><th>年化</th><th>最大回撤</th><th>平均仓位</th></tr></thead><tbody>${subset.map(key => {
               const row = data.accounts[key], benchmark = data.accounts[row.benchmark], [title,status] = data.strategies[key]
               const nav = row.nav.at(-1) - 1, base = benchmark.nav.at(-1) - 1
-              return `<tr><td><button data-strategy="${esc(key)}">${esc(title)}<small>${esc(key.replace(':',' · '))} · ${esc(status)}</small></button></td><td>${pct(nav)}</td><td>${pct(base)}</td><td class="${nav-base >= 0 ? '' : 'risk'}">${pct(nav-base)}</td><td>${pct(row.cagr)}</td><td class="${row.dd > 0.15 ? 'risk' : ''}">${pct(row.dd)}</td><td>${pct(row.exposure)}</td></tr>`
+              return `<tr><td><button data-strategy="${esc(key)}">${esc(title)}<small>${esc(key.replace(':',' · '))} · ${esc(status)}</small></button></td><td>${esc(row.benchmark)}</td><td>${pct(nav)}</td><td>${pct(base)}</td><td class="${nav-base >= 0 ? '' : 'risk'}">${pct(nav-base)}</td><td>${pct(row.cagr)}</td><td class="${row.dd > 0.15 ? 'risk' : ''}">${pct(row.dd)}</td><td>${pct(row.exposure)}</td></tr>`
             }).join('')}</tbody></table>`
             $('records').querySelectorAll('[data-strategy]').forEach(button => button.onclick = () => {
               comparison.key = button.dataset.strategy
@@ -1087,6 +1132,7 @@
           CN62:'价格回撤触发，不代表观测到真实资金流。',
           CN75:'固定 50/25/25 防御基线；不可整手成交的目标保留现金，不替换产品。',
           CN76:'四个股票预算与现金门变体均事先固定；现金门产生的低仓位不等于 alpha。',
+          CN77:'事前固定 252 日逆波动配权；低回撤主要来自国债暴露和小资金现金，暂不作为正式策略。',
         }
         const gap = (row.cagr-base.cagr)*100
         const summary = (item, name, style) => `<tr><td><span class="track-label ${style}"></span>${name}</td><td>${pct(item.nav.at(-1)-1)}</td><td>${pct(item.cagr)}</td><td>${pct(item.dd)}</td><td>${pct(item.exposure)}</td></tr>`
