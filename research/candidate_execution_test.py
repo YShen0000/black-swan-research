@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from .candidate_execution import execute, next_trading_day
+from .candidate_execution import append_ledger, execute, next_trading_day
 
 
 def test_next_trading_day_is_strictly_after_signal():
@@ -32,3 +32,24 @@ def test_execution_blocks_limit_up_and_missing_bar():
     assert by_symbol["510300.SH"]["reason"] == "limit_up"
     assert by_symbol["518880.SH"]["reason"] == "missing_bar"
     assert result["cash"] == 10_000
+
+
+def test_ledger_append_is_idempotent(tmp_path):
+    report = {
+        "read_only": True,
+        "broker_order_submitted": False,
+        "signal": "20261201",
+        "planned_execution": "20261202",
+        "snapshot": "20261203",
+        "output": "candidate_execution_20261201.json",
+        "output_sha256": "abc",
+        "policies": {"P": {"capital": {"10000": {
+            "filled": 1, "unfilled": 0, "cash": 9000.0, "exposure": .1, "fees": 1.0,
+        }}}},
+    }
+    path = tmp_path / "ledger.jsonl"
+    first = append_ledger(report, path)
+    second = append_ledger(report, path)
+    assert first["appended"] is True
+    assert second["appended"] is False
+    assert len(path.read_text().splitlines()) == 1

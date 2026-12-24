@@ -951,7 +951,7 @@
             })).join('')
             root.innerHTML = `<div class="row spread"><div><h2>候选执行审计 · 只读</h2><small>仅用下一交易日开盘、停牌和涨停字段测试整手可执行性</small></div>${tag('回放')}</div>
               <div class="scroll"><table><thead><tr><th>候选</th><th>资金</th><th>信号 → 执行</th><th>实际暴露</th><th>现金比例</th><th>已填/目标数</th><th>结果</th></tr></thead><tbody>${rows}</tbody></table></div>
-              <small>${esc(data.note || '')}</small>`
+              <small>${esc(data.note || '')} 已追加纸面账本 ${Number(data.ledger_entries || 0)} 条；账本只记录执行可行性，不记录收益。</small>`
           } catch (reason) {
             root.innerHTML = `<div class="hint"><b>候选执行审计不可用</b> · ${esc(reason.message)}<br>运行 <code>python3 -m research.candidate_execution</code> 生成审计。</div>`
           }

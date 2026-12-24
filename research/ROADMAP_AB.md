@@ -125,6 +125,7 @@ flowchart LR
 5. 工作台已接入 `/api/exposure-audit` 和「A 线暴露拆解」卡片，用前一日实际暴露构造同 benchmark 匹配路径，单独报告现金/仓位解释，避免把低回撤直接归因于 alpha。
 6. 工作台已接入 `/api/candidate-observation` 和「候选前瞻快照」卡片；它只展示冻结信号日的 CN82/CN83 整手目标与剩余现金，不记录未来收益、不提交订单。
 7. 工作台已接入 `/api/candidate-execution` 和「候选执行审计」卡片；它只用下一交易日开盘、停牌和涨停字段回放整手可执行性，记录 `signal → execution → target_qty → executed_qty → reason → passive_cash`，按信号日不可变保存，不记录后续收益、不提交订单。
+8. `python3 -m research.candidate_execution --append` 可将完成执行日的审计摘要追加到不可变纸面账本；重复运行同一信号日只做一致性校验，不覆盖历史记录。
 
 ### B 线
 

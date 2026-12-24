@@ -41,6 +41,8 @@ CN44 大事件、固定十组身份样本和现有 FTShare/free 数据的统一�
 
 首页的「候选执行审计」卡片会对 CN82/CN83 的冻结候选目标做一次严格的下一交易日开盘回放，记录目标股数、可执行股数、停牌/涨停/现金原因和被动现金。它只用于检查信号日与执行日是否隔离，不记录后续收益，也不代表真实成交或提交订单；审计文件按信号日保存，已有文件发生变化时拒绝覆盖。
 
+确认执行日数据已经出现在冻结快照后，可显式运行 `python3 -m research.candidate_execution --append` 将该快照摘要追加到 `research/output/candidate_execution_ledger.jsonl`。同一信号日重复运行只校验、不重复追加；没有 `--append` 时不会写入账本。
+
 首页的「A 线暴露拆解」卡片按资金档展示 CN46:P3、CN21:V、CN60:T 和 CN68:COMPOSITE20 的平均非现金暴露、实际账户表现，以及用前一日暴露复制同一 benchmark 的匹配路径。性能缓存对有持仓日志的账户进一步保存股票、国债、黄金、现金四类暴露；无法从历史桥接文件重建持仓的版本明确标为 `total_non_cash_only`，不再冒充权益暴露。匹配路径只用于判断收益/回撤是否主要来自留现，不是新策略，也不替代净值曲线；命令行复算为 `python3 -m research.exposure_audit`。
 
 首页的「前瞻观察」卡片读取 CN14 的只读档案，显示已封存月数和缺失月份。它只调用锁外的 `research.forward_status` 适配层，不改变 CN14 的源码锁；`python3 -m research.forward seal` 仍只能在真实月末窗口封存，漏月不可补录。

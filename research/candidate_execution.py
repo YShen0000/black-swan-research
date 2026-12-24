@@ -146,14 +146,62 @@ def latest() -> dict:
     report = json.loads(path.read_text(encoding="utf8"))
     report["output"] = str(path)
     report["output_sha256"] = digest(path)
+    ledger = ROOT / "candidate_execution_ledger.jsonl"
+    report["ledger_entries"] = sum(bool(line.strip()) for line in ledger.read_text(encoding="utf8").splitlines()) if ledger.exists() else 0
     return report
+
+
+def append_ledger(report: dict, ledger: Path = ROOT / "candidate_execution_ledger.jsonl") -> dict:
+    if not report.get("read_only") or report.get("broker_order_submitted"):
+        raise ValueError("Only read-only, non-broker execution reports may enter the ledger")
+    signal = str(report["signal"])
+    execution = str(report["planned_execution"])
+    if execution >= str(report["snapshot"]):
+        raise ValueError("Execution day is not complete in the frozen snapshot")
+    existing = []
+    if ledger.exists():
+        for line in ledger.read_text(encoding="utf8").splitlines():
+            if line.strip():
+                existing.append(json.loads(line))
+    prior = next((row for row in existing if row.get("signal") == signal), None)
+    summary = {
+        "version": "candidate-execution-ledger-v1",
+        "snapshot": str(report["snapshot"]),
+        "signal": signal,
+        "execution": execution,
+        "source": str(report.get("output", "")),
+        "source_sha256": str(report.get("output_sha256", "")),
+        "policies": {
+            key: {
+                capital: {
+                    field: item[field]
+                    for field in ("filled", "unfilled", "cash", "exposure", "fees")
+                }
+                for capital, item in policy["capital"].items()
+            }
+            for key, policy in report["policies"].items()
+        },
+    }
+    if prior is not None:
+        if prior != summary:
+            raise ValueError(f"Existing ledger entry changed for signal {signal}")
+        return {"appended": False, "entry": prior, "path": str(ledger)}
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    with ledger.open("a", encoding="utf8") as stream:
+        stream.write(json.dumps(summary, ensure_ascii=False, sort_keys=True) + "\n")
+    return {"appended": True, "entry": summary, "path": str(ledger)}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--append", action="store_true", help="append this completed snapshot to the immutable paper ledger")
     args = parser.parse_args()
-    print(json.dumps(run(args.output), ensure_ascii=False, indent=2))
+    report = run(args.output)
+    result = {"report": report}
+    if args.append:
+        result["ledger"] = append_ledger(report)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
