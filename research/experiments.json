@@ -1071,7 +1071,7 @@
       "result_file": "research/CN63.md",
       "depends_on": ["CN45", "CN46", "CN60"],
       "data_snapshot": "CN14 frozen ETF panel, capital-specific ETF pools, FTShare limits, and CN42 execution model",
-      "source_commit": "working-tree",
+      "source_commit": "e3c2904",
       "development_end": "2026-12-18",
       "evaluation_window": "2018-01 through 2026-12; monthly, quarterly and semiannual fixed rebalance dates",
       "capital_profiles": ["10000", "100000", "1000000"],
