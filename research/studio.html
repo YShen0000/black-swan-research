@@ -771,6 +771,7 @@
         $('stage').innerHTML = `<section id="strategyArchive" class="panel" aria-label="策略档案"><div class="hint">正在读取策略记录…</div></section>
           <section id="performance" class="panel" aria-label="策略表现"><div class="hint">正在读取策略净值与同期基准…</div></section>
           <section id="candidateObservation" class="panel" aria-label="候选前瞻快照"><div class="hint">正在读取候选前瞻快照…</div></section>
+          <section id="candidateAttribution" class="panel" aria-label="候选策略归因"><div class="hint">正在读取候选策略归因…</div></section>
           <div class="metrics" role="group" aria-label="按登记状态筛选实验">${groups.map(([key,label,statuses]) =>
           `<button data-filter="${key}" aria-controls="tracking" aria-pressed="${key === tracking}">${label}<b>${filtered(statuses).length}</b></button>`).join('')}</div>
           <div class="dashboard"><div>${panel(`<div class="row spread"><h2 id="trackingTitle"></h2><a href="/registry" target="_blank">注册表 ↗</a></div>
@@ -791,6 +792,7 @@
         strategyArchiveView()
         performanceView()
         candidateObservationView()
+        candidateAttributionView()
         paperTargetsView()
         exposureAuditView()
         forwardStatusView()
@@ -850,6 +852,31 @@
           root.innerHTML = `<div class="row spread"><div><h2>候选前瞻快照 · 只读</h2><small>冻结信号日 ${esc(data.signal)} · 不含未来收益 · 不提交订单</small></div>${tag('观察')}</div>
             <div class="scroll"><table><thead><tr><th>候选</th><th>资金</th><th>实际 ETF 仓位</th><th>现金比例</th><th>选中资产</th><th>整手目标</th></tr></thead><tbody>${rows}</tbody></table></div>
             <small>${esc(data.note || '')}</small>`
+        }
+        async function candidateAttributionView() {
+          const root = $('candidateAttribution')
+          const token = epoch
+          try {
+            const data = await api('/api/candidate-attribution')
+            if (token !== epoch || !root.isConnected) return
+            const rows = (data.rows || []).filter(row => Number(row.capital) === capital && row.scenario === scenario)
+            if (!rows.length) {
+              root.innerHTML = `<div class="row spread"><h2>候选策略归因</h2>${tag('未生成')}</div><small>${esc(data.note || '请先运行 research.candidate_attribution')}</small>`
+              return
+            }
+            const names = {'CN82:VOL12_60':'CN82 · 波动预算', 'CN83:MOM3_VOL12':'CN83 · 动量前三 + 波动预算'}
+            root.innerHTML = `<div class="row spread"><div><h2>候选策略归因 <small>现金 / 选择与执行</small></h2><small>用于解释低回撤来自哪里，不是新的可交易净值。</small></div>
+              <div class="row"><select id="attributionCapital" aria-label="归因资金档">${[10000,100000,1000000].map(value => `<option value="${value}" ${value === capital ? 'selected' : ''}>${money(value)} 元</option>`).join('')}</select>
+              <select id="attributionScenario" aria-label="归因情景">${['base','stress','delay'].map(value => `<option value="${value}" ${value === scenario ? 'selected' : ''}>${value === 'base' ? '正常费用' : labels[value]}</option>`).join('')}</select></div></div>
+              <div class="scroll"><table><thead><tr><th>策略</th><th>实际年化</th><th>实际回撤</th><th>满仓六 ETF 年化 / 回撤</th><th>按仓位缩放年化 / 回撤</th><th>现金影响</th><th>选择/执行影响</th></tr></thead><tbody>
+              ${rows.map(row => `<tr><td>${esc(names[row.key] || row.key)}</td><td>${pct(row.actual_cagr)}</td><td>${pct(row.actual_dd)}</td><td>${pct(row.full_eq6_cagr)} / ${pct(row.full_eq6_dd)}</td><td>${pct(row.exposure_scaled_cagr)} / ${pct(row.exposure_scaled_dd)}</td><td>${pct(row.cash_impact_cagr)} / ${pct(row.cash_impact_dd)}</td><td>${pct(row.selection_execution_cagr)} / ${pct(row.selection_execution_dd)}</td></tr>`).join('')}</tbody></table></div>
+              <small>现金影响 = 按前一日实际仓位缩放 − 满仓六 ETF；选择/执行影响 = 实际账户 − 按仓位缩放。两项都不能单独证明 alpha。 <button class="chip" id="seePerformance">查看所有净值与 benchmark</button></small>`
+            $('attributionCapital').onchange = event => { capital = Number(event.target.value); candidateAttributionView() }
+            $('attributionScenario').onchange = event => { scenario = event.target.value; candidateAttributionView() }
+            $('seePerformance').onclick = () => show('performance')
+          } catch (reason) {
+            if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>候选策略归因不可用</b> · ${esc(reason.message)}<br>运行 <code>python3 -m research.candidate_attribution</code> 生成诊断。</div>`
+          }
         }
         function selectGroup(key) {
           tracking = key

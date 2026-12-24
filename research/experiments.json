@@ -1419,7 +1419,7 @@
       "primary_baseline": "CN83:CN82_CONTROL and B:20180131",
       "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
       "decision": "固定动量前三叠加12%波动预算在百万档约5.47%年化、12.59%最大回撤，但平均现金约51.6%，低回撤主要由低仓位解释；暂列候选。",
-      "next_action": "固定规则下拆分现金贡献并进入前瞻纸面观察，不搜索相近参数。",
+      "next_action": "现金/选择归因已完成；保持规则不变，继续前瞻纸面观察，不搜索相近参数。",
       "stop_condition": "Do not tune momentum, breadth, top-N, volatility window, or target after seeing the replay; do not call cash-created protection alpha."
     }
   ]
