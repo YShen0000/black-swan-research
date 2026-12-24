@@ -1487,6 +1487,28 @@
       "decision": "384 个 CN40 涉券代码已分类；107 个仅表示本层无已知阻塞，252 个需隔离，25 个直接阻塞。全局股票收益 Gate 仍关闭。",
       "next_action": "只对 107 个候选和 252 个隔离代码补逐代码身份、公司行为、公告可见时间和限价证据；不扩大股票范围、不调模型。",
       "stop_condition": "Do not treat the admit bucket as a return-backtest admission; any unresolved event remains isolated or blocked."
+    },
+    {
+      "id": "CN87",
+      "branch": "factor",
+      "status": "audited",
+      "performance_keys": [],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN87"],
+      "plan_file": "research/CN87-plan.md",
+      "result_file": "research/CN87.md",
+      "depends_on": ["CN85", "CN86"],
+      "data_snapshot": "CN40 selected securities and FTShare event extracts through 2026-12-15",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-24",
+      "evaluation_window": "event evidence ledger only; no stock return backtest",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["audit-only"],
+      "primary_baseline": "CN86 scoped coverage audit",
+      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "decision": "384 个 CN40 涉券代码已生成 79,568 行事件证据账本；available_at 仍为 0，旧新代码未合并，股票收益 Gate 仍关闭。",
+      "next_action": "从账本中固定抽取换码、公司行为和持仓命中的小样本，逐条补公告正文、可见时间、权益资格和可卖日证据。",
+      "stop_condition": "Do not infer availability, holder entitlement, or economic continuity from source dates or aggregate share changes."
     }
   ]
 }
