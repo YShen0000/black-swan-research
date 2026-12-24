@@ -16,6 +16,8 @@ FTShare 的 `stk_code_change_timeline` 和 `market_announcements` 作为补充�
 
 固定路线 B 样本可用 `python3 -m research.instrument_sample_audit --announcements <sample parquet>` 汇总 10 条换码样本的公告标题证据。该命令只做证据统计，不构造经济证券 ID，也不会解除股票回测数据门。
 
+路线 B 的集中准入检查可用 `python3 -m research.route_b_gate`。它只读取身份、CN43 和 CN44 的审计报告；当前应返回 `blocked`。`python3 -m research.price_factor_backtest` 在 Gate 通过前会在读取交易面板前失败关闭，避免旧 CN40 结果被误当成新证据。
+
 身份报告同时登记相邻 `external/free/rights_issue.parquet` 与 `external/free/share_change.parquet` 的行数和哈希。首页会显示这些补证是否可用，但它们不改变身份门结论，也不被当作持有人权益或 `available_at` 证明。
 
 `python3 -m research.share_change_audit` 会将相邻 `strat-factorResearch/external/free/share_change.parquet` 与 CN44 的大公司行为事件逐条比对，结果写入 `research/output/share_change_audit.csv/json`。它是补充证据审计，不改复权因子、不补个人权益，也不生成 `available_at`。

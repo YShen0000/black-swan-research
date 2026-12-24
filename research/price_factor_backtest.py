@@ -16,6 +16,7 @@ import pandas as pd
 from .rights import ISSUES
 from .execution import simulate
 from .price_factor_audit import FACTOR_NAMES, features, month_ends
+from .route_b_gate import require_stock_return_admission
 from .stock_panel import eligible, load
 
 
@@ -136,6 +137,7 @@ def _metrics(returns: pd.Series, years: float) -> dict[str, float]:
 
 
 def run() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    gate = require_stock_return_admission()
     panel, manifest, bars, flags, limits = load_execution_inputs()
     plans, selections = build_plans(panel, manifest)
     first_signal = min(day for plan in plans.values() for day, weights in plan.items() if weights)
@@ -199,6 +201,7 @@ def run() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
         "data_range": [days[0], days[-1]],
         "signal_count": sum(bool(weights) for weights in plans["POOL20_EW"].values()),
         "decision": "research result only; no live admission",
+        "route_b_gate": gate,
     }
     return results, selections, {"orders": orders, "report": report}
 

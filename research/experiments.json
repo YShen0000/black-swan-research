@@ -1443,6 +1443,28 @@
       "decision": "固定50/50融合在百万档约5.72%年化、14.58%最大回撤；回撤低于CN82但未超过CN83，双费/延迟下约15.10%/15.09%。保留为组合构建对照，不进入实盘准入。",
       "next_action": "停止搜索融合权重、再平衡频率和成员参数；只有新的独立子策略通过数据门后才重做等资本组合。",
       "stop_condition": "Do not search the blend weight, rebalance frequency, or member parameters after seeing the result; reject if the benefit is only cash stacking or one short period."
+    },
+    {
+      "id": "CN85",
+      "branch": "factor",
+      "status": "blocked",
+      "performance_keys": [],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN85"],
+      "plan_file": "research/CN85-plan.md",
+      "result_file": "research/CN85.md",
+      "depends_on": ["CN39", "CN43", "CN44", "CN68"],
+      "data_snapshot": "FTShare identity, company-action and holder-rights audit reports through 2026-12-15",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-24",
+      "evaluation_window": "admission audit only; no stock return backtest",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["audit-only"],
+      "primary_baseline": "identity_gate + CN43 + CN44",
+      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "decision": "集中式 Route B Gate 已接入股票因子回测并失败关闭；当前快照不允许产生新的股票收益结论。",
+      "next_action": "补齐固定样本的经济证券连续性、真实 available_at、公司行为语义和持有人权益后，才重跑固定 CN40；不调因子、优化器或 ML。",
+      "stop_condition": "Do not permit stock return, Barra, optimizer, ML, or Swan Beta backtests while any identity, timing, corporate-action, or holder-rights gate is unresolved."
     }
   ]
 }
