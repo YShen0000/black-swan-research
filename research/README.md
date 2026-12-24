@@ -22,6 +22,8 @@ CN40 涉券范围的下一层只读审计可用 `python3 -m research.route_b_dat
 
 CN40 涉券事件证据账本可用 `python3 -m research.route_b_event_ledger`，结果写入 `research/output/route_b_event_ledger/`。它保留来源日期和输入哈希，但永远不自动生成 `available_at`、经济证券映射或持有人权益。
 
+高风险公司行为的官方公告候选可用 `python3 -m research.route_b_official_candidates`，结果写入 `research/output/route_b_official_candidates/`。候选 URL 只用于后续正文核验，不自动下载、不改变回测数据。
+
 身份报告同时登记相邻 `external/free/rights_issue.parquet` 与 `external/free/share_change.parquet` 的行数和哈希。首页会显示这些补证是否可用，但它们不改变身份门结论，也不被当作持有人权益或 `available_at` 证明。
 
 `python3 -m research.share_change_audit` 会将相邻 `strat-factorResearch/external/free/share_change.parquet` 与 CN44 的大公司行为事件逐条比对，结果写入 `research/output/share_change_audit.csv/json`。它是补充证据审计，不改复权因子、不补个人权益，也不生成 `available_at`。

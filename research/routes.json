@@ -1077,5 +1077,14 @@
     "finding": "384 个涉券代码生成 79,568 行事件证据；所有事件 available_at 仍为空，旧新代码未合并。账本只作为审计入口，不自动解除 Route-B 数据门。",
     "source": "research/CN87.md",
     "methods": ["固定 CN40 涉券集合", "身份/公告/复权/分红/ST/停牌/配股/股份变更", "输入哈希", "保留原始日期", "不推断 available_at"]
+  },
+  {
+    "id": "CN88",
+    "family": "多因子与因子库",
+    "title": "高风险公司行为官方公告候选目录",
+    "verdict": "补证入口完成，收益仍阻塞",
+    "finding": "CN44 的 15 个大事件中 8 个有固定 14 日窗口内的交易所官方 PDF URL 候选；候选不证明公告可见时间、持有人资格、到账日或可卖日。",
+    "source": "research/CN88.md",
+    "methods": ["CN44 大事件", "FTShare dividends ann_url", "固定14日窗口", "交易所官方域名", "不下载正文", "不生成 available_at"]
   }
 ]
