@@ -143,7 +143,7 @@
     {
       "id": "CN32",
       "branch": "core",
-      "status": "audited",
+      "status": "candidate",
       "route_refs": [
         "CN32"
       ],
@@ -213,7 +213,7 @@
     {
       "id": "CN38",
       "branch": "risk",
-      "status": "candidate",
+      "status": "audited",
       "performance_keys": ["CN38:P0", "CN38:P1", "CN38:P3"],
       "benchmark": "CN60:B",
       "route_refs": [
@@ -1239,9 +1239,9 @@
       "capital_profiles": ["10000", "100000", "1000000"],
       "cost_scenarios": ["base", "stress", "delay"],
       "primary_baseline": "CN46/P0 and P3 actual post-trade exposure; no product substitution",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": false, "capital": false, "robustness": false},
-      "decision": "Capital-adaptive admission rules are fixed before replay; CN75 is not a formal strategy or an ETF ranking.",
-      "next_action": "Run the three capital profiles with actual lots, cash, fees, delayed execution, and the CN74 candidate diagnostic kept separate.",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "The fixed replay is internally reconciled, but the 50/25/25 mix still has about 19% maximum drawdown at 1 million yuan; CN75 remains a diagnostic baseline, not a formal strategy.",
+      "next_action": "Compare a lower-equity risk budget and explicit cash gate against this fixed baseline without changing the product rule from the result.",
       "stop_condition": "Stop if the apparent protection is only uninvested cash, or if the rule requires relabeling credit or convertible products as government bonds or cash."
     }
   ]
