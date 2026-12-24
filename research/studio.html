@@ -1289,6 +1289,7 @@
         const data = state.data_health || {}, source = state.source_health || {}
         const identity = state.identity || {}
         const identityGate = state.identity_gate || {}
+        const rightsEvidence = state.route_b_rights_evidence || {}
         const supplementary = Object.entries(identity.supplementary_sources || {})
           .map(([name, item]) => `${name} ${item.status === 'available' ? `${item.rows ?? 0} 行` : item.status}`)
           .join(' · ')
@@ -1306,6 +1307,8 @@
           <small>免费公司行为补证：${esc(supplementary || '未登记')} · 仅作审计证据，不生成持有人权益或 available_at。</small>
           <hr><div class="row spread"><b>路线 B 身份数据门</b>${tag(identityGate.mapping_allowed ? '可用' : '阻塞')}</div>
           <small>${esc(identityGate.decision || '未生成身份数据门')} · ${identityGate.verified ?? 0}/${identityGate.sample_pairs ?? '—'} 个样本已验证 · 隔离 ${identityGate.isolated ?? '—'} 个</small>
+          <hr><div class="row spread"><b>路线 B 权益证据</b>${tag(rightsEvidence.status === 'blocked' ? '阻塞' : rightsEvidence.status === 'missing' ? '未生成' : '已整理')}</div>
+          <small>${esc(rightsEvidence.decision || '未生成权益证据')} · ${rightsEvidence.rows ?? '—'} 行 · available_at ${rightsEvidence.available_at_rows ?? '—'} · 账户分配 ${rightsEvidence.allocation_shares_rows ?? '—'} 行</small>
           <hr><small>${label} · 文件可用不代表历史覆盖完整。</small>
           ${source.limitations?.length ? `<details><summary>数据使用限制</summary><ul class="muted">${source.limitations.map(text => `<li>${esc(text)}</li>`).join('')}</ul></details>` : ''}`
       }

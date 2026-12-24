@@ -335,6 +335,7 @@ class Handler(BaseHTTPRequestHandler):
                                   registry_hash=REGISTRY_HASH, data_health=self.server.data_health,
                                   source_health=self.server.source_health, identity=self.server.identity,
                                   identity_gate=self.server.identity_gate,
+                                  route_b_rights_evidence=self.server.route_b_rights_evidence,
                                   candidate_observation=self.server.candidate_observation, models=lab.MODELS,
                                   jobs=records('job'), notes=records('note'), version=VERSION,
                                   end=lab.validation.DEVELOPMENT_END))
@@ -495,6 +496,16 @@ def main():
             server.identity_gate = json.loads((ROOT/'identity_gate'/'identity_gate.json').read_bytes())
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             server.identity_gate = {'status': 'missing', 'decision': '身份数据门尚未生成'}
+        try:
+            server.route_b_rights_evidence = json.loads(
+                (ROOT/'route_b_rights_evidence'/'summary.json').read_bytes()
+            )
+            server.route_b_rights_evidence['status'] = 'blocked'
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            server.route_b_rights_evidence = {
+                'status': 'missing',
+                'decision': 'Route B 权益证据尚未生成',
+            }
         try:
             server.candidate_observation = json.loads((ROOT/'candidate_observation.json').read_bytes())
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
