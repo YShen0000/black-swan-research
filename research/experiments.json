@@ -1377,6 +1377,28 @@
       "decision": "市场级刹车确实降低回撤：百万档约14.84%，但年化约3.05%、平均现金约48.7%，机会成本显著。保留为风险控制候选，不作为独立收益策略。",
       "next_action": "不再调10个月均线；若未来组合使用，先把它作为明确的仓位上限组件并单独报告机会成本。",
       "stop_condition": "Do not tune the ten-month window, add hidden hysteresis after seeing results, or call cash-created protection alpha."
+    },
+    {
+      "id": "CN82",
+      "branch": "index",
+      "status": "candidate",
+      "performance_keys": ["CN82:VOL12_60", "CN82:EQ6_CONTROL"],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN82"],
+      "plan_file": "research/CN82-plan.md",
+      "result_file": "research/CN82.md",
+      "depends_on": ["CN81"],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed unlevered 60-session volatility budget",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-24",
+      "evaluation_window": "2018-01-31 through 2026-12-15; development only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "CN82:EQ6_CONTROL and CN81 market-level brake",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "固定12%波动目标和60日窗口在百万档约5.95%年化、19.60%最大回撤，略优于等权控制；优势小，暂列候选而非正式策略。",
+      "next_action": "在不搜索参数的前提下完成固定子区间、危机逐段、资金档和前瞻纸面稳健性核查。",
+      "stop_condition": "Do not search the 60-session window or 12% target, add leverage, or promote the small historical advantage without a prospective observation."
     }
   ]
 }
