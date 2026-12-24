@@ -956,6 +956,7 @@
           body.innerHTML = `<div class="hint"><b>注册覆盖</b> · ${coverage.length} 条登记项，${available} 条有可校验净值，${unavailable} 条没有净值；没有曲线的登记项不会被伪造纳入回测。</div>
             <details ${unavailable ? 'open' : ''}><summary>查看注册覆盖明细</summary><div class="scroll"><table><thead><tr><th>登记项</th><th>状态</th><th>净值</th><th>性能键</th><th>benchmark</th><th>原因</th></tr></thead><tbody>${coverageRows}</tbody></table></div></details>
             <div id="capitalFit" class="hint">正在读取整手资金适配诊断…</div>
+            <div id="candidateEtf" class="hint">正在读取 CN74 候选产品诊断…</div>
             <div id="overview" class="overview"></div>
             <div id="comparison"></div><div><div class="row spread"><h3>策略净值 · ${keys.length} 版</h3>
             <select id="perfGroup" aria-label="按实验筛选"><option value="">全部实验</option>${Object.entries(portfolios).map(([code,title]) => `<option value="${code}" ${code===comparison.group?'selected':''}>${code} · ${title}</option>`).join('')}</select></div>
@@ -967,6 +968,18 @@
             $('capitalFit').innerHTML = `<b>整手资金适配 · ${capital / 10000} 万元</b> · ${esc(fit.decision || '诊断，不改变策略规则')}<div class="scroll"><table><thead><tr><th>方案</th><th>情景</th><th>目标实现率</th><th>平均现金</th><th>股票</th><th>债券</th><th>黄金</th><th>成交笔数</th></tr></thead><tbody>${rows.map(row => `<tr><td>${esc(row.policy)}</td><td>${scenarioName[row.scenario] || esc(row.scenario)}</td><td>${pct(row.implementation_rate)}</td><td>${pct(row.average_cash)}</td><td>${pct(row.average_stock)}</td><td>${pct(row.average_bond)}</td><td>${pct(row.average_gold)}</td><td>${esc(row.trades)}</td></tr>`).join('')}</tbody></table></div><small>目标无法整手成交时保留现金，不自动转投其他 ETF；这是资金约束诊断，不与策略排行榜混合。</small>`
           } catch (reason) {
             $('capitalFit').textContent = '资金适配诊断不可用：' + reason.message
+          }
+          try {
+            const candidate = await api('/api/etf-candidate')
+            const rows = (candidate.rows || []).filter(row => Number(row.capital) === capital)
+            const names = {'511010.SH':'国债 ETF', '511220.SH':'城投 ETF', '511180.SH':'上证转债', '511380.SH':'转债 ETF'}
+            const scenarioName = {base:'正常', stress:'双倍费用', delay:'延迟一天'}
+            $('candidateEtf').innerHTML = `<b>CN74 候选产品诊断 · ${capital / 10000} 万元</b> · 只读、未接入正式策略`+
+              `<div class="scroll"><table><thead><tr><th>候选</th><th>情景</th><th>年化</th><th>最大回撤</th><th>平均候选仓位</th><th>平均现金</th></tr></thead><tbody>`+
+              `${rows.map(row => `<tr><td>${esc(names[row.candidate] || row.candidate)}</td><td>${scenarioName[row.scenario] || esc(row.scenario)}</td><td>${pct(row.cagr)}</td><td>${pct(row.max_drawdown)}</td><td>${pct(row.average_candidate)}</td><td>${pct(row.average_cash)}</td></tr>`).join('')}</tbody></table></div>`+
+              `<small>${esc(candidate.note || '诊断，不改变正式策略规则')}；城投债和转债不能解释成国债或现金。</small>`
+          } catch (reason) {
+            $('candidateEtf').textContent = 'CN74 候选诊断不可用：' + reason.message
           }
           function overviewView() {
             const start = keys.map(key => data.accounts[key].start).sort().at(-1)

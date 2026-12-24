@@ -20,7 +20,7 @@ from .freeze import ROOT, digest
 SYMBOLS = ("511010.SH", "511220.SH", "511180.SH", "511380.SH")
 STOCK = "510300.SH"
 LOT = 100
-START = "20200727"  # common start: the latest inception among the four candidates
+START = "20200826"  # common start: the latest inception among the four candidates
 SCENARIOS = {"base": (1, 1), "stress": (2, 1), "delay": (1, 2)}
 
 

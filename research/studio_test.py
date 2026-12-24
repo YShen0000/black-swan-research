@@ -1,10 +1,13 @@
+import hashlib
+import json
+import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
 from . import forward_status
-from .studio import paper_targets
+from .studio import candidate_etf_diagnostic, paper_targets
 
 
 class DashboardMarkupTest(unittest.TestCase):
@@ -47,6 +50,27 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('同期 benchmark', html)
         self.assertIn("/api/performance/${capital}/${scenario}", html)
         self.assertIn("self.path == '/api/performance-status'", studio)
+
+    def test_candidate_diagnostic_verifies_archive_hash_and_is_not_formal(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            csv = root / 'candidate.csv'
+            csv.write_text(
+                'candidate,capital,scenario,cagr,max_drawdown,average_candidate,average_cash,fees,trades\n'
+                '511010.SH,10000,base,0.01,-0.2,0,0.5,1,2\n', encoding='utf8')
+            report = root / 'candidate.json'
+            report.write_text(json.dumps({'csv_sha256': hashlib.sha256(csv.read_bytes()).hexdigest()}), encoding='utf8')
+            result = candidate_etf_diagnostic(report, csv)
+            self.assertTrue(result['read_only'])
+            self.assertFalse(result['formal_strategy'])
+            self.assertEqual(result['rows'][0]['candidate'], '511010.SH')
+
+    def test_home_renders_candidate_diagnostic_card_and_api(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn('id="candidateEtf"', html)
+        self.assertIn("api('/api/etf-candidate')", html)
+        self.assertIn("self.path == '/api/etf-candidate'", studio)
 
     def test_forward_status_is_read_only_and_home_visible(self):
         entry = {

@@ -116,6 +116,27 @@ def paper_targets():
             'note': '冻结快照纸面目标；不代表当前行情，不连接券商，不提交订单。'}
 
 
+def candidate_etf_diagnostic(report_path=None, csv_path=None):
+    """Return the isolated CN74 candidate replay after verifying its CSV hash."""
+    report_path = Path(report_path) if report_path else ROOT / 'etf_candidate_backtest.json'
+    csv_path = Path(csv_path) if csv_path else ROOT / 'etf_candidate_backtest.csv'
+    report = json.loads(report_path.read_text(encoding='utf8'))
+    if digest(csv_path) != report.get('csv_sha256'):
+        raise ValueError('CN74 candidate CSV fingerprint mismatch')
+    frame = pd.read_csv(csv_path)
+    required = {'candidate', 'capital', 'scenario', 'cagr', 'max_drawdown',
+                'average_candidate', 'average_cash', 'fees', 'trades'}
+    if not required <= set(frame.columns) or frame.empty:
+        raise ValueError('CN74 candidate replay is incomplete')
+    return {
+        'report': report,
+        'rows': json.loads(frame.to_json(orient='records')),
+        'read_only': True,
+        'formal_strategy': False,
+        'note': 'CN74 隔离候选诊断；不替换正式策略，不提交订单。',
+    }
+
+
 def text(value, limit):
     if not isinstance(value, str) or not 0 < len(value.strip()) <= limit:
         raise ValueError(f'请输入 1–{limit} 个字符')
@@ -312,6 +333,11 @@ class Handler(BaseHTTPRequestHandler):
                                   'decision': report.get('decision')})
             except (OSError, ValueError, TypeError, json.JSONDecodeError):
                 return self.send({'error': '缺少 ETF 资金适配诊断，请运行 python3 -m research.etf_capital'}, code=409)
+        if self.path == '/api/etf-candidate':
+            try:
+                return self.send(candidate_etf_diagnostic())
+            except (OSError, ValueError, TypeError, json.JSONDecodeError):
+                return self.send({'error': '缺少 CN74 候选诊断或 CSV 指纹不一致，请运行 python3 -m research.etf_candidate_backtest'}, code=409)
         if self.path == '/api/paper-targets':
             try:
                 return self.send(paper_targets())

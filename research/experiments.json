@@ -1223,6 +1223,26 @@
       "decision": "The candidate input archive and fixed 50/50 diagnostic are reproducible and isolated; no candidate is admitted as a国债 or cash substitute.",
       "next_action": "Keep the four products as labeled diagnostics and design capital-adaptive targets before any further product comparison.",
       "stop_condition": "Do not rank or admit candidates by historical return, merge them into the formal snapshot, or relabel credit/convertible risk as cash or government bonds."
+    },
+    {
+      "id": "CN75",
+      "branch": "index",
+      "status": "candidate",
+      "route_refs": ["CN75"],
+      "plan_file": "research/CN75-plan.md",
+      "result_file": "research/CN75.md",
+      "depends_on": ["CN74"],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15 plus isolated CN74 candidate archive",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-24",
+      "evaluation_window": "capital-specific rule definition; replay not yet admitted",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "CN46/P0 and P3 actual post-trade exposure; no product substitution",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": false, "capital": false, "robustness": false},
+      "decision": "Capital-adaptive admission rules are fixed before replay; CN75 is not a formal strategy or an ETF ranking.",
+      "next_action": "Run the three capital profiles with actual lots, cash, fees, delayed execution, and the CN74 candidate diagnostic kept separate.",
+      "stop_condition": "Stop if the apparent protection is only uninvested cash, or if the rule requires relabeling credit or convertible products as government bonds or cash."
     }
   ]
 }
