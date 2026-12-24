@@ -478,6 +478,7 @@ def main():
                        '/architecture': HERE/'ARCHITECTURE.md',
                        '/platform-comparison': HERE/'PLATFORM_COMPARISON.md',
                        '/roadmap-ab': HERE/'ROADMAP_AB.md',
+                       '/identity-sample-audit': HERE/'IDENTITY_SAMPLE_AUDIT.md',
                        '/external-components': HERE/'EXTERNAL_COMPONENTS.md',
                        '/registry': HERE/'experiments.json', '/catalog': HERE/'strategy_catalog.json',
                        '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md',
