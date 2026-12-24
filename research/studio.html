@@ -808,7 +808,7 @@
               })
             const withCurve = [...coverage.values()].filter(item => item.curve_available).length
             const noCurve = [...coverage.values()].filter(item => !item.curve_available).length
-            root.innerHTML = `<div class="row spread"><div><h2>策略档案 · 实验记录 + 净值入口</h2><small>登记 ${state.experiments.length} 个实验 · ${withCurve} 个实验组有逐日曲线 · ${noCurve} 个实验组暂未接入回放</small></div>
+            root.innerHTML = `<div class="row spread"><div><h2>策略档案 · 实验记录 + 净值入口</h2><small>登记 ${state.experiments.length} 个实验 · ${withCurve} 条覆盖记录有逐日曲线 · ${noCurve} 条覆盖记录暂未接入回放</small></div>
               <select id="archiveFilter" aria-label="策略档案筛选">${Object.entries(statusLabels).map(([key, label]) => `<option value="${key}" ${key === filter ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
               <div class="scroll"><table><thead><tr><th>实验</th><th>状态</th><th>曲线</th><th>绑定 benchmark</th><th>结论 / 记录</th></tr></thead><tbody>
               ${rows.map(item => {
