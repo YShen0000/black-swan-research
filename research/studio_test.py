@@ -44,6 +44,16 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertEqual({row['policy'] for row in report['targets']}, {'B', 'T', 'CT', 'S', 'VP'})
         self.assertIn('volume_proxy_boundary', report)
 
+    def test_paper_target_builders_reuse_frozen_snapshot_results(self):
+        paper_targets.cache_clear()
+        paper_index_targets.cache_clear()
+        paper_targets()
+        paper_targets()
+        paper_index_targets()
+        paper_index_targets()
+        self.assertEqual(paper_targets.cache_info().hits, 1)
+        self.assertEqual(paper_index_targets.cache_info().hits, 1)
+
     def test_home_renders_index_paper_target_card_and_api(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')

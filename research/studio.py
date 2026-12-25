@@ -4,6 +4,7 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -91,6 +92,7 @@ def records(prefix):
                   key=lambda row: row['created'], reverse=True)
 
 
+@lru_cache(maxsize=1)
 def paper_targets():
     snapshot = lab.validation.DEVELOPMENT_END
     targets = []
@@ -122,6 +124,7 @@ def paper_targets():
             'note': '冻结快照纸面目标；不代表当前行情，不连接券商，不提交订单。'}
 
 
+@lru_cache(maxsize=1)
 def paper_index_targets():
     snapshot = lab.validation.DEVELOPMENT_END
     policies = ('B', 'T', 'CT', 'S', 'VP')
