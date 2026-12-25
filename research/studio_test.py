@@ -106,6 +106,19 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn("self.path == '/api/capital-adaptive'", studio)
         self.assertIn('capital-adaptive/curve', studio)
 
+    def test_research_playbook_is_wired_into_the_studio(self):
+        root = Path(__file__).parent
+        html = (root / 'studio.html').read_text(encoding='utf8')
+        studio = (root / 'studio.py').read_text(encoding='utf8')
+        playbook = (root / 'RESEARCH_PLAYBOOK.md').read_text(encoding='utf8')
+        self.assertTrue((root / 'RESEARCH_PLAYBOOK.md').is_file())
+        self.assertIn('href="/research-playbook"', html)
+        self.assertIn('研究手册', html)
+        self.assertIn("'/research-playbook': HERE/'RESEARCH_PLAYBOOK.md'", studio)
+        self.assertIn("HERE/'RESEARCH_PLAYBOOK.md'", studio)
+        self.assertIn('## 6. Dashboard 的阅读顺序', playbook)
+        self.assertIn('## 7. 定期复盘节奏', playbook)
+
     def test_home_renders_cn76_holdout_diagnostic(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')

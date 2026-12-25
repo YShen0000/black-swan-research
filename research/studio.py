@@ -47,6 +47,7 @@ VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), *HE
                                                        HERE/'PLATFORM_COMPARISON.md', HERE/'ROADMAP_AB.md',
                                                        HERE/'EXTERNAL_COMPONENTS.md',
                                                        HERE/'CN92.md', HERE/'CN92-plan.md',
+                                                       HERE/'RESEARCH_PLAYBOOK.md',
                                                        HERE/'strategy_catalog.json', HERE/'routes.json',
                                                        HERE/'branches.json', HERE/'experiments.json',
                                                        HERE/'etf_distributions.csv', HERE/'dividend_notices.csv',
@@ -710,6 +711,7 @@ def main():
                        '/registry': HERE/'experiments.json', '/catalog': HERE/'strategy_catalog.json',
                        '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md',
                        '/cn92': HERE/'CN92.md',
+                       '/research-playbook': HERE/'RESEARCH_PLAYBOOK.md',
                        '/plans/CN51-sensitivity': HERE/'CN51-sensitivity-plan.md',
                        '/paper-etf': HERE/'PAPER_ETF.md', '/paper-index': HERE/'PAPER_INDEX.md',
                        '/index-events': HERE/'INDEX_EVENTS.md'}
