@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_ROOT = HERE / "output"
 DEFAULT_OUTPUT = DEFAULT_ROOT / "route_b_corporate_action_matrix"
 DEFAULT_SHARE_CHANGE = HERE.parents[1] / "strat-factorResearch" / "external" / "free" / "share_change.parquet"
+DEFAULT_RIGHTS_ISSUE = HERE.parents[1] / "strat-factorResearch" / "external" / "free" / "rights_issue.parquet"
 
 
 def _sha256(path: Path) -> str:
@@ -30,11 +31,16 @@ def _classify(row: pd.Series) -> tuple[str, str]:
     distribution = int(row.distribution_rows) > 0
     factor = _same(row.factor, row.adj_factor)
     share_change = int(row.share_change_rows) > 0
+    rights_issue = int(row.rights_issue_rows) > 0
     share_change_reason = str(row.share_change_reason)
     if share_change and factor and "转增" in share_change_reason:
         if missing and halts == missing:
             return "halt_plus_share_change_and_factor", "share-change and factor rows align with the event day; holder and timing semantics remain unverified"
         return "share_change_and_factor", "independent share-change row aligns with the event day; holder entitlement and implementation timing remain unverified"
+    if rights_issue and factor:
+        if missing and halts == missing:
+            return "halt_plus_rights_issue_and_factor", "rights-issue schedule overlaps the event window and factor rows align; holder entitlement and implementation timing remain unverified"
+        return "rights_issue_and_factor", "independent rights-issue schedule overlaps the event window and factor rows align; holder entitlement and implementation timing remain unverified"
     if missing and halts == missing and distribution:
         return "halt_plus_distribution_and_factor", "halt and distribution/factor evidence exist; holder and timing semantics remain unverified"
     if missing and halts == missing:
@@ -46,7 +52,8 @@ def _classify(row: pd.Series) -> tuple[str, str]:
     return "unresolved", "no sufficient external evidence path explains the large gap"
 
 
-def build_large(large: pd.DataFrame, share_change: pd.DataFrame | None = None) -> pd.DataFrame:
+def build_large(large: pd.DataFrame, share_change: pd.DataFrame | None = None,
+                rights_issue: pd.DataFrame | None = None) -> pd.DataFrame:
     required = {
         "symbol", "day", "st", "split", "adj_factor", "missing_days", "full_day_halts",
         "factor_rows", "factor", "distribution_rows", "announced", "bonus", "reserves",
@@ -60,6 +67,15 @@ def build_large(large: pd.DataFrame, share_change: pd.DataFrame | None = None) -
         share_change = share_change.copy()
         share_change["code"] = share_change.symbol.astype(str).str.zfill(6) + "." + share_change.exchange.astype(str).str.upper()
         share_change["date"] = share_change.date.astype(str).str.replace("-", "", regex=False).str[:8]
+    if rights_issue is not None:
+        required_rights = {"symbol", "exchange", "record_date", "pay_end", "list_date",
+                           "ratio", "shares_before", "shares_after"}
+        if not required_rights <= set(rights_issue.columns):
+            raise ValueError(f"rights-issue table missing {sorted(required_rights - set(rights_issue.columns))}")
+        rights_issue = rights_issue.copy()
+        rights_issue["code"] = rights_issue.symbol.astype(str).str.zfill(6) + "." + rights_issue.exchange.astype(str).str.upper()
+        for column in ("record_date", "pay_end", "list_date"):
+            rights_issue[column] = pd.to_datetime(rights_issue[column], errors="coerce")
     rows = []
     for _, row in large.iterrows():
         share_rows = pd.DataFrame()
@@ -73,9 +89,30 @@ def build_large(large: pd.DataFrame, share_change: pd.DataFrame | None = None) -
             if len(prior):
                 before = float(prior.sort_values("date").iloc[-1].total_shares)
                 ratio = after / before - 1 if before else None
+        rights_rows = pd.DataFrame()
+        if rights_issue is not None:
+            event_day = pd.to_datetime(str(row.day), format="%Y%m%d", errors="coerce")
+            rights_rows = rights_issue[
+                (rights_issue.code == row.symbol)
+                & (rights_issue.record_date <= event_day)
+                & (rights_issue.pay_end <= event_day)
+                & (event_day <= rights_issue.list_date)
+            ]
         row = row.copy()
         row["share_change_rows"] = len(share_rows)
         row["share_change_reason"] = " | ".join(share_rows.reason.astype(str)) if len(share_rows) else ""
+        row["rights_issue_rows"] = len(rights_rows)
+        row["rights_issue_record_date"] = rights_rows.iloc[0].record_date.strftime("%Y-%m-%d") if len(rights_rows) else ""
+        row["rights_issue_pay_end"] = rights_rows.iloc[0].pay_end.strftime("%Y-%m-%d") if len(rights_rows) else ""
+        row["rights_issue_list_date"] = rights_rows.iloc[0].list_date.strftime("%Y-%m-%d") if len(rights_rows) else ""
+        row["rights_issue_ratio"] = float(rights_rows.iloc[0].ratio) if len(rights_rows) else None
+        row["rights_issue_shares_before"] = float(rights_rows.iloc[0].shares_before) if len(rights_rows) else None
+        row["rights_issue_shares_after"] = float(rights_rows.iloc[0].shares_after) if len(rights_rows) else None
+        row["rights_issue_share_ratio"] = (
+            float(rights_rows.iloc[0].shares_after) / float(rights_rows.iloc[0].shares_before) - 1
+            if len(rights_rows) and float(rights_rows.iloc[0].shares_before) else None
+        )
+        row["company_action_fact"] = bool(int(row.share_change_rows) or len(rights_rows))
         evidence_class, remaining = _classify(row)
         rows.append({
             "symbol": row.symbol,
@@ -96,6 +133,15 @@ def build_large(large: pd.DataFrame, share_change: pd.DataFrame | None = None) -
             "share_change_total_before": before,
             "share_change_total_after": after,
             "share_change_total_ratio": ratio,
+            "rights_issue_rows": int(row.rights_issue_rows),
+            "rights_issue_record_date": row.rights_issue_record_date,
+            "rights_issue_pay_end": row.rights_issue_pay_end,
+            "rights_issue_list_date": row.rights_issue_list_date,
+            "rights_issue_ratio": row.rights_issue_ratio,
+            "rights_issue_shares_before": row.rights_issue_shares_before,
+            "rights_issue_shares_after": row.rights_issue_shares_after,
+            "rights_issue_share_ratio": row.rights_issue_share_ratio,
+            "company_action_fact": bool(row.company_action_fact),
             "evidence_class": evidence_class,
             "independent_explanation": False,
             "remaining_gap": remaining,
@@ -120,7 +166,8 @@ def build_affected(events: pd.DataFrame, held: pd.DataFrame) -> dict:
 
 
 def run(root: Path = DEFAULT_ROOT, output: Path = DEFAULT_OUTPUT,
-        share_change_path: Path = DEFAULT_SHARE_CHANGE) -> dict:
+        share_change_path: Path = DEFAULT_SHARE_CHANGE,
+        rights_issue_path: Path = DEFAULT_RIGHTS_ISSUE) -> dict:
     cn43_path = root / "cn43" / "events.csv"
     large_path = root / "cn44" / "large.csv"
     held_path = root / "cn44" / "held.csv"
@@ -131,7 +178,8 @@ def run(root: Path = DEFAULT_ROOT, output: Path = DEFAULT_OUTPUT,
     large = pd.read_csv(large_path)
     held = pd.read_csv(held_path)
     share_change = pd.read_parquet(share_change_path) if share_change_path.is_file() else None
-    matrix = build_large(large, share_change)
+    rights_issue = pd.read_parquet(rights_issue_path) if rights_issue_path.is_file() else None
+    matrix = build_large(large, share_change, rights_issue)
     affected = build_affected(events, held)
     output.mkdir(parents=True, exist_ok=True)
     matrix_path = output / "large_event_matrix.csv"
@@ -141,10 +189,13 @@ def run(root: Path = DEFAULT_ROOT, output: Path = DEFAULT_OUTPUT,
     summary = {
         "version": "route-b-corporate-action-matrix-v1",
         "read_only": True,
-        "source_sha256": {str(path): _sha256(path) for path in (cn43_path, large_path, held_path)
-                          } | ({str(share_change_path): _sha256(share_change_path)} if share_change is not None else {}),
+        "source_sha256": {str(path): _sha256(path) for path in (cn43_path, large_path, held_path)}
+                          | ({str(share_change_path): _sha256(share_change_path)} if share_change is not None else {})
+                          | ({str(rights_issue_path): _sha256(rights_issue_path)} if rights_issue is not None else {}),
         "large_events": int(len(matrix)),
         "evidence_classes": matrix.evidence_class.value_counts().to_dict(),
+        "company_action_fact_rows": int(matrix.company_action_fact.sum()),
+        "rights_issue_matches": int((matrix.rights_issue_rows > 0).sum()),
         "independent_explanations": int(matrix.independent_explanation.sum()),
         "missing_prior_price": int(len(affected["missing_prior_price"])),
         "affected_events": affected["affected_event_count"],
@@ -162,8 +213,9 @@ def main() -> None:
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--share-change", type=Path, default=DEFAULT_SHARE_CHANGE)
+    parser.add_argument("--rights-issue", type=Path, default=DEFAULT_RIGHTS_ISSUE)
     args = parser.parse_args()
-    print(json.dumps(run(args.root, args.output, args.share_change), ensure_ascii=False, indent=2))
+    print(json.dumps(run(args.root, args.output, args.share_change, args.rights_issue), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

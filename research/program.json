@@ -273,6 +273,11 @@
       "date": "2026-12-25",
       "change": "发现 Dashboard 的 9 个性能缓存因底层数据指纹变化失效，按既定协议重建 `research.performance`；新增 `research/WORKBENCH.md` 作为路线、分支、运行命令和证据边界的单一导航入口。",
       "decision": "9/9 性能情景重新通过指纹校验，运行态提供 53 条策略曲线、各自 benchmark 和三档资金情景；这是派生缓存和文档组织修复，不是策略优化，也不解除 Route B 或 CN14 Gate。"
+    },
+    {
+      "date": "2026-12-25",
+      "change": "CN43/CN44 公司行为矩阵接入 `rights_issue.parquet`，按记录日、缴款结束日和上市日判断配股日程是否覆盖异常窗口，并保留 `company_action_fact` 与账户权益证据的分离。",
+      "decision": "15 个大缺口中 14 个有公司层行为事实、7 个有配股日程交叉证据；仍缺合资格持仓、缴款/到账、可卖日、available_at 和经济证券连续性，因此 `independent_explanation=0`，Route B Gate 不变。"
     }
   ]
 }

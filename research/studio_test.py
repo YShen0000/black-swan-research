@@ -8,10 +8,15 @@ from unittest import mock
 
 from . import forward_status
 from .studio import (capital_adaptive_diagnostic, candidate_etf_diagnostic, paper_index_targets,
-                     paper_targets, route_a_status)
+                     paper_targets, route_a_status, _json_safe)
 
 
 class DashboardMarkupTest(unittest.TestCase):
+    def test_dashboard_serializes_missing_numeric_evidence_as_json_null(self):
+        payload = _json_safe({'missing': float('nan'), 'nested': [float('inf'), 1.5]})
+        self.assertEqual(payload, {'missing': None, 'nested': [None, 1.5]})
+        json.dumps(payload, allow_nan=False)
+
     def test_overview_chart_has_scoped_cursor_and_guide(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
         self.assertIn('id="overviewCursor"', html)

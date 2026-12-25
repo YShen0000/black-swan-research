@@ -49,6 +49,25 @@ class CorporateActionMatrixTest(unittest.TestCase):
         self.assertEqual(row.evidence_class, "halt_and_factor")
         self.assertIn("resume", row.remaining_gap)
 
+    def test_cross_checks_rights_issue_window_without_resolving_holder_entitlement(self):
+        large = pd.DataFrame([{
+            "symbol": "002074.SZ", "day": "20171127", "st": False, "split": 0.,
+            "adj_factor": 1.0, "missing_days": 6, "full_day_halts": 6,
+            "factor_rows": 1, "factor": 1.0, "distribution_rows": 0,
+            "announced": "", "bonus": "", "reserves": "",
+        }])
+        rights = pd.DataFrame([{
+            "symbol": "002074", "exchange": "SZ", "record_date": "2017-11-16",
+            "pay_end": "2017-11-23", "list_date": "2017-12-05", "ratio": 0.3,
+            "shares_before": 876420000, "shares_after": 1136650819,
+        }])
+        row = matrix.build_large(large, rights_issue=rights).iloc[0]
+        self.assertEqual(row.evidence_class, "halt_plus_rights_issue_and_factor")
+        self.assertTrue(row.company_action_fact)
+        self.assertEqual(row.rights_issue_rows, 1)
+        self.assertFalse(row.independent_explanation)
+        self.assertEqual(row.decision, "hold_blocked")
+
 
 if __name__ == "__main__":
     unittest.main()

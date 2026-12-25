@@ -1,6 +1,8 @@
 """Loopback-only research studio. No shell, broker, download or forward-record operations."""
 import hashlib
 import json
+import math
+import numbers
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -87,6 +89,20 @@ def save(path, payload):
     with NamedTemporaryFile('w', dir=path.parent, delete=False, encoding='utf8') as stream:
         json.dump(payload, stream, ensure_ascii=False, allow_nan=False)
     Path(stream.name).replace(path)
+
+
+def _json_safe(value):
+    if isinstance(value, dict):
+        return {key: _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, numbers.Real):
+        if not math.isfinite(float(value)):
+            return None
+        return value.item() if hasattr(value, 'item') else value
+    if hasattr(value, 'item'):
+        return value.item()
+    return value
 
 
 def records(prefix):
@@ -443,7 +459,7 @@ def submit(payload):
 class Handler(BaseHTTPRequestHandler):
     def send(self, content, kind='application/json', code=200):
         if not isinstance(content, bytes):
-            content = json.dumps(content, ensure_ascii=False, allow_nan=False).encode()
+            content = json.dumps(_json_safe(content), ensure_ascii=False, allow_nan=False).encode()
         self.send_response(code)
         self.send_header('Content-Type', kind+'; charset=utf-8')
         self.send_header('Content-Length', str(len(content)))
