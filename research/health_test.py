@@ -1,0 +1,25 @@
+import unittest
+
+from .health import audit
+
+
+class HealthTest(unittest.TestCase):
+    def test_health_is_read_only_and_reports_both_routes(self):
+        report = audit()
+        self.assertEqual(report["version"], "research-health-v1")
+        self.assertTrue(report["read_only"])
+        self.assertFalse(report["signal_generated"])
+        self.assertFalse(report["future_returns_recorded"])
+        self.assertFalse(report["broker_order_submitted"])
+        self.assertIn("route_a_forward", report["checks"])
+        self.assertIn("route_b_gate", report["checks"])
+        self.assertIn("factor_input_audit", report["checks"])
+
+    def test_route_b_gate_is_explicit_not_hidden_by_overall_health(self):
+        report = audit()
+        self.assertIn(report["checks"]["route_b_gate"]["allowed"], (True, False))
+        self.assertIn("decision", report["checks"]["route_b_gate"])
+
+
+if __name__ == "__main__":
+    unittest.main()

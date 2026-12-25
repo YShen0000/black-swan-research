@@ -19,7 +19,7 @@ import pandas as pd
 from . import (attribution, candidate_attribution, candidate_execution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, factor_input_audit, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, paper_index, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                limit_gaps, paper_etf, performance, free_source_audit, route_b_official_extract, route_b_source_audit, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status, forward_preflight,
-               cn92, organization, program, route_b_gate, identity_evidence_matrix,
+               cn92, organization, program, route_b_gate, identity_evidence_matrix, health,
                route_b_corporate_action_matrix,
                route_b_ftshare_coverage,
                cn76_holdout)
@@ -562,6 +562,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(self.server.route_b_free_sources)
         if self.path == '/api/route-b-gate':
             return self.send(self.server.route_b_gate)
+        if self.path == '/api/health':
+            return self.send(self.server.health)
         if self.path == '/api/factor-input-audit':
             return self.send(self.server.factor_input_audit)
         if self.path == '/api/organization':
@@ -585,6 +587,7 @@ class Handler(BaseHTTPRequestHandler):
                                   route_b_ftshare_coverage=self.server.route_b_ftshare_coverage,
                                   route_b_free_sources=self.server.route_b_free_sources,
                                   route_b_gate=self.server.route_b_gate,
+                                  health=self.server.health,
                                   factor_input_audit=self.server.factor_input_audit,
                                   organization=self.server.organization,
                                   route_a_status=route_a_status(),
@@ -831,6 +834,7 @@ def main():
             }
         server.route_b_free_sources = free_source_audit.audit()
         server.route_b_gate = route_b_gate.evaluate()
+        server.health = health.audit()
         try:
             server.factor_input_audit = json.loads(
                 (factor_input_audit.OUTPUT / 'summary.json').read_bytes()

@@ -65,6 +65,7 @@ python3 -m research.studio
 python3 -m research.organization
 python3 -m research.catalog
 python3 -m research.sources
+python3 -m research.health
 python3 -m research.route_b_gate
 python3 -m research.route_b_ftshare_coverage
 python3 -m research.performance
@@ -72,6 +73,8 @@ python3 -m research.forward_preflight
 ```
 
 其中：
+
+- `health` 是只读总检查，汇总下面各层的状态和下一动作；它不会生成信号、记录未来收益或提交订单；
 
 - `organization` 只检查 `program / branches / routes / experiments / strategy_catalog` 是否一致；
 - `catalog` 和 `sources` 检查数据文件、覆盖区间、哈希和来源边界；

@@ -1,0 +1,134 @@
+"""Read-only health summary for the research workbench.
+
+This module only inspects existing frozen artifacts and audit reports.  It does
+not generate signals, record future returns, submit orders, or change any gate.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from . import catalog, free_source_audit, forward_status, organization, performance, route_b_gate, sources
+from .freeze import ROOT
+
+
+HERE = Path(__file__).resolve().parent
+
+
+def _check(name: str, function) -> tuple[dict, object | None]:
+    try:
+        value = function()
+    except Exception as error:  # health must report a broken component, not hide it
+        return {
+            "name": name,
+            "status": "error",
+            "error": f"{type(error).__name__}: {error}",
+        }, None
+    return {"name": name, "status": "ok"}, value
+
+
+def _factor_summary() -> dict:
+    path = ROOT / "factor_input_audit" / "summary.json"
+    if not path.is_file():
+        return {"status": "missing", "path": str(path)}
+    try:
+        report = json.loads(path.read_text(encoding="utf8"))
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
+        return {"status": "invalid", "path": str(path), "error": f"{type(error).__name__}: {error}"}
+    return {
+        "status": "ready",
+        "path": str(path),
+        "snapshot": report.get("snapshot"),
+        "factors": report.get("factors"),
+        "input_ready": report.get("input_ready"),
+        "return_backtest_admitted": report.get("return_backtest_admitted", False),
+    }
+
+
+def audit() -> dict:
+    """Return a compact, machine-readable view of the current workbench state."""
+    organization_check, organization_report = _check("organization", organization.audit)
+    catalog_check, catalog_report = _check("catalog", catalog.inspect)
+    sources_check, sources_report = _check("sources", sources.inspect)
+    performance_check, performance_report = _check("performance_cache", performance.cache_status)
+    forward_check, forward_report = _check("route_a_forward", forward_status.status_payload)
+    gate_check, gate_report = _check("route_b_gate", route_b_gate.evaluate)
+    free_check, free_report = _check("free_sources", free_source_audit.audit)
+
+    operational = [organization_check, catalog_check, sources_check, performance_check, forward_check,
+                   gate_check, free_check]
+    status = "ready" if all(item["status"] == "ok" for item in operational) else "degraded"
+
+    checks = {
+        "organization": {
+            **organization_check,
+            "counts": (organization_report or {}).get("counts", {}),
+            "audit_status": (organization_report or {}).get("status"),
+        },
+        "catalog": {
+            **catalog_check,
+            "snapshot": (catalog_report or {}).get("snapshot"),
+            "audit_status": (catalog_report or {}).get("status"),
+        },
+        "sources": {
+            **sources_check,
+            "audit_status": (sources_report or {}).get("status"),
+            "missing": (sources_report or {}).get("missing", []),
+            "invalid": (sources_report or {}).get("invalid", []),
+        },
+        "performance_cache": {
+            **performance_check,
+            "ready": (performance_report or {}).get("ready", False),
+            "files": len((performance_report or {}).get("files", [])),
+        },
+        "route_a_forward": {
+            **forward_check,
+            "complete": (forward_report or {}).get("complete", False),
+            "recorded_count": (forward_report or {}).get("recorded_count", 0),
+            "total": len((forward_report or {}).get("months", [])),
+            "estimated_window": (forward_report or {}).get("estimated_window"),
+            "future_returns_recorded": (forward_report or {}).get("future_returns_recorded", False),
+        },
+        "route_b_gate": {
+            **gate_check,
+            "allowed": (gate_report or {}).get("allowed", False),
+            "decision": (gate_report or {}).get("decision"),
+            "reason_count": len((gate_report or {}).get("reasons", [])),
+        },
+        "free_sources": {
+            **free_check,
+            "audit_status": (free_report or {}).get("status"),
+            "available_count": (free_report or {}).get("available_count", 0),
+            "file_count": len((free_report or {}).get("files", [])),
+            "route_b_admission": (free_report or {}).get("route_b_admission", False),
+        },
+        "factor_input_audit": _factor_summary(),
+    }
+
+    next_actions = []
+    if not checks["performance_cache"].get("ready"):
+        next_actions.append("重建性能缓存：python3 -m research.performance")
+    if checks["route_a_forward"].get("recorded_count", 0) < checks["route_a_forward"].get("total", 0):
+        next_actions.append("在合法封存窗口后运行：python3 -m research.forward_preflight")
+    if not checks["route_b_gate"].get("allowed"):
+        next_actions.append("继续补齐 Route B 身份、available_at、公司行为和持有人权益证据；不要运行股票收益回测")
+
+    return {
+        "version": "research-health-v1",
+        "status": status,
+        "read_only": True,
+        "signal_generated": False,
+        "future_returns_recorded": False,
+        "broker_order_submitted": False,
+        "checks": checks,
+        "next_actions": next_actions,
+        "note": "只聚合已有审计产物；Route B 的 blocked 是准入结论，不等于因子已经失败。",
+    }
+
+
+def main() -> None:
+    print(json.dumps(audit(), ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
