@@ -49,7 +49,7 @@ python3 -m research.studio
 1. **策略研究台**：已接入的逐日净值、各策略绑定的 benchmark、年化、最大回撤和相对收益；不同起点的 benchmark 不混画。
 2. **策略档案**：全部登记实验，包括没有逐日曲线的 blocked、candidate、rejected 分支；无曲线的实验不会被伪造成回测结果。
 3. **路线 A/B 状态**：当前阶段、下一动作、数据缺口和准入 Gate。
-4. **数据与证据检查**：FTShare 快照、身份矩阵、公司行为矩阵、Route B Global Gate 和组织一致性。
+4. **数据与证据检查**：FTShare 快照、身份矩阵、公司行为矩阵、Route B Global Gate、384 个实际样本的分层证据审计和组织一致性。
 5. **实验室与研究导图**：查看历史尝试、固定规则、停止条件和失败原因；新实验先登记再运行。
 
 当前性能缓存经过源码指纹校验后可提供：
@@ -79,6 +79,7 @@ python3 -m research.forward_preflight
 - `organization` 只检查 `program / branches / routes / experiments / strategy_catalog` 是否一致；
 - `catalog` 和 `sources` 检查数据文件、覆盖区间、哈希和来源边界；
 - `route_b_gate` 决定股票收益、Barra、优化器、ML 和 Swan β 是否可以运行；
+- 首页健康检查中的 `route_b_scoped_audit` 只展示实际样本的 `admit / isolate / block` 分层和 `available_at`、公司行为缺口，不改变 Global Gate，也不允许股票回测。
 - `route_b_ftshare_coverage` 只读核对固定 10 对旧/新代码在本机 catalog 的行覆盖，不把行情行升级为身份或 `available_at` 证据；
 - `performance` 只重建已登记、已冻结的派生净值，不会产生新的信号；
 - `forward_preflight` 只检查真实 CN14 是否到达合法封存窗口，不补录未来收益。

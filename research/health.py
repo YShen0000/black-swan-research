@@ -8,7 +8,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import catalog, free_source_audit, forward_cn83, forward_status, organization, performance, route_b_gate, sources
+from . import (catalog, free_source_audit, forward_cn83, forward_status, organization, performance,
+               route_b_gate, sources)
 from .freeze import ROOT
 
 
@@ -45,6 +46,30 @@ def _factor_summary() -> dict:
     }
 
 
+def _route_b_scoped_summary() -> dict:
+    path = ROOT / "route_b_data_gate" / "summary.json"
+    if not path.is_file():
+        return {"status": "missing", "path": str(path)}
+    try:
+        report = json.loads(path.read_text(encoding="utf8"))
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
+        return {"status": "invalid", "path": str(path), "error": f"{type(error).__name__}: {error}"}
+    required = {"selected_symbols", "decisions", "overlap", "gap_counts", "decision"}
+    missing = sorted(required - set(report))
+    if missing:
+        return {"status": "invalid", "path": str(path), "error": f"missing fields: {missing}"}
+    return {
+        "status": "ready",
+        "path": str(path),
+        "selected_symbols": report["selected_symbols"],
+        "decisions": report["decisions"],
+        "overlap": report["overlap"],
+        "gap_counts": report["gap_counts"],
+        "decision": report["decision"],
+        "return_backtest_admitted": False,
+    }
+
+
 def audit() -> dict:
     """Return a compact, machine-readable view of the current workbench state."""
     organization_check, organization_report = _check("organization", organization.audit)
@@ -53,11 +78,12 @@ def audit() -> dict:
     performance_check, performance_report = _check("performance_cache", performance.cache_status)
     forward_check, forward_report = _check("route_a_forward", forward_status.status_payload)
     candidate_forward_check, candidate_forward_report = _check("route_a_candidate_forward", forward_cn83.status)
+    scoped_route_b_check, scoped_route_b_report = _check("route_b_scoped_audit", _route_b_scoped_summary)
     gate_check, gate_report = _check("route_b_gate", route_b_gate.evaluate)
     free_check, free_report = _check("free_sources", free_source_audit.audit)
 
     operational = [organization_check, catalog_check, sources_check, performance_check, forward_check,
-                   candidate_forward_check, gate_check, free_check]
+                   candidate_forward_check, scoped_route_b_check, gate_check, free_check]
     status = "ready" if all(item["status"] == "ok" for item in operational) else "degraded"
 
     checks = {
@@ -104,6 +130,15 @@ def audit() -> dict:
             "allowed": (gate_report or {}).get("allowed", False),
             "decision": (gate_report or {}).get("decision"),
             "reason_count": len((gate_report or {}).get("reasons", [])),
+        },
+        "route_b_scoped_audit": {
+            **scoped_route_b_check,
+            "selected_symbols": (scoped_route_b_report or {}).get("selected_symbols", 0),
+            "decisions": (scoped_route_b_report or {}).get("decisions", {}),
+            "overlap": (scoped_route_b_report or {}).get("overlap", {}),
+            "gap_counts": (scoped_route_b_report or {}).get("gap_counts", {}),
+            "decision": (scoped_route_b_report or {}).get("decision"),
+            "return_backtest_admitted": (scoped_route_b_report or {}).get("return_backtest_admitted", False),
         },
         "free_sources": {
             **free_check,

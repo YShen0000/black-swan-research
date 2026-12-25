@@ -320,6 +320,11 @@
       "date": "2026-12-25",
       "change": "修复 Route A 候选选择与前瞻协议的边界：保留已锁定的 CN14 V/L/R/H 作为历史对照，新增 CN83-FWD1 独立前瞻封存、只读 preflight、源码锁和工作台健康检查。",
       "decision": "CN83 是当前 Route A 唯一前瞻候选；CN14 不被改写。CN83 前瞻只保存月末目标，不记录未来收益、不提交订单；Route B Global Gate 继续关闭。"
+    },
+    {
+      "date": "2026-12-25",
+      "change": "将 Route B 384 个实际选股样本的分层证据审计接入 research.health 和首页路线卡，显示 admit/isolate/block、available_at 缺口和公司行为缺口。",
+      "decision": "证据可视化不等于准入：107 个样本只代表该审计层没有已知阻塞，252 个隔离、25 个阻塞，available_at 仍缺 9,772 条；Route B Global Gate 保持关闭，不运行股票收益回测。"
     }
   ]
 }

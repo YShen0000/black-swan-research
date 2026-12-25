@@ -862,6 +862,7 @@
           const candidates = ['CN82', 'CN83', 'CN84'].map(id => byId.get(id)).filter(Boolean)
           const rights = state.route_b_rights_evidence || {}
           const stockGate = state.route_b_gate || {}
+          const scopedRouteB = ((state.health || {}).checks || {}).route_b_scoped_audit || {}
           const gate = state.identity_gate || {}
           const sourceAudit = state.route_b_source_audit || {}
           const freeSources = state.route_b_free_sources || {}
@@ -894,6 +895,7 @@
                 <small>Schema：${Number(schema.table_count || 0)} 张表 · 候选字段 ${esc(candidateFields)} · 指纹 ${esc(String(schema.schema_sha256 || '').slice(0, 12) || '—')}</small>
                 <small>免费补证源：${esc(freeSources.status || '未审计')} · ${Number(freeSources.available_count || 0)}/${Number((freeSources.files || []).length || 0)} 个文件可用；仍不证明 available_at 或持有人权益</small>
                 <small>Global Gate：${esc(stockGate.decision || '未生成')}<br>${(stockGate.reasons || []).slice(0, 4).map(reason => `· ${esc(reason)}`).join('<br>') || '· 无阻塞原因'}</small>
+                <small>样本证据审计：${Number(scopedRouteB.selected_symbols || 0)} 个证券 · ${esc(JSON.stringify(scopedRouteB.decisions || {}))}<br>available_at 缺失 ${Number((scopedRouteB.gap_counts || {}).available_at_missing || 0).toLocaleString()} 条 · 公司行为缺口 ${Number((scopedRouteB.gap_counts || {}).corporate_action_missing || 0).toLocaleString()} 条</small>
                 <a class="chip" href="/api/route-b-source-audit" target="_blank">查看 FTShare 数据审计 ↗</a>
                 <a class="chip" href="/api/route-b-gate" target="_blank">查看 Gate 原因 ↗</a>
                 <a class="chip" href="/api/route-b-free-sources" target="_blank">查看免费补证源 ↗</a>
