@@ -384,6 +384,11 @@
       "date": "2026-12-25",
       "change": "对冻结快照 `20261215` 重新执行只读因子输入审计：34 个登记因子中 29 个仅依赖价格/交易字段，5 个仍有实现或输入缺口，未来字段依赖为 0。",
       "decision": "29 个因子只登记为 Route B Gate 通过后的 baseline 候选，不产生收益结论，也不解除股票收益、Barra、优化器、ML 或 Swan Beta 的全局准入限制。"
+    },
+    {
+      "date": "2026-12-25",
+      "change": "对本机 FTShare `market.sqlite3` 做字段级和日期范围核验：表结构存在点时字段，但 `market_events` 起于 2021-02-25，`fundamental_events` 点时记录起于 2026-10-12，`security_status_events` 起于 2026-07-14，`market_snapshots` 起于 2026-07-10；Route B 历史要求从 2017-12-29 开始。",
+      "decision": "确认 Route B 的核心问题是历史覆盖、身份连续性和持有人权益证据缺失，而不是简单的字段接线问题；继续保持 Global Gate 关闭。"
     }
   ]
 }
