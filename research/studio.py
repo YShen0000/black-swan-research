@@ -17,7 +17,7 @@ import pandas as pd
 from . import (attribution, candidate_attribution, candidate_execution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, factor_input_audit, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, paper_index, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                limit_gaps, paper_etf, performance, free_source_audit, route_b_official_extract, route_b_source_audit, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status, forward_preflight,
-               cn92, organization, program,
+               cn92, organization, program, route_b_gate,
                cn76_holdout)
 from .forward import checksum
 from .freeze import ROOT, digest
@@ -523,6 +523,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(self.server.route_b_source_audit)
         if self.path == '/api/route-b-free-sources':
             return self.send(self.server.route_b_free_sources)
+        if self.path == '/api/route-b-gate':
+            return self.send(self.server.route_b_gate)
         if self.path == '/api/factor-input-audit':
             return self.send(self.server.factor_input_audit)
         if self.path == '/api/organization':
@@ -542,6 +544,7 @@ class Handler(BaseHTTPRequestHandler):
                                   route_b_visibility=self.server.route_b_visibility,
                                   route_b_source_audit=self.server.route_b_source_audit,
                                   route_b_free_sources=self.server.route_b_free_sources,
+                                  route_b_gate=self.server.route_b_gate,
                                   factor_input_audit=self.server.factor_input_audit,
                                   organization=self.server.organization,
                                   route_a_status=route_a_status(),
@@ -760,6 +763,7 @@ def main():
                 'decision': '本机 FTShare Route B 数据源审计尚未生成',
             }
         server.route_b_free_sources = free_source_audit.audit()
+        server.route_b_gate = route_b_gate.evaluate()
         try:
             server.factor_input_audit = json.loads(
                 (factor_input_audit.OUTPUT / 'summary.json').read_bytes()

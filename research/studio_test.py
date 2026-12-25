@@ -125,6 +125,13 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('schema.table_count', html)
         self.assertIn('schema.schema_sha256', html)
 
+    def test_home_renders_route_b_gate_reasons(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn('state.route_b_gate', html)
+        self.assertIn('/api/route-b-gate', html)
+        self.assertIn('route_b_gate=self.server.route_b_gate', studio)
+
     def test_capital_adaptive_diagnostic_verifies_csv_and_curve_hashes(self):
         report = capital_adaptive_diagnostic()
         self.assertEqual(len(report['rows']), 144)

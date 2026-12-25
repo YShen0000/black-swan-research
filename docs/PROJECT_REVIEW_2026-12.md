@@ -532,3 +532,9 @@ Route B Global Gate 继续保持关闭。尚未补齐历史 `available_at`、经
 检查现有 `research.price_factor_audit.features()` 的因果性。FTShare 的 `adj_factor` 已确认是当日事件因子，代码按证券、按时间顺序累乘；滚动波动率、动量和成交额统计均为向后窗口。新增显式 `asof` 截断，并用未来追加扰动测试：在信号日后追加行情和复权事件，信号日之前的因子值必须逐值不变。
 
 定向测试 `research.price_factor_audit_test` 为 `3/3`。这只证明计算过程没有使用追加的未来行，不代表因子有 alpha，也不解除 Route B Global Gate。
+
+## 31. 2026-12-26：Route B Global Gate 原因可视化
+
+首页原先只显示 Route B 的部分证据摘要；现在直接调用 `route_b_gate.evaluate()`，在 `/api/route-b-gate` 和 `/api/state.route_b_gate` 中暴露 fail-closed 的逐条阻塞原因，并在 Route B 卡片中展示前四项原因。
+
+这项改动不改变准入逻辑，不修复或推断任何数据；目的只是把“为什么不能回测”变成可观察、可执行的补证清单。当前 Gate 仍必须拒绝股票收益、Barra、优化器、机器学习和 Swan Beta 表现回测。
