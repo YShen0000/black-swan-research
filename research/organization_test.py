@@ -9,8 +9,8 @@ class OrganizationAuditTest(unittest.TestCase):
         self.assertEqual(report["status"], "ready")
         self.assertTrue(report["read_only"])
         self.assertEqual(report["counts"]["branches"], 9)
-        self.assertEqual(report["counts"]["routes"], 135)
-        self.assertEqual(report["counts"]["experiments"], 75)
+        self.assertEqual(report["counts"]["routes"], 136)
+        self.assertEqual(report["counts"]["experiments"], 76)
         self.assertTrue(all(check["passed"] for check in report["checks"].values()))
 
 

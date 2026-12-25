@@ -181,6 +181,11 @@
   "review_log": [
     {
       "date": "2026-12-25",
+      "change": "新增 CN107 FTShare 固定身份样本覆盖探针：按 10 对旧/新代码批量查询本机 catalog 的 market_events 与 security_status_events，并接入 Dashboard/API。",
+      "decision": "固定 20 个代码仅 1 个有行情行、0 个有证券状态行；行情元数据不升级为 available_at，零行/近期行不推断经济证券连续性。Route B Global Gate 继续关闭，不运行股票收益回测。"
+    },
+    {
+      "date": "2026-12-25",
       "change": "建立统一研究控制台，固定 A/B 路线、阶段状态、证据和外部组件边界。",
       "decision": "Route A 继续真实前瞻；Route B 保持 fail-closed；融合暂缓。"
     },

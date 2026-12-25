@@ -64,6 +64,7 @@ python3 -m research.organization
 python3 -m research.catalog
 python3 -m research.sources
 python3 -m research.route_b_gate
+python3 -m research.route_b_ftshare_coverage
 python3 -m research.performance
 python3 -m research.forward_preflight
 ```
@@ -73,6 +74,7 @@ python3 -m research.forward_preflight
 - `organization` 只检查 `program / branches / routes / experiments / strategy_catalog` 是否一致；
 - `catalog` 和 `sources` 检查数据文件、覆盖区间、哈希和来源边界；
 - `route_b_gate` 决定股票收益、Barra、优化器、ML 和 Swan β 是否可以运行；
+- `route_b_ftshare_coverage` 只读核对固定 10 对旧/新代码在本机 catalog 的行覆盖，不把行情行升级为身份或 `available_at` 证据；
 - `performance` 只重建已登记、已冻结的派生净值，不会产生新的信号；
 - `forward_preflight` 只检查真实 CN14 是否到达合法封存窗口，不补录未来收益。
 

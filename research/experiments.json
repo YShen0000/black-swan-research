@@ -3,6 +3,34 @@
   "description": "Machine-readable registry for reproducible research decisions. Legacy routes remain in routes.json.",
   "experiments": [
     {
+      "id": "CN107",
+      "branch": "factor",
+      "status": "blocked",
+      "performance_keys": [],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN107"],
+      "plan_file": "research/CN107-plan.md",
+      "result_file": "research/CN107.md",
+      "depends_on": ["CN101", "CN103", "CN106"],
+      "data_snapshot": "本机 FTShare catalog market.sqlite3 and fixed 10-pair identity sample",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-25",
+      "evaluation_window": "read-only catalog coverage probe; no stock return backtest",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["audit-only"],
+      "primary_baseline": "route_b_gate fail-closed contract",
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
+      "decision": "Local FTShare rows are coverage evidence only; they do not prove historical identity, available_at, holder entitlement or economic-security continuity. Keep Route B blocked.",
+      "next_action": "Do not run stock return, Barra, optimizer, ML or Swan Beta comparisons until an independent historical identity and visibility chain exists.",
+      "stop_condition": "Never merge old/new codes from code suffixes or recent market rows; stop source expansion if the catalog cannot supply the missing historical evidence."
+    },
+    {
       "id": "CN14",
       "branch": "core",
       "status": "forward_locked",

@@ -1212,5 +1212,14 @@
     "finding": "stock_code 返回 0 条，sec_code、trade_code 和无过滤返回同一批 2,129 条结果且首 20 条没有目标证券；SDK 转发未知参数不等于服务端过滤生效。",
     "source": "research/CN106.md",
     "methods": ["固定日期/证券", "四种参数变体", "返回代码集合校验", "日期范围校验", "不推断 available_at", "不运行收益回测"]
+  },
+  {
+    "id": "CN107",
+    "family": "多因子与因子库",
+    "title": "FTShare 固定身份样本覆盖探针",
+    "verdict": "覆盖不足，继续阻塞",
+    "finding": "本机 catalog 对固定 20 个旧/新代码仅 1 个代码有行情行、0 个代码有证券状态行；available_at、持有人权益和经济证券连续性均未证明。探针只读且不合并代码，Route B Gate 保持关闭。",
+    "source": "research/CN107.md",
+    "methods": ["只读 SQLite", "固定 10 对样本", "代码后缀候选", "零行保留", "字段覆盖统计", "不推断身份", "不运行收益回测"]
   }
 ]

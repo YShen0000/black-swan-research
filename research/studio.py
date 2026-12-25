@@ -21,6 +21,7 @@ from . import (attribution, candidate_attribution, candidate_execution, catalog,
                limit_gaps, paper_etf, performance, free_source_audit, route_b_official_extract, route_b_source_audit, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status, forward_preflight,
                cn92, organization, program, route_b_gate, identity_evidence_matrix,
                route_b_corporate_action_matrix,
+               route_b_ftshare_coverage,
                cn76_holdout)
 from .forward import checksum
 from .freeze import ROOT, digest
@@ -553,6 +554,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(self.server.route_b_visibility)
         if self.path == '/api/route-b-source-audit':
             return self.send(self.server.route_b_source_audit)
+        if self.path == '/api/route-b-ftshare-coverage':
+            return self.send(self.server.route_b_ftshare_coverage)
         if self.path == '/api/route-b-free-sources':
             return self.send(self.server.route_b_free_sources)
         if self.path == '/api/route-b-gate':
@@ -577,6 +580,7 @@ class Handler(BaseHTTPRequestHandler):
                                   route_b_official_extract=self.server.route_b_official_extract,
                                   route_b_visibility=self.server.route_b_visibility,
                                   route_b_source_audit=self.server.route_b_source_audit,
+                                  route_b_ftshare_coverage=self.server.route_b_ftshare_coverage,
                                   route_b_free_sources=self.server.route_b_free_sources,
                                   route_b_gate=self.server.route_b_gate,
                                   factor_input_audit=self.server.factor_input_audit,
@@ -814,6 +818,15 @@ def main():
                 'status': 'missing',
                 'decision': '本机 FTShare Route B 数据源审计尚未生成',
             }
+        try:
+            server.route_b_ftshare_coverage = json.loads(
+                (ROOT/'route_b_ftshare_coverage'/'summary.json').read_bytes()
+            )
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            server.route_b_ftshare_coverage = {
+                'status': 'missing',
+                'decision': 'FTShare 固定身份覆盖探针尚未生成',
+            }
         server.route_b_free_sources = free_source_audit.audit()
         server.route_b_gate = route_b_gate.evaluate()
         try:
@@ -846,6 +859,7 @@ def main():
                        '/identity-gate': HERE/'IDENTITY_GATE.md',
                        '/identity-evidence-matrix': HERE/'IDENTITY_EVIDENCE_MATRIX.md',
                        '/route-b-corporate-action-matrix': HERE/'ROUTE_B_CORPORATE_ACTION_MATRIX.md',
+                       '/route-b-ftshare-coverage': HERE/'CN107.md',
                        '/external-components': HERE/'EXTERNAL_COMPONENTS.md',
                        '/registry': HERE/'experiments.json', '/catalog': HERE/'strategy_catalog.json',
                        '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md',
