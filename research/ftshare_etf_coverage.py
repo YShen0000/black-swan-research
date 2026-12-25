@@ -1,4 +1,4 @@
-"""Read-only coverage audit for the Route A ETF universe in FTShare."""
+"""Read-only coverage audit for the Route A ETF universe in the FTShare catalog."""
 from __future__ import annotations
 
 import argparse
@@ -63,6 +63,7 @@ def audit(db: Path = DEFAULT_DB, symbols=DEFAULT_SYMBOLS, asof: str | None = Non
     missing = [row["symbol"] for row in rows if not row["last_trade_date"] or (target and row["last_trade_date"] < target)]
     return {
         "version": "ftshare-etf-coverage-v1",
+        "source_layer": "FTShare catalog.tencent_bars",
         "database": str(db),
         "asof": target,
         "latest_observed_trade_date": latest,
@@ -70,7 +71,7 @@ def audit(db: Path = DEFAULT_DB, symbols=DEFAULT_SYMBOLS, asof: str | None = Non
         "missing_at_asof": missing,
         "status": "healthy" if not missing else "partial",
         "read_only": True,
-        "note": "Coverage only; this audit never supplies prices, fills gaps, or changes the frozen research snapshot.",
+        "note": "Catalog coverage only; the live ETF endpoint is audited by research.paper.market_inputs. This audit never supplies prices, fills gaps, or changes the frozen research snapshot.",
     }
 
 
