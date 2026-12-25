@@ -21,6 +21,8 @@
 - `forward_preflight` 仍为 `wait`，没有写入信号、未来收益或订单；下一合法窗口仍是 `2026-12-31 16:00 Asia/Shanghai`。
 - `route_b_gate` 仍为 `allowed=false`，共 `8` 个阻塞原因；不运行股票收益、Barra、MVO、HRP/HERC、ML 或 Swan β 的正式收益回测。
 - 免费交叉源审计为 `partial`，当前 `2` 个文件可读，但 `route_b_admission=false`；外部文件只做证据交叉核验，不替代 FTShare 的点时、身份和持有人权益链。
+- 重新运行 `route_b_corporate_action_matrix` 后，15 个大异常事件中有 14 个出现公司行为事实线索、7 个匹配到配股计划；但 `independent_explanations=0`，仍没有一条事件同时闭合可见时间、持有人权益和经济证券连续性。
+- 因此这次交叉核验只减少了“候选解释路径”的不确定性，没有减少 Route B 的准入阻塞；CN43/CN44 继续 `hold_blocked`，不进入股票收益研究。
 
 ## 2026-12-26 身份证据矩阵与工作台收口
 

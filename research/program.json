@@ -194,6 +194,11 @@
   ],
   "review_log": [
     {
+      "date": "2026-12-26",
+      "change": "重新运行 route_b_corporate_action_matrix，接入本地 rights_issue.parquet 和 share_change.parquet，对 CN43/CN44 的 15 个大异常事件做逐事件交叉核验。",
+      "decision": "14 个事件有公司行为事实线索、7 个匹配到配股计划，但 independent_explanations=0；这些表不能证明 available_at、持有人权益或经济证券连续性。仅减少诊断不确定性，CN43/CN44 和 Route B Global Gate 继续阻塞。"
+    },
+    {
       "date": "2026-12-25",
       "change": "新增 CN107 FTShare 固定身份样本覆盖探针：按 10 对旧/新代码批量查询本机 catalog 的 market_events 与 security_status_events，并接入 Dashboard/API。",
       "decision": "固定 20 个代码仅 1 个有行情行、0 个有证券状态行；行情元数据不升级为 available_at，零行/近期行不推断经济证券连续性。Route B Global Gate 继续关闭，不运行股票收益回测。"
