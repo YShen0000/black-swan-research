@@ -11,6 +11,7 @@ class RouteBGateTest(unittest.TestCase):
         report = evaluate()
         self.assertFalse(report["allowed"])
         self.assertIn("available_at", " ".join(report["reasons"]))
+        self.assertIn("CN43 decision is", " ".join(report["reasons"]))
 
     def test_all_four_audits_are_required(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -538,3 +538,7 @@ Route B Global Gate 继续保持关闭。尚未补齐历史 `available_at`、经
 首页原先只显示 Route B 的部分证据摘要；现在直接调用 `route_b_gate.evaluate()`，在 `/api/route-b-gate` 和 `/api/state.route_b_gate` 中暴露 fail-closed 的逐条阻塞原因，并在 Route B 卡片中展示前四项原因。
 
 这项改动不改变准入逻辑，不修复或推断任何数据；目的只是把“为什么不能回测”变成可观察、可执行的补证清单。当前 Gate 仍必须拒绝股票收益、Barra、优化器、机器学习和 Swan Beta 表现回测。
+
+## 32. 2026-12-26：修正 Route B Gate 的审计字段解释
+
+发现 CN43 报告使用 `decision` 字段表达阻塞，而 Gate 只读取 `status`，导致工作台把真实的“字段语义和异常事件未解释”显示成“status missing”。现在 Gate 在缺少 `status` 时读取并展示 CN43 的 `decision`，仍然保持 fail-closed，不改变任何准入结论。

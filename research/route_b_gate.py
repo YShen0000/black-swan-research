@@ -64,8 +64,12 @@ def evaluate(paths: Mapping[str, Path] | None = None) -> dict:
         reasons.append("identity events are missing available_at")
     if int(identity.get("canonical_mapping_rows", 0)) <= 0:
         reasons.append("no canonical economic-security mapping is proven")
-    if str(cn43.get("status", "blocked")) != "passed":
-        reasons.append(f"CN43 status is {cn43.get('status', 'missing')}")
+    cn43_status = cn43.get("status")
+    if cn43_status is None:
+        decision = str(cn43.get("decision", "missing"))
+        reasons.append(f"CN43 decision is {decision}")
+    elif str(cn43_status) != "passed":
+        reasons.append(f"CN43 status is {cn43_status}")
     if int(cn43.get("warn_rows", 0)) or int(cn43.get("large_rows", 0)):
         reasons.append("CN43 still contains unexplained corporate-action exceptions")
     if str(cn44.get("status", "blocked")) != "passed":
