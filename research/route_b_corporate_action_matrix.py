@@ -11,6 +11,7 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 DEFAULT_ROOT = HERE / "output"
 DEFAULT_OUTPUT = DEFAULT_ROOT / "route_b_corporate_action_matrix"
+DEFAULT_SHARE_CHANGE = HERE.parents[1] / "strat-factorResearch" / "external" / "free" / "share_change.parquet"
 
 
 def _sha256(path: Path) -> str:
@@ -28,6 +29,12 @@ def _classify(row: pd.Series) -> tuple[str, str]:
     halts = int(row.full_day_halts)
     distribution = int(row.distribution_rows) > 0
     factor = _same(row.factor, row.adj_factor)
+    share_change = int(row.share_change_rows) > 0
+    share_change_reason = str(row.share_change_reason)
+    if share_change and factor and "转增" in share_change_reason:
+        if missing and halts == missing:
+            return "halt_plus_share_change_and_factor", "share-change and factor rows align with the event day; holder and timing semantics remain unverified"
+        return "share_change_and_factor", "independent share-change row aligns with the event day; holder entitlement and implementation timing remain unverified"
     if missing and halts == missing and distribution:
         return "halt_plus_distribution_and_factor", "halt and distribution/factor evidence exist; holder and timing semantics remain unverified"
     if missing and halts == missing:
@@ -39,15 +46,36 @@ def _classify(row: pd.Series) -> tuple[str, str]:
     return "unresolved", "no sufficient external evidence path explains the large gap"
 
 
-def build_large(large: pd.DataFrame) -> pd.DataFrame:
+def build_large(large: pd.DataFrame, share_change: pd.DataFrame | None = None) -> pd.DataFrame:
     required = {
         "symbol", "day", "st", "split", "adj_factor", "missing_days", "full_day_halts",
         "factor_rows", "factor", "distribution_rows", "announced", "bonus", "reserves",
     }
     if not required <= set(large.columns):
         raise ValueError(f"CN44 large table missing {sorted(required - set(large.columns))}")
+    if share_change is not None:
+        required_share = {"symbol", "date", "total_shares", "reason"}
+        if not required_share <= set(share_change.columns):
+            raise ValueError(f"share-change table missing {sorted(required_share - set(share_change.columns))}")
+        share_change = share_change.copy()
+        share_change["code"] = share_change.symbol.astype(str).str.zfill(6) + "." + share_change.exchange.astype(str).str.upper()
+        share_change["date"] = share_change.date.astype(str).str.replace("-", "", regex=False).str[:8]
     rows = []
     for _, row in large.iterrows():
+        share_rows = pd.DataFrame()
+        if share_change is not None:
+            share_rows = share_change[(share_change.code == row.symbol) & (share_change.date == str(row.day))]
+        before = after = None
+        ratio = None
+        if len(share_rows):
+            after = float(share_rows.iloc[0].total_shares)
+            prior = share_change[(share_change.code == row.symbol) & (share_change.date < str(row.day))]
+            if len(prior):
+                before = float(prior.sort_values("date").iloc[-1].total_shares)
+                ratio = after / before - 1 if before else None
+        row = row.copy()
+        row["share_change_rows"] = len(share_rows)
+        row["share_change_reason"] = " | ".join(share_rows.reason.astype(str)) if len(share_rows) else ""
         evidence_class, remaining = _classify(row)
         rows.append({
             "symbol": row.symbol,
@@ -63,6 +91,11 @@ def build_large(large: pd.DataFrame) -> pd.DataFrame:
             "split": float(row.split),
             "bonus": row.bonus if pd.notna(row.bonus) else "",
             "reserves": row.reserves if pd.notna(row.reserves) else "",
+            "share_change_rows": int(row.share_change_rows),
+            "share_change_reason": row.share_change_reason,
+            "share_change_total_before": before,
+            "share_change_total_after": after,
+            "share_change_total_ratio": ratio,
             "evidence_class": evidence_class,
             "independent_explanation": False,
             "remaining_gap": remaining,
@@ -86,7 +119,8 @@ def build_affected(events: pd.DataFrame, held: pd.DataFrame) -> dict:
     }
 
 
-def run(root: Path = DEFAULT_ROOT, output: Path = DEFAULT_OUTPUT) -> dict:
+def run(root: Path = DEFAULT_ROOT, output: Path = DEFAULT_OUTPUT,
+        share_change_path: Path = DEFAULT_SHARE_CHANGE) -> dict:
     cn43_path = root / "cn43" / "events.csv"
     large_path = root / "cn44" / "large.csv"
     held_path = root / "cn44" / "held.csv"
@@ -96,7 +130,8 @@ def run(root: Path = DEFAULT_ROOT, output: Path = DEFAULT_OUTPUT) -> dict:
     events = pd.read_csv(cn43_path, dtype={"day": str, "prev_day": str})
     large = pd.read_csv(large_path)
     held = pd.read_csv(held_path)
-    matrix = build_large(large)
+    share_change = pd.read_parquet(share_change_path) if share_change_path.is_file() else None
+    matrix = build_large(large, share_change)
     affected = build_affected(events, held)
     output.mkdir(parents=True, exist_ok=True)
     matrix_path = output / "large_event_matrix.csv"
@@ -106,7 +141,8 @@ def run(root: Path = DEFAULT_ROOT, output: Path = DEFAULT_OUTPUT) -> dict:
     summary = {
         "version": "route-b-corporate-action-matrix-v1",
         "read_only": True,
-        "source_sha256": {str(path): _sha256(path) for path in (cn43_path, large_path, held_path)},
+        "source_sha256": {str(path): _sha256(path) for path in (cn43_path, large_path, held_path)
+                          } | ({str(share_change_path): _sha256(share_change_path)} if share_change is not None else {}),
         "large_events": int(len(matrix)),
         "evidence_classes": matrix.evidence_class.value_counts().to_dict(),
         "independent_explanations": int(matrix.independent_explanation.sum()),
@@ -125,8 +161,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--share-change", type=Path, default=DEFAULT_SHARE_CHANGE)
     args = parser.parse_args()
-    print(json.dumps(run(args.root, args.output), ensure_ascii=False, indent=2))
+    print(json.dumps(run(args.root, args.output, args.share_change), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
