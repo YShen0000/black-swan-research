@@ -124,6 +124,29 @@
         padding: 17px;
         min-width: 0;
       }
+      .route-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .route-card {
+        border: 1px solid #dce4e7;
+        border-radius: 8px;
+        padding: 12px;
+        background: #f8fbfb;
+      }
+      .route-card h3 {
+        margin-bottom: 4px;
+      }
+      .route-kpi {
+        font-size: 18px;
+        font-weight: 700;
+        color: #006e67;
+        margin: 5px 0;
+      }
+      @media (max-width: 780px) {
+        .route-grid { grid-template-columns: minmax(0, 1fr); }
+      }
       .panel + .panel {
         margin-top: 12px;
       }
@@ -769,7 +792,8 @@
           blocked:'受阻', audited:'已审计', rejected:'已否决', retired:'已退役', live_eligible:'具备准入资格', live:'实盘'}
         const filtered = statuses => state.experiments.filter(item => !statuses.length || statuses.includes(item.status))
         const largest = Math.max(1, ...state.branches.map(item => item.evidence.length))
-        $('stage').innerHTML = `<section id="strategySummary" class="panel" aria-label="已测试策略总览"><div class="hint">正在读取策略净值总览…</div></section>
+        $('stage').innerHTML = `<section id="routeStatus" class="panel" aria-label="路线 A/B 状态"><div class="hint">正在读取路线状态…</div></section>
+          <section id="strategySummary" class="panel" aria-label="已测试策略总览"><div class="hint">正在读取策略净值总览…</div></section>
           <section id="strategyArchive" class="panel" aria-label="策略档案"><div class="hint">正在读取策略记录…</div></section>
           <section id="cn92Audit" class="panel" aria-label="A线年度稳健性"><div class="hint">正在读取 A 线年度稳健性…</div></section>
           <section id="performance" class="panel" aria-label="策略表现"><div class="hint">正在读取策略净值与同期基准…</div></section>
@@ -794,6 +818,7 @@
           ${panel(`<div class="row spread"><h2>数据检查</h2><button class="chip" id="verify">重新核验</button></div><div id="health" aria-live="polite"></div>`)}
           ${panel(`<div class="row spread"><h2>本机运行</h2><button class="chip" id="allJobs">实验室 →</button></div>
             <div id="recent"></div><button class="primary full" id="create">＋ 新建实验</button>`)}</div></div>`
+        routeStatusView()
         strategySummaryView()
         strategyArchiveView()
         cn92AuditView()
@@ -805,6 +830,25 @@
         paperTargetsView()
         exposureAuditView()
         forwardStatusView()
+        function routeStatusView() {
+          const root = $('routeStatus')
+          const byId = new Map(state.experiments.map(item => [item.id, item]))
+          const candidates = ['CN82', 'CN83', 'CN84'].map(id => byId.get(id)).filter(Boolean)
+          const rights = state.route_b_rights_evidence || {}
+          const gate = state.identity_gate || {}
+          root.innerHTML = `<div class="row spread"><div><h2>研究路线状态</h2><small>路线状态先于收益排名；受阻分支不会生成伪回测结果。</small></div><a href="/roadmap-ab" target="_blank">查看路线图 ↗</a></div>
+            <div class="route-grid">
+              <article class="route-card"><div class="row spread"><h3>路线 A · ETF / 指数 / 风险预算</h3>${tag('前瞻观察')}</div>
+                <div class="route-kpi">${candidates.length ? candidates.map(item => esc(item.id)).join(' · ') : '候选尚未登记'}</div>
+                <small>固定 CN82、CN83、CN84，不调参；每月封存信号、整手目标、现金、成本与同期 benchmark。</small>
+                <button class="chip" id="routeAPerformance">打开路线 A 曲线 →</button></article>
+              <article class="route-card"><div class="row spread"><h3>路线 B · 股票 / 多因子 / Swan β</h3>${tag('Gate 阻塞')}</div>
+                <div class="route-kpi">available_at ${Number(rights.available_at_rows || 0).toLocaleString()} / ${Number(rights.rows || 0).toLocaleString()}</div>
+                <small>身份样本 ${Number(gate.verified || 0)}/${Number(gate.sample_pairs || 0)} 已验证；缺少点时可得性、经济证券连续性和持有人权益证据。</small>
+                <a class="chip" href="/docs/CN100" target="_blank">查看 Route B Gate ↗</a></article>
+            </div>`
+          $('routeAPerformance').onclick = () => show('performance')
+        }
         function strategyArchiveView() {
           const root = $('strategyArchive')
           const coverage = new Map((state.performance_coverage || []).map(item => [item.id, item]))

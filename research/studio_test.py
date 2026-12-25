@@ -55,6 +55,14 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn("/api/performance/${capital}/${scenario}", html)
         self.assertIn("self.path == '/api/performance-status'", studio)
 
+    def test_home_renders_route_status_cards(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        self.assertIn('id="routeStatus"', html)
+        self.assertIn('路线 A · ETF / 指数 / 风险预算', html)
+        self.assertIn('路线 B · 股票 / 多因子 / Swan β', html)
+        self.assertIn('available_at', html)
+        self.assertIn('routeAPerformance', html)
+
     def test_capital_adaptive_diagnostic_verifies_csv_and_curve_hashes(self):
         report = capital_adaptive_diagnostic()
         self.assertEqual(len(report['rows']), 144)
