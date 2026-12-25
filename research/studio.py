@@ -53,7 +53,7 @@ VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), *HE
                                                        HERE/'strategy_catalog.json', HERE/'routes.json',
                                                        HERE/'branches.json', HERE/'experiments.json',
                                                        HERE/'etf_distributions.csv', HERE/'dividend_notices.csv', HERE/'factor_input_audit.py',
-                                                       HERE/'CN101-factor-input-audit.md',
+                                                       HERE/'CN101-factor-input-audit.md', HERE/'CN102-price-factor-causality.md',
                                                        HERE/'studio.html']})
 PRESETS = {'CN21': ['DS', 'BR', 'RV', 'ML'], 'CN22': ['ML', 'FIX'], 'CN23': ['DS'], 'CN21MIX': ['DS', 'ML'],
            **{'CN21'+key: [key] for key in ('DS', 'BR', 'RV', 'ML')}}
@@ -797,7 +797,8 @@ def main():
                        '/plans/CN51-sensitivity': HERE/'CN51-sensitivity-plan.md',
                        '/paper-etf': HERE/'PAPER_ETF.md', '/paper-index': HERE/'PAPER_INDEX.md',
                        '/index-events': HERE/'INDEX_EVENTS.md', '/docs/FACTOR_DATA': HERE/'FACTOR_DATA.md',
-                       '/docs/CN101-factor-input-audit': HERE/'CN101-factor-input-audit.md'}
+                       '/docs/CN101-factor-input-audit': HERE/'CN101-factor-input-audit.md',
+                       '/docs/CN102-price-factor-causality': HERE/'CN102-price-factor-causality.md'}
         for node in server.routes:
             source = (HERE.parent/node['source']).resolve()
             if not source.is_relative_to(HERE.parent) or source.suffix != '.md' or not source.is_file():

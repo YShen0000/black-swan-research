@@ -1051,7 +1051,7 @@
               <article class="route-card"><div class="route-kpi">${Number(data.corporate_action_dependent || 0)}</div><small>依赖公司行为语义的因子</small></article>
               <article class="route-card"><div class="route-kpi">${Number(data.future_field_dependent || 0)}</div><small>依赖未来字段的因子</small></article></div>
             <small>分类：${esc(counts || '—')}</small><br><small>${esc(data.decision || '')}</small>
-            <div class="row"><a class="chip" href="/api/factor-input-audit" target="_blank">查看原始审计 ↗</a><a class="chip" href="/docs/FACTOR_DATA" target="_blank">查看数据契约 ↗</a><a class="chip" href="/docs/CN101-factor-input-audit" target="_blank">查看 CN101 ↗</a></div>`
+            <div class="row"><a class="chip" href="/api/factor-input-audit" target="_blank">查看原始审计 ↗</a><a class="chip" href="/docs/FACTOR_DATA" target="_blank">查看数据契约 ↗</a><a class="chip" href="/docs/CN101-factor-input-audit" target="_blank">查看 CN101 ↗</a><a class="chip" href="/docs/CN102-price-factor-causality" target="_blank">查看 CN102 ↗</a></div>`
         }
         function candidateObservationView() {
           const root = $('candidateObservation')

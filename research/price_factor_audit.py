@@ -19,7 +19,14 @@ def month_ends(days: list[str]) -> list[str]:
     return frame.groupby(frame.index.to_period("M")).last().tolist()
 
 
-def features(panel: pd.DataFrame) -> pd.DataFrame:
+def features(panel: pd.DataFrame, *, asof: str | None = None) -> pd.DataFrame:
+    """Build causal price/trading features, optionally truncated at ``asof``.
+
+    Every operation below is backward-looking.  ``asof`` is an explicit guard
+    for callers that want the signal-day contract enforced at the boundary.
+    """
+    if asof is not None:
+        panel = panel.loc[panel.index.get_level_values("day") <= str(asof)]
     close = panel["close"].unstack("symbol").sort_index()
     if "adj_factor" in panel:
         adjustment = panel["adj_factor"].astype(float).groupby(level="symbol").cumprod()

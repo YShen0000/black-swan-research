@@ -526,3 +526,9 @@ Dashboard 总控台显示组织一致性状态，`/api/organization` 提供原�
 ### 16.3 决策
 
 Route B Global Gate 继续保持关闭。尚未补齐历史 `available_at`、经济证券连续性、公司行为语义、持有人权益和执行闭环前，不运行股票收益、Barra、MVO/HRP/HERC、机器学习或 Swan Beta 增量表现比较。本轮只完善审计边界和可观察工作台，没有制造新的收益结论。
+
+## 30. 2026-12-26：价格因子未来数据扰动审计
+
+检查现有 `research.price_factor_audit.features()` 的因果性。FTShare 的 `adj_factor` 已确认是当日事件因子，代码按证券、按时间顺序累乘；滚动波动率、动量和成交额统计均为向后窗口。新增显式 `asof` 截断，并用未来追加扰动测试：在信号日后追加行情和复权事件，信号日之前的因子值必须逐值不变。
+
+定向测试 `research.price_factor_audit_test` 为 `3/3`。这只证明计算过程没有使用追加的未来行，不代表因子有 alpha，也不解除 Route B Global Gate。

@@ -64,6 +64,10 @@ python3 -m research.sources
 
 这份入口只证明“数据能否支持研究”，不证明任何因子已经有效。
 
+价格因子还必须通过未来追加扰动测试：在同一证券的信号日之后追加行情和公司行为，
+信号日的因子值不得改变。实现与测试见 `research/price_factor_audit.py`、
+`research/CN102-price-factor-causality.md`。
+
 ## 因子输入审计
 
 在进入任何股票收益回测前，先运行：
