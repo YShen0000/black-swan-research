@@ -52,6 +52,8 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('id="homeAll"', html)
         self.assertIn('data-home-strategy', html)
         self.assertIn('coveredExperiments', html)
+        self.assertIn('id="routeStrategySummary"', html)
+        self.assertIn('id="routeStrategyArchive"', html)
         self.assertIn('const renderHomeCurves', html)
         self.assertIn('公告字段 / 权益措辞', html)
         self.assertIn("/api/performance/${capital}/${scenario}", html)
@@ -59,10 +61,13 @@ class DashboardMarkupTest(unittest.TestCase):
 
     def test_home_renders_route_status_cards(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
         self.assertIn('id="routeStatus"', html)
         self.assertIn('路线 A · ETF / 指数 / 风险预算', html)
         self.assertIn('路线 B · 股票 / 多因子 / Swan β', html)
         self.assertIn('available_at', html)
+        self.assertIn('/api/route-b-source-audit', html)
+        self.assertIn('route_b_source_audit', studio)
         self.assertIn('routeAPerformance', html)
 
     def test_route_a_status_aggregates_only_read_only_artifacts(self):

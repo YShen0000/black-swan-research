@@ -15,7 +15,7 @@ import pandas as pd
 
 from . import (attribution, candidate_attribution, candidate_execution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
-               limit_gaps, paper_etf, performance, route_b_official_extract, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status,
+               limit_gaps, paper_etf, performance, route_b_official_extract, route_b_source_audit, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status,
                cn92,
                cn76_holdout)
 from .forward import checksum
@@ -464,6 +464,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({'error': 'Route B 公告正文提取尚未生成，请运行 python3 -m research.route_b_official_extract'}, code=409)
         if self.path == '/api/route-b-visibility':
             return self.send(self.server.route_b_visibility)
+        if self.path == '/api/route-b-source-audit':
+            return self.send(self.server.route_b_source_audit)
         if self.path == '/api/cn92':
             return self.send(self.server.cn92)
         if self.path == '/api/state':
@@ -476,6 +478,7 @@ class Handler(BaseHTTPRequestHandler):
                                   route_b_rights_evidence=self.server.route_b_rights_evidence,
                                   route_b_official_extract=self.server.route_b_official_extract,
                                   route_b_visibility=self.server.route_b_visibility,
+                                  route_b_source_audit=self.server.route_b_source_audit,
                                   route_a_status=route_a_status(),
                                   cn92=self.server.cn92,
                                   candidate_observation=self.server.candidate_observation, models=lab.MODELS,
@@ -666,6 +669,15 @@ def main():
             server.route_b_visibility = {
                 'status': 'missing',
                 'decision': 'Route B Internet Archive 可见性补充尚未生成',
+            }
+        try:
+            server.route_b_source_audit = json.loads(
+                (ROOT/'route_b_source_audit'/'summary.json').read_bytes()
+            )
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            server.route_b_source_audit = {
+                'status': 'missing',
+                'decision': '本机 FTShare Route B 数据源审计尚未生成',
             }
         try:
             server.cn92 = json.loads((ROOT/'cn92'/'CN92.json').read_bytes())

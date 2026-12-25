@@ -836,6 +836,14 @@
           const candidates = ['CN82', 'CN83', 'CN84'].map(id => byId.get(id)).filter(Boolean)
           const rights = state.route_b_rights_evidence || {}
           const gate = state.identity_gate || {}
+          const sourceAudit = state.route_b_source_audit || {}
+          const sourceCoverage = sourceAudit.coverage || {}
+          const marketSource = sourceCoverage.market_events || {}
+          const fundamentalSource = sourceCoverage.fundamental_events || {}
+          const performanceCoverage = state.performance_coverage || []
+          const curveGroups = performanceCoverage.filter(item => item.curve_available).length
+          const curveCount = performanceCoverage.reduce((total, item) => total + (item.performance_keys || []).length, 0)
+          const benchmarkCount = performanceCoverage.reduce((total, item) => total + (item.benchmark_keys || []).length, 0)
           const routeA = state.route_a_status || {}
           const forward = routeA.forward || {}
           const paper = routeA.paper || {}
@@ -852,9 +860,15 @@
               <article class="route-card"><div class="row spread"><h3>路线 B · 股票 / 多因子 / Swan β</h3>${tag('Gate 阻塞')}</div>
                 <div class="route-kpi">available_at ${Number(rights.available_at_rows || 0).toLocaleString()} / ${Number(rights.rows || 0).toLocaleString()}</div>
                 <small>身份样本 ${Number(gate.verified || 0)}/${Number(gate.sample_pairs || 0)} 已验证；缺少点时可得性、经济证券连续性和持有人权益证据。</small>
+                <small>FTShare 目录审计：${esc(sourceAudit.status || '未生成')} · 行情 ${esc(marketSource.event_time?.[0]?.slice(0, 10) || '—')} → ${esc(marketSource.event_time?.[1]?.slice(0, 10) || '—')} · 基本面点时 ${esc(fundamentalSource.point_in_time_period_range?.[0] || '—')} → ${esc(fundamentalSource.point_in_time_period_range?.[1] || '—')}</small>
+                <a class="chip" href="/api/route-b-source-audit" target="_blank">查看 FTShare 数据审计 ↗</a>
                 <a class="chip" href="/docs/CN100" target="_blank">查看 Route B Gate ↗</a></article>
-            </div>`
+            </div>
+            <div class="row spread route-strategy-index"><div><b>策略记录与净值</b><small>${state.experiments.length} 个登记实验 · ${curveGroups} 个实验组有逐日曲线 · ${curveCount} 条策略曲线 · ${benchmarkCount} 个 benchmark 绑定</small></div>
+              <div class="row"><button class="chip" id="routeStrategySummary">查看净值与 benchmark ↓</button><button class="chip" id="routeStrategyArchive">查看全部策略记录 ↓</button></div></div>`
           $('routeAPerformance').onclick = () => show('performance')
+          $('routeStrategySummary').onclick = () => $('strategySummary').scrollIntoView({block:'start'})
+          $('routeStrategyArchive').onclick = () => $('strategyArchive').scrollIntoView({block:'start'})
         }
         function strategyArchiveView() {
           const root = $('strategyArchive')
