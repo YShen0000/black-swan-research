@@ -109,6 +109,8 @@ class DashboardMarkupTest(unittest.TestCase):
     def test_route_a_status_aggregates_only_read_only_artifacts(self):
         report = route_a_status()
         self.assertEqual(report['protocol'], 'route-a-readiness-v1')
+        self.assertEqual(report['status'], report['readiness'])
+        self.assertEqual(report['next_action'], report['forward']['next_action'])
         self.assertTrue(report['read_only'])
         self.assertFalse(report['broker_order_submitted'])
         self.assertFalse(report['future_returns_recorded'])

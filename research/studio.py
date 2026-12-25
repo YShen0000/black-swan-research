@@ -221,8 +221,10 @@ def route_a_status():
     paper_targets_list = paper.get('targets', [])
     return {
         'protocol': 'route-a-readiness-v1',
+        'status': readiness,
         'readiness': readiness,
         'decision': decision,
+        'next_action': forward['next_action'],
         'read_only': True,
         'broker_order_submitted': False,
         'future_returns_recorded': False,
