@@ -238,6 +238,11 @@
       "date": "2026-12-26",
       "change": "工作台对冻结 ETF/指数纸面目标增加进程内只读缓存，避免首页多卡片重复读取同一快照。",
       "decision": "缓存只作用于固定冻结结果，进程重启即重建，不缓存实时行情，不改变策略或前瞻记录。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "Route B catalog 审计增加只读 schema inventory：当前 FTShare market.sqlite3 共 34 张表，schema_sha256=2c72551b48466ef49fc69d6bb7b509660620e53e59ba1de77036213ac2c94347；候选时点字段只有 fundamental_events.available_at 与 market_events.effective_at。",
+      "decision": "schema 扫描没有发现可证明历史公告可见时间、持有人权益或经济证券连续性的隐藏表；这增强审计证据但不解除 Route B Gate，仍禁止股票收益回测。"
     }
   ]
 }

@@ -10,6 +10,7 @@ creates an ``available_at`` timestamp, or admits a stock backtest.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sqlite3
 from datetime import datetime
@@ -37,6 +38,27 @@ def _tables(connection: sqlite3.Connection) -> set[str]:
     return {row[0] for row in connection.execute(
         "SELECT name FROM sqlite_master WHERE type='table'"
     )}
+
+
+def _schema(connection: sqlite3.Connection, tables: set[str]) -> dict:
+    inventory = {}
+    for table in sorted(tables):
+        quoted = table.replace('"', '""')
+        inventory[table] = [row[1] for row in connection.execute(f'PRAGMA table_info("{quoted}")')]
+    payload = json.dumps(inventory, sort_keys=True, separators=(',', ':'))
+    keywords = ('announcement', 'available', 'effective', 'entitlement', 'holder', 'identity',
+                'position', 'rights', 'security', 'settlement')
+    candidates = []
+    for table, columns in inventory.items():
+        matched = [column for column in columns if any(keyword in column.lower() for keyword in keywords)]
+        if matched:
+            candidates.append({'table': table, 'columns': matched})
+    return {
+        'table_count': len(inventory),
+        'schema_sha256': hashlib.sha256(payload.encode()).hexdigest(),
+        'tables': inventory,
+        'candidate_fields': candidates,
+    }
 
 
 def _row(connection: sqlite3.Connection, query: str) -> tuple:
@@ -129,6 +151,7 @@ def audit(db_path: Path | str = DEFAULT_DB, at: str | None = None) -> dict:
 
     try:
         tables = _tables(connection)
+        schema = _schema(connection, tables)
         missing = sorted(set(REQUIRED_TABLES) - tables)
         if missing:
             return {
@@ -139,6 +162,7 @@ def audit(db_path: Path | str = DEFAULT_DB, at: str | None = None) -> dict:
                 "db": str(path),
                 "checked_at": checked_at,
                 "tables": sorted(tables),
+                "schema": schema,
                 "missing_tables": missing,
                 "decision": "blocked: required FTShare catalog tables are missing",
                 "reasons": [f"missing table: {name}" for name in missing],
@@ -173,6 +197,7 @@ def audit(db_path: Path | str = DEFAULT_DB, at: str | None = None) -> dict:
         "checked_at": checked_at,
         "historical_start_required": HISTORICAL_START,
         "tables": REQUIRED_TABLES,
+        "schema": schema,
         "coverage": coverage,
         "decision": "blocked: FTShare catalog coverage is insufficient for historical Route B stock-return research",
         "reasons": reasons,

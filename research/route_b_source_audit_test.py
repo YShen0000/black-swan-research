@@ -45,6 +45,12 @@ class RouteBSourceAuditTest(unittest.TestCase):
         self.assertFalse(report["broker_order_submitted"])
         self.assertEqual(report["coverage"]["market_events"]["rows"], 1)
         self.assertEqual(report["coverage"]["fundamental_events"]["point_in_time_rows"], 1)
+        self.assertEqual(report["schema"]["table_count"], 4)
+        self.assertIn("fundamental_events", report["schema"]["tables"])
+        fundamental = next(row for row in report["schema"]["candidate_fields"]
+                           if row["table"] == "fundamental_events")
+        self.assertIn("available_at", fundamental["columns"])
+        self.assertEqual(len(report["schema"]["schema_sha256"]), 64)
         self.assertIn("insufficient", report["decision"])
         self.assertGreaterEqual(len(report["reasons"]), 3)
 

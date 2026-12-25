@@ -485,3 +485,9 @@ CN106 对固定日期 `20260714` 和证券 `600000` 比较四种请求：官方�
 本轮没有改变 CN14 的锁定规则或数据，只补齐预检回归测试：FTShare 日历必须唯一且升序；当前日期不在交易日历时只能 `wait`；信号日后的两个执行交易日不足时必须 `blocked`；`ready` 只表示允许人工运行 `seal`，预检本身不得调用封存函数。这样可以把“可观察”和“可写入前瞻档案”继续隔离，防止工作台或后续重构把安全边界放宽。
 
 验证结果：定向 `research.forward_preflight_test` 为 `8/8`，全量测试为 `275/275`；仅有既有 SQLite `ResourceWarning`，不影响通过。没有写入 CN14 档案、未来收益或订单，也没有解除 Route B Global Gate。
+
+## 26. 2026-12-26 Route B catalog schema 完整性审计
+
+为避免只审计预先知道的四张表，本轮让 `research.route_b_source_audit` 在只读连接中枚举整个 `market.sqlite3` schema，并把表名、字段名和 schema SHA-256 写入报告。当前共发现 `34` 张表；与点时、公告、身份、权益相关的候选字段只有 `fundamental_events.available_at` 和 `market_events.effective_at`。schema 指纹为 `2c72551b48466ef49fc69d6bb7b509660620e53e59ba1de77036213ac2c94347`。
+
+该结果只证明审计没有漏掉明显的隐藏表，不改变字段语义：`available_at` 当前只覆盖 2026-10-12 之后的基本面快照，`effective_at` 也不等于历史公告可见时间；仍没有经济证券连续性、持有人权益、到账日和可卖日闭环。因此 Route B 继续 `blocked`，不运行股票收益、Barra、HRP/HERC、ML 或 Swan Beta 增量回测。定向测试 `2/2`，全量测试仍为 `275/275`。
