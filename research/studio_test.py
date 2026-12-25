@@ -183,14 +183,17 @@ class DashboardMarkupTest(unittest.TestCase):
 
     def test_latest_review_is_wired_into_workbench_and_studio(self):
         root = Path(__file__).parent
-        review = root / 'REVIEW_2026-12-26.md'
+        review = root / 'REVIEW_2026-12-25.md'
+        historical_review = root / 'REVIEW_2026-12-26.md'
         html = (root / 'studio.html').read_text(encoding='utf8')
         studio = (root / 'studio.py').read_text(encoding='utf8')
         workbench = (root / 'WORKBENCH.md').read_text(encoding='utf8')
         self.assertTrue(review.is_file())
-        self.assertIn('最新阶段复盘', workbench)
+        self.assertTrue(historical_review.is_file())
+        self.assertIn('最新校验附录', workbench)
+        self.assertIn('阶段复盘', workbench)
         self.assertIn('href="/review/latest"', html)
-        self.assertIn("'/review/latest': HERE/'REVIEW_2026-12-26.md'", studio)
+        self.assertIn("'/review/latest': HERE/'REVIEW_2026-12-25.md'", studio)
         self.assertIn('Route A', review.read_text(encoding='utf8'))
         self.assertIn('Route B', review.read_text(encoding='utf8'))
 

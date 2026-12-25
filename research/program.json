@@ -352,6 +352,11 @@
       "date": "2026-12-25",
       "change": "完成外部 A 股研究/执行项目审查，新增 EXTERNAL_COMPONENTS.md，登记 a-share-quant-sim 和 QuantPilot 的可借鉴边界。",
       "decision": "只借用统一策略适配器、失败记录和执行测试思想，不新增运行时依赖，不替换 FTShare canonical 数据或本地 A 股执行账本。"
+    },
+    {
+      "date": "2026-12-25",
+      "change": "新增 `REVIEW_2026-12-25.md` 当前校验附录；重新运行全量测试为 307 项主测试和 9 个子测试，并复核 program、organization、catalog、sources、health 与 Git 同步状态。",
+      "decision": "旧复盘中的 306/301 项测试数字保留为历史记录；工作台当前权威校验数字更新为 307/9，不改写实验结论、不生成信号、不改变 Route A 或 Route B Gate。"
     }
   ]
 }
