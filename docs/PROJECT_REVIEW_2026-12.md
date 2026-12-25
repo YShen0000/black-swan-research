@@ -473,3 +473,9 @@ CN106 对固定日期 `20260714` 和证券 `600000` 比较四种请求：官方�
 - 本轮没有新增收益样本、没有写入未来收益或订单、没有改变 CN14 前瞻状态，也没有解除 Route B Global Gate。
 
 验证结果：定向测试 `28/28`，全量测试 `270/270`，`research.program` 和 `research.registry` 均通过；重建性能缓存后 Dashboard 实测 `/api/paper-index-targets` 返回 `15` 组目标，且 `read_only=true`、`broker_order_submitted=false`。
+
+## 24. 2026-12-26 工作台冻结目标缓存
+
+首页状态 API 与两个纸面目标卡片都使用同一份冻结快照。此前每个请求会重复构造目标，结果一致但等待时间不必要地增加；现在在 `research/studio.py` 中对冻结目标做进程内只读缓存，进程重启后重新从冻结文件构造，不缓存实时行情。
+
+实测首次 `/api/state` 约 `3.47s`，同一进程第二次约 `0.28s`；`/api/paper-targets` 和 `/api/paper-index-targets` 在缓存命中后均约 `1ms`。这只是工作台性能修复，不是收益、前瞻或策略规则变化。
