@@ -105,7 +105,7 @@
       "name": "基建可复现",
       "status": "complete",
       "evidence": [
-        "276 tests",
+        "278 tests",
         "studio API",
         "program registry"
       ]
@@ -248,6 +248,11 @@
       "date": "2026-12-26",
       "change": "首页 Route B 卡片增加 schema 表数、候选字段和指纹前缀，用户不打开原始 JSON 也能看到审计范围。",
       "decision": "工作台继续把路线状态、证据缺口和策略表现分开呈现；该显示改动不产生信号、不读取未来收益、不改变 Gate。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "新增 organization-audit-v1，只读交叉核验 program、branches、routes、experiments 和 strategy_catalog，并接入 Dashboard 总控台与 /api/organization。当前 9 个分支、135 个路线节点、75 个实验和 9 个策略目录分支全部一致。",
+      "decision": "组织一致性成为进入后续研究前的基础检查；它不生成信号、不读取未来收益、不改变任何策略或准入 Gate。"
     }
   ]
 }

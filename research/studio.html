@@ -841,11 +841,12 @@
         function programControlView() {
           const root = $('programControl')
           const plan = state.program || {}
+          const organization = state.organization || {}
           const workstreams = plan.workstreams || []
           const milestones = plan.milestones || []
           const labels = {complete: '完成', active: '推进中', blocked: '受阻', planned: '待启动', retired: '退役'}
           const statusTag = (status) => tag(labels[status] || status)
-          root.innerHTML = `<div class="row spread"><div><h2>研究总控台</h2><small>${esc(plan.objective || '未登记研究目标')}</small></div><a href="/program" target="_blank">查看完整计划 ↗</a></div>
+          root.innerHTML = `<div class="row spread"><div><h2>研究总控台</h2><small>${esc(plan.objective || '未登记研究目标')}</small></div><div class="row"><span class="tag ${organization.status === 'ready' ? 'ok' : 'warn'}">组织一致性 ${esc(organization.status || '未知')}</span><a href="/api/organization" target="_blank">查看审计 ↗</a><a href="/program" target="_blank">查看完整计划 ↗</a></div></div>
             <div class="route-grid">${workstreams.map(item => `<article class="route-card"><div class="row spread"><h3>${esc(item.name)}</h3>${statusTag(item.status)}</div>
               <div class="route-kpi">${esc(item.stage)}</div><small>${esc(item.decision)}</small><small><b>下一动作：</b>${esc(item.next_action)}</small>
               <small>证据：${(item.evidence || []).map(value => `<code>${esc(value)}</code>`).join(' · ')}</small></article>`).join('')}</div>

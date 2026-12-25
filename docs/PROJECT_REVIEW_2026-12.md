@@ -497,3 +497,9 @@ CN106 对固定日期 `20260714` 和证券 `600000` 比较四种请求：官方�
 ## 27. 2026-12-26 工作台 Route B 证据摘要
 
 Route B 的首页卡片不再只显示“缺多少 `available_at`”，还显示审计扫描范围和候选字段，避免把“未发现隐藏表”和“已证明可回测”混为一谈。新增 Dashboard wiring 回归测试后，全量测试为 `276/276`；仍只有既有 SQLite `ResourceWarning`，没有写入交易数据或前瞻档案。
+
+## 28. 2026-12-26 研究控制面一致性审计
+
+新增 `research.organization` 作为工作台控制面的只读审计入口。它分别调用 `program`、`registry`、`strategy_catalog` 的现有校验，并额外检查：分支 ID 是否和策略目录一致、每个路线节点是否恰好属于一个分支、实验是否引用不存在的路线。当前检查结果为 `ready`：`9` 个分支、`135` 个路线节点、`75` 个实验、`9` 个策略目录分支全部一致；实验状态分布为 `35 audited / 18 blocked / 5 candidate / 3 exploration / 1 forward_locked / 13 rejected`。
+
+Dashboard 总控台显示组织一致性状态，`/api/organization` 提供原始报告。该层只防止研究记录漂移，不生成信号、不读取未来收益、不改变 Route A/B Gate。新增测试后全量测试为 `278/278`。

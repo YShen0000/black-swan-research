@@ -166,6 +166,14 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('program=self.server.program', studio)
         self.assertIn("'/program': HERE/'PROGRAM.md'", studio)
 
+    def test_organization_audit_is_wired_into_state_and_home(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn('state.organization', html)
+        self.assertIn('组织一致性', html)
+        self.assertIn("self.path == '/api/organization'", studio)
+        self.assertIn('organization=self.server.organization', studio)
+
     def test_home_renders_cn76_holdout_diagnostic(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
