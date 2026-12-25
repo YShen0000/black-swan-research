@@ -50,6 +50,8 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('同期 benchmark', html)
         self.assertIn('id="homeFocus"', html)
         self.assertIn('id="homeAll"', html)
+        self.assertIn('data-home-strategy', html)
+        self.assertIn('coveredExperiments', html)
         self.assertIn('const renderHomeCurves', html)
         self.assertIn('公告字段 / 权益措辞', html)
         self.assertIn("/api/performance/${capital}/${scenario}", html)

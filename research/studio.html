@@ -937,13 +937,16 @@
             })
             const focusKeys = keys.filter(key => ['候选', '探索'].includes(data.strategies[key][1]))
             const shownKeys = new Set((focusKeys.length ? focusKeys : keys).slice(0, 12))
+            const registeredCoverage = coverage.filter(item => item.status !== 'legacy_unregistered')
+            const coveredExperiments = coverage.filter(item => item.curve_available).length
+            const uncoveredExperiments = registeredCoverage.filter(item => !item.curve_available).length
             const rows = keys.map(key => {
               const row = data.accounts[key]
               const base = data.accounts[row.benchmark]
               const code = key.split(':', 1)[0]
               const registered = coverage.get(code)
               const relative = row.nav.at(-1) - base.nav.at(-1)
-              return `<tr><td><b>${esc(key)}</b><small>${esc(data.strategies[key][0])}</small></td>
+              return `<tr><td><button class="chip" data-home-strategy="${esc(key)}">${esc(key)}</button><small>${esc(data.strategies[key][0])}</small></td>
                 <td>${tag(data.strategies[key][1])}</td><td>${pct(row.cagr)}</td>
                 <td class="${row.dd > 0.15 ? 'risk' : ''}">${pct(row.dd)}</td>
                 <td class="${relative >= 0 ? '' : 'risk'}">${pct(relative)}</td>
@@ -953,11 +956,11 @@
               `<label style="color:${palette[key]}"><input type="checkbox" data-home-curve="${esc(key)}" ${key.startsWith('benchmark · ') || shownKeys.has(key) ? 'checked' : ''}>${esc(key)}</label>`
             ).join('')
             root.innerHTML = `<div class="row spread"><div><h2>策略研究台 · 净值与同期 benchmark</h2>
-                <small>${keys.length} 条逐日策略曲线 · ${benchmarkKeys.length} 个 benchmark · ${isoDay(start)} 起 · ${labels[scenario]} · ${capital/10000} 万元</small></div>
+                <small>${keys.length} 条逐日策略曲线 · ${coveredExperiments} 个登记组有曲线 · ${uncoveredExperiments} 个登记项无曲线 · ${benchmarkKeys.length} 个 benchmark · ${isoDay(start)} 起 · ${labels[scenario]} · ${capital/10000} 万元</small></div>
                 <div class="row"><button class="chip" id="homeFocus">候选/探索</button><button class="chip" id="homeAll">全部曲线</button><button class="chip" id="openPerformance">查看完整策略页 →</button></div></div>
               <div class="row legend">${controls}</div><div id="homeOverviewPlot"></div><small id="homeOverviewCursor"></small>
               <div class="scroll"><table><thead><tr><th>策略</th><th>状态</th><th>年化</th><th>最大回撤</th><th>相对 benchmark</th><th>benchmark</th></tr></thead><tbody>${rows}</tbody></table></div>
-              <small>曲线是费后账户净值；橙色系曲线按各策略实际绑定的 benchmark 分组；相对 benchmark 为同期终值差，不把无曲线实验伪造为已回测结果。无曲线实验见下方“策略档案”。</small>`
+              <small>曲线是费后账户净值；橙色系曲线按各策略实际绑定的 benchmark 分组；点击策略编号可进入详细净值对比。相对 benchmark 为同期终值差，不把无曲线实验伪造为已回测结果。无曲线实验见下方“策略档案”。</small>`
             const renderHomeCurves = () => {
               const visible = Object.fromEntries(Object.entries(series).filter(([key]) =>
                 key.startsWith('benchmark · ') || root.querySelector(`[data-home-curve="${CSS.escape(key)}"]`)?.checked
@@ -965,6 +968,10 @@
               curveChart(days, visible, palette, '', false, 'benchmark ·', 'homeOverviewPlot', 'homeOverviewCursor')
             }
             $('openPerformance').onclick = () => show('performance')
+            root.querySelectorAll('[data-home-strategy]').forEach(button => button.onclick = () => {
+              comparison.key = button.dataset.homeStrategy
+              show('performance')
+            })
             $('homeFocus').onclick = () => {
               root.querySelectorAll('[data-home-curve]').forEach(box => { box.checked = box.dataset.homeCurve.startsWith('benchmark · ') || shownKeys.has(box.dataset.homeCurve) })
               renderHomeCurves()
