@@ -17,6 +17,7 @@ class ForwardPreflightTest(unittest.TestCase):
         self.assertEqual(report['status'], 'wait')
         self.assertTrue(report['read_only'])
         self.assertFalse(report['future_returns_recorded'])
+        self.assertEqual(report['estimated_window'], '2026-12-31 16:00 Asia/Shanghai')
 
     def test_ready_on_confirmed_month_end(self):
         with mock.patch.object(forward_preflight.forward, 'fingerprint', return_value='v'), \

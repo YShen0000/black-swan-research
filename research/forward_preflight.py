@@ -11,6 +11,7 @@ import json
 from datetime import datetime, timedelta
 
 from . import forward
+from .forward_status import _last_weekday
 
 
 def _calendar_from_ftshare(stamp: datetime) -> list[str]:
@@ -61,7 +62,10 @@ def check(at: datetime | None = None, calendar: list[str] | None = None) -> dict
         return _result('blocked', '存在漏月，CN14 规则禁止补录', missing=missing, version=version)
     if stamp.hour < 16:
         return _result('wait', '尚未进入上海时间 16:00 后的封存窗口',
-                       estimated_window=f'{stamp.date().isoformat()} 16:00 Asia/Shanghai', version=version)
+                       estimated_window=(
+                           f'{_last_weekday(stamp.year, stamp.month).isoformat()} '
+                           '16:00 Asia/Shanghai'
+                       ), version=version)
     try:
         days = calendar if calendar is not None else _calendar_from_ftshare(stamp)
     except (ImportError, OSError, KeyError, ValueError, TypeError) as error:
