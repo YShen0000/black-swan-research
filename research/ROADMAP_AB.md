@@ -21,6 +21,13 @@
 - 运行结果：时间线 `10/10`，强标题线索 `2/10`，公告正文核验 `0/10`，`available_at` `0/10`，经济证券连续性 `0/10`，持有人权益证据 `0/10`，允许映射 `0/10`。
 - 这一步只改善证据组织和审计可读性，不生成股票收益、Barra、优化器、ML 或 Swan Beta 结论；Route B Global Gate 继续关闭。
 
+## 2026-12-26 CN43/CN44 公司行为异常收口
+
+- 新增 `research/route_b_corporate_action_matrix.py`，固定读取 CN43/CN44 的已封存 CSV，输出 15 个大缺口的证据路径分类和受影响事件链。
+- 当前分类：`halt_and_factor=5`、`halt_plus_distribution_and_factor=4`、`distribution_and_factor=3`、`factor_only=3`；`independent_explanations=0`。
+- CN44 的 `missing_prior_price=2`、`affected_events=1`、`affected_accounts=6` 已具体列出；影响持仓的事件是 `600518.SH / 20211215`，不能用其他股票的证据替代。
+- 这些分类是“已有线索路径”，不是已解决结论；每行仍 `decision=hold_blocked`，CN43/CN44 和 Route B Global Gate 继续阻塞。
+
 ## 2026-12-26 工作台纸面指数链路补齐
 
 - `research.paper_index.build_preview` 现在提供不落盘的只读目标构造；CLI `run` 复用同一入口，避免 Dashboard 和命令行出现两套规则。

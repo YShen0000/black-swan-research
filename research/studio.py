@@ -18,6 +18,7 @@ from . import (attribution, candidate_attribution, candidate_execution, catalog,
                index_volume, paper_index, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                limit_gaps, paper_etf, performance, free_source_audit, route_b_official_extract, route_b_source_audit, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status, forward_preflight,
                cn92, organization, program, route_b_gate, identity_evidence_matrix,
+               route_b_corporate_action_matrix,
                cn76_holdout)
 from .forward import checksum
 from .freeze import ROOT, digest
@@ -501,6 +502,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(dict(summary=summary, rows=rows, read_only=True))
             except (OSError, ValueError, TypeError, json.JSONDecodeError):
                 return self.send({'error': '身份逐项证据矩阵尚未生成，请运行 python3 -m research.identity_evidence_matrix'}, code=409)
+        if self.path == '/api/route-b-corporate-action-matrix':
+            try:
+                summary = json.loads((ROOT/'route_b_corporate_action_matrix'/'summary.json').read_bytes())
+                matrix = pd.read_csv(ROOT/'route_b_corporate_action_matrix'/'large_event_matrix.csv').to_dict('records')
+                chain = json.loads((ROOT/'route_b_corporate_action_matrix'/'affected_event_chain.json').read_bytes())
+                return self.send(dict(summary=summary, matrix=matrix, chain=chain, read_only=True))
+            except (OSError, ValueError, TypeError, json.JSONDecodeError):
+                return self.send({'error': 'CN43/CN44 公司行为矩阵尚未生成，请运行 python3 -m research.route_b_corporate_action_matrix'}, code=409)
         if self.path == '/api/candidate-observation':
             try:
                 return self.send(json.loads((ROOT/'candidate_observation.json').read_bytes()))
@@ -547,6 +556,7 @@ class Handler(BaseHTTPRequestHandler):
                                   source_health=self.server.source_health, identity=self.server.identity,
                                   identity_gate=self.server.identity_gate,
                                   identity_evidence_matrix=self.server.identity_evidence_matrix,
+                                  route_b_corporate_action_matrix=self.server.route_b_corporate_action_matrix,
                                   route_b_rights_evidence=self.server.route_b_rights_evidence,
                                   route_b_official_extract=self.server.route_b_official_extract,
                                   route_b_visibility=self.server.route_b_visibility,
@@ -742,6 +752,15 @@ def main():
                 'decision': '身份逐项证据矩阵尚未生成',
             }
         try:
+            server.route_b_corporate_action_matrix = json.loads(
+                (ROOT/'route_b_corporate_action_matrix'/'summary.json').read_bytes()
+            )
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            server.route_b_corporate_action_matrix = {
+                'status': 'missing',
+                'decision': 'CN43/CN44 公司行为矩阵尚未生成',
+            }
+        try:
             server.route_b_rights_evidence = json.loads(
                 (ROOT/'route_b_rights_evidence'/'summary.json').read_bytes()
             )
@@ -810,6 +829,7 @@ def main():
                        '/identity-sample-audit': HERE/'IDENTITY_SAMPLE_AUDIT.md',
                        '/identity-gate': HERE/'IDENTITY_GATE.md',
                        '/identity-evidence-matrix': HERE/'IDENTITY_EVIDENCE_MATRIX.md',
+                       '/route-b-corporate-action-matrix': HERE/'ROUTE_B_CORPORATE_ACTION_MATRIX.md',
                        '/external-components': HERE/'EXTERNAL_COMPONENTS.md',
                        '/registry': HERE/'experiments.json', '/catalog': HERE/'strategy_catalog.json',
                        '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md',

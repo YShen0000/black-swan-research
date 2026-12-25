@@ -258,6 +258,11 @@
       "date": "2026-12-26",
       "change": "新增 Route B 身份逐项证据矩阵：固定 10 对代码变更样本逐行列出时间线、公告标题线索、正文/发布时间/available_at、经济证券连续性、持有人权益和可卖证据；接入 /api/identity-evidence-matrix 与首页数据检查。",
       "decision": "矩阵只整理证据，不做经济证券推断；当前 10/10 继续隔离，available_at=0、经济连续性=0、mapping_allowed=0，Route B Global Gate 保持关闭。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "新增 CN43/CN44 公司行为证据矩阵：对 15 个大缺口分类停牌、分配和复权因子证据路径，并输出 2 个无前收盘价事件及 600518.SH 持仓 warning 的具体事件链；接入 /api/route-b-corporate-action-matrix 与首页数据检查。",
+      "decision": "15 个事件均只有线索路径，独立解释为 0；继续保留 hold_blocked，不把复权、停牌或分配记录自动视为持有人权益、可见时间或经济证券连续性证明。"
     }
   ]
 }
