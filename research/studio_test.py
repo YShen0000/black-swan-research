@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from . import forward_status
-from .studio import candidate_etf_diagnostic, paper_targets
+from .studio import capital_adaptive_diagnostic, candidate_etf_diagnostic, paper_targets
 
 
 class DashboardMarkupTest(unittest.TestCase):
@@ -51,6 +51,22 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('公告字段 / 权益措辞', html)
         self.assertIn("/api/performance/${capital}/${scenario}", html)
         self.assertIn("self.path == '/api/performance-status'", studio)
+
+    def test_capital_adaptive_diagnostic_verifies_csv_and_curve_hashes(self):
+        report = capital_adaptive_diagnostic()
+        self.assertEqual(len(report['rows']), 144)
+        self.assertEqual(len(report['curve_keys']), 144)
+        curve = capital_adaptive_diagnostic('CN99:STRICT:R_10000_base')['curve']
+        self.assertEqual(curve['days'][0], '20180131')
+        self.assertEqual(len(curve['days']), len(curve['nav']))
+
+    def test_home_renders_capital_adaptive_execution_diagnostic(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn('id="capitalAdaptive"', html)
+        self.assertIn("api('/api/capital-adaptive')", html)
+        self.assertIn("self.path == '/api/capital-adaptive'", studio)
+        self.assertIn('capital-adaptive/curve', studio)
 
     def test_home_renders_cn76_holdout_diagnostic(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')

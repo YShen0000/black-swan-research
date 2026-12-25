@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from threading import Lock
+from urllib.parse import unquote
 from uuid import uuid4
 
 import pandas as pd
@@ -117,6 +118,32 @@ def paper_targets():
     return {'snapshot': snapshot, 'read_only': True, 'broker_order_submitted': False,
             'targets': targets,
             'note': '冻结快照纸面目标；不代表当前行情，不连接券商，不提交订单。'}
+
+
+def capital_adaptive_diagnostic(key=None):
+    report_path = ROOT / 'capital_adaptive_replay.json'
+    csv_path = ROOT / 'capital_adaptive_replay.csv'
+    curves_path = ROOT / 'capital_adaptive_replay_curves.json'
+    report = json.loads(report_path.read_bytes())
+    if digest(csv_path) != report.get('csv_sha256'):
+        raise ValueError('CN99 CSV fingerprint mismatch')
+    if digest(curves_path) != report.get('curves_sha256'):
+        raise ValueError('CN99 curves fingerprint mismatch')
+    frame = pd.read_csv(csv_path)
+    required = {'variant', 'policy', 'capital', 'scenario', 'cagr', 'max_drawdown',
+                'average_cash', 'trades', 'fees'}
+    if not required <= set(frame.columns) or frame.empty:
+        raise ValueError('CN99 replay is incomplete')
+    result = {'report': report, 'rows': json.loads(frame.to_json(orient='records')),
+              'curve_keys': []}
+    if key is not None:
+        curves = json.loads(curves_path.read_bytes())
+        if key not in curves:
+            raise KeyError(key)
+        result['curve'] = curves[key]
+    else:
+        result['curve_keys'] = list(json.loads(curves_path.read_text(encoding='utf8')).keys())
+    return result
 
 
 def candidate_etf_diagnostic(report_path=None, csv_path=None):
@@ -304,6 +331,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({'error': '净值文件缺失或校验不符，请运行 python3 -m research.performance'}, code=409)
         if self.path == '/api/performance-status':
             return self.send(performance.cache_status())
+        if self.path == '/api/capital-adaptive':
+            try:
+                return self.send(capital_adaptive_diagnostic())
+            except (OSError, KeyError, ValueError, TypeError, json.JSONDecodeError):
+                return self.send({'error': 'CN99 资本自适应回放缺失或指纹不一致，请先运行 python3 -m research.capital_adaptive_replay'}, code=409)
+        match = re.fullmatch(r'/api/capital-adaptive/curve/(.+)', self.path)
+        if match:
+            try:
+                return self.send(capital_adaptive_diagnostic(unquote(match[1])))
+            except (OSError, KeyError, ValueError, TypeError, json.JSONDecodeError):
+                return self.send({'error': 'CN99 曲线不存在或回放指纹不一致。'}, code=404)
         match = re.fullmatch(r'/api/cn76-attribution/(10000|100000|1000000)/(base|stress|delay)', self.path)
         if match:
             try:

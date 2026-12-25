@@ -712,6 +712,7 @@
         paperCapital = 10000,
         paperPolicy = 'P0',
         exposureCapital = 10000,
+        adaptivePolicy = 'R',
         timer,
         epoch = 0
       const current = () => state.jobs.find((job) => job.id === jobId),
@@ -1174,6 +1175,7 @@
             <div id="candidateEtf" class="hint">正在读取 CN74 候选产品诊断…</div>
             <div id="holdoutAudit" class="hint">正在读取 CN76 非 COVID holdout…</div>
             <div id="cn76Attribution" class="hint">正在读取 CN76 资产暴露归因…</div>
+            <div id="capitalAdaptive" class="hint">正在读取 CN99 整手自适应执行对照…</div>
             <div id="overview" class="overview"></div>
             <div id="comparison"></div><div><div class="row spread"><h3>策略净值 · ${keys.length} 版</h3>
             <select id="perfGroup" aria-label="按实验筛选"><option value="">全部实验</option>${[...new Set([...Object.keys(portfolios), ...keys.map(key => key.split(':', 1)[0])])].map(code => `<option value="${code}" ${code===comparison.group?'selected':''}>${code} · ${portfolios[code] || '已接入曲线'}</option>`).join('')}</select></div>
@@ -1220,6 +1222,35 @@
               `<small>${esc(attribution.rule || 't 日贡献使用 t-1 日暴露；调仓日新增持仓收益不回填到前一日。')} CN75/CN76 均使用同一分类口径；贡献列为逐日收益点加总，执行/费用残差与实际账户收益相加后可对账。</small>`
           } catch (reason) {
             $('cn76Attribution').textContent = 'CN76 资产归因不可用：' + reason.message
+          }
+          try {
+            const adaptive = await api('/api/capital-adaptive')
+            const rows = adaptive.rows || []
+            const policies = [...new Set(rows.filter(row => Number(row.capital) === capital).map(row => row.policy))]
+            if (!policies.includes(adaptivePolicy)) adaptivePolicy = policies[0] || 'R'
+            const renderAdaptive = async () => {
+              const selected = rows.filter(row => Number(row.capital) === capital && row.scenario === scenario && row.policy === adaptivePolicy)
+              if (!selected.length) {
+                $('capitalAdaptive').innerHTML = '<b>CN99 整手自适应执行对照</b> · 当前资金档/情景没有结果。'
+                return
+              }
+              const curves = {}
+              const palette = {strict: '#2963b4', adaptive: '#007d70'}
+              for (const row of selected) {
+                const key = `CN99:${row.variant.toUpperCase()}:${row.policy}_${row.capital}_${row.scenario}`
+                const curve = await api(`/api/capital-adaptive/curve/${encodeURIComponent(key)}`)
+                curves[row.variant] = curve.curve
+              }
+              $('capitalAdaptive').innerHTML = `<div class="row spread"><div><b>CN99 整手自适应执行对照 · ${capital / 10000} 万元 · ${labels[scenario]}</b><small>仅比较同一 Route A 信号的严格执行与资本自适应执行；不改变正式策略规则。</small></div><select id="adaptivePolicy" aria-label="CN99 ETF 规则">${policies.map(policy => `<option value="${esc(policy)}" ${policy === adaptivePolicy ? 'selected' : ''}>${esc(policy)}</option>`).join('')}</select></div>
+                <div class="scroll"><table><thead><tr><th>版本</th><th>年化</th><th>最大回撤</th><th>平均现金</th><th>成交笔数</th><th>费用</th></tr></thead><tbody>${selected.map(row => `<tr><td>${row.variant === 'adaptive' ? '资本自适应' : '严格目标'}</td><td>${pct(row.cagr)}</td><td>${pct(row.max_drawdown)}</td><td>${pct(row.average_cash)}</td><td>${esc(row.trades)}</td><td>${money(row.fees)}</td></tr>`).join('')}</tbody></table></div>
+                <div id="capitalAdaptivePlot"></div><small id="capitalAdaptiveCursor"></small><small>蓝色为严格目标，绿色为资本自适应。资格判断只用信号日收盘价；该卡是执行诊断，不是 alpha 证据。</small>`
+              $('adaptivePolicy').onchange = event => { adaptivePolicy = event.target.value; renderAdaptive() }
+              const days = curves.strict?.days || curves.adaptive?.days
+              curveChart(days, Object.fromEntries(Object.entries(curves).map(([variant, curve]) => [variant === 'adaptive' ? '资本自适应' : '严格目标', curve.nav])), palette, '', false, '', 'capitalAdaptivePlot', 'capitalAdaptiveCursor')
+            }
+            await renderAdaptive()
+          } catch (reason) {
+            $('capitalAdaptive').textContent = 'CN99 执行对照不可用：' + reason.message
           }
           function overviewView() {
             const start = keys.map(key => data.accounts[key].start).sort().at(-1)

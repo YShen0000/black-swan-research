@@ -1663,6 +1663,28 @@
       "decision": "Existing announcements explain the event but do not prove personal holder entitlement, receipt date, sellable date, or economic-security continuity; keep 600518 isolated and do not run stock returns.",
       "next_action": "Only seek independent account-level allocation and sellability evidence; if unavailable, leave Route B blocked and do not alter historical prices or holdings.",
       "stop_condition": "Do not map total conversion shares or the 1.8 split field to a personal position, and do not use announcement date as available_at or sellability."
+    },
+    {
+      "id": "CN99",
+      "branch": "risk",
+      "status": "audited",
+      "performance_keys": [],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN99"],
+      "plan_file": "research/CN99-plan.md",
+      "result_file": "research/CN99.md",
+      "depends_on": ["CN92", "CN76"],
+      "data_snapshot": "CN99 hash-validated Route A ETF replay through 2026-12-15",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-25",
+      "evaluation_window": "2018-01-31 through 2026-12-15; strict versus capital-adaptive whole-lot execution",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "double_cost", "one_day_delay"],
+      "primary_baseline": "Existing Route A fixed ETF target rules with strict whole-lot execution",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "Capital adaptation is an execution convenience for small accounts, not a return signal or risk-control layer. Keep strict execution as the formal control and expose adaptive execution only as a diagnostic.",
+      "next_action": "Use the dashboard to monitor lot feasibility and cash drag; do not tune ETF rules from CN99 and do not admit the adaptive variant as a separate strategy.",
+      "stop_condition": "If adaptive gains disappear outside the 10000 yuan profile or are explained by lower exposure, keep it as an execution report only."
     }
   ]
 }
