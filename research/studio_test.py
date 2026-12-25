@@ -146,6 +146,12 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn("'/api/health'", studio)
         self.assertIn('health=self.server.health', studio)
 
+    def test_home_links_route_a_candidate_selection_report(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn('href="/route-a-selection"', html)
+        self.assertIn("'/route-a-selection': HERE/'ROUTE_A_SELECTION.md'", studio)
+
     def test_capital_adaptive_diagnostic_verifies_csv_and_curve_hashes(self):
         report = capital_adaptive_diagnostic()
         self.assertEqual(len(report['rows']), 144)

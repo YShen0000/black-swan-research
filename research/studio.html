@@ -886,7 +886,7 @@
                 <small>固定 CN82、CN83、CN84，不调参；每月封存信号、整手目标、现金、成本与同期 benchmark。</small>
                 <small class="route-readiness"><b>${esc(readinessLabel)}</b> · CN14 ${Number(forward.recorded_count || 0)}/${Number(forward.total || 0)} · 下一窗口 ${esc(forward.estimated_window || '—')}<br>
                   paper ${esc(String(paper.snapshot || '—'))} · candidate ${esc(String(candidate.signal || '—'))} → ${esc(String(candidate.planned_execution || '—'))} · ledger ${Number(candidate.ledger_entries || 0)} 条${candidate.ledger_consistent ? '，一致' : '，待核对'}</small>
-                <button class="chip" id="routeAPerformance">打开路线 A 曲线 →</button></article>
+                <button class="chip" id="routeAPerformance">打开路线 A 曲线 →</button><a class="chip" href="/route-a-selection" target="_blank">查看候选选择 ↗</a></article>
               <article class="route-card"><div class="row spread"><h3>路线 B · 股票 / 多因子 / Swan β</h3>${tag(stockGate.allowed ? 'Gate 通过' : 'Gate 阻塞')}</div>
                 <div class="route-kpi">available_at ${Number(rights.available_at_rows || 0).toLocaleString()} / ${Number(rights.rows || 0).toLocaleString()}</div>
                 <small>身份样本 ${Number(gate.verified || 0)}/${Number(gate.sample_pairs || 0)} 已验证；缺少点时可得性、经济证券连续性和持有人权益证据。</small>

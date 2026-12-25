@@ -2,7 +2,7 @@
 
 这份文件是研究项目的单一导航入口。它只记录已经落地、可以复核的结构和状态；候选想法、未通过的分支和未来计划仍保留在各自的 `CNxx` 记录中，不在这里混成结论。
 
-最新阶段复盘：[`REVIEW_2026-12-26.md`](REVIEW_2026-12-26.md)。它记录当前工作台能回答的问题、已确认的证据和下一步，不替代各个实验的原始复盘。
+最新阶段复盘：[`REVIEW_2026-12-26.md`](REVIEW_2026-12-26.md)。它记录当前工作台能回答的问题、已确认的证据和下一步，不替代各个实验的原始复盘。Route A 当前候选选择见[`ROUTE_A_SELECTION.md`](ROUTE_A_SELECTION.md)。
 
 ## 当前状态
 
@@ -95,6 +95,7 @@ python3 -m research.forward_preflight
 ## 研究记录位置
 
 - 总体目标、里程碑和复盘：`program.json`、`PROGRAM.md`
+- Route A 当前候选选择：`ROUTE_A_SELECTION.md`
 - 路线和分支边界：`ROADMAP_AB.md`、`branches.json`、`routes.json`
 - 实验登记和停止条件：`experiments.json`、`PROTOCOL.md`
 - 组件合同和资金档：`strategy_catalog.json`、`ARCHITECTURE.md`

@@ -106,7 +106,7 @@
       "name": "基建可复现",
       "status": "complete",
       "evidence": [
-        "301 tests + 9 subtests",
+        "302 tests + 9 subtests",
         "studio API",
         "program registry"
       ]
@@ -310,6 +310,11 @@
       "date": "2026-12-26",
       "change": "新增只读 `research.health` 汇总控制面、冻结快照、来源、性能缓存、Route A 前瞻、Route B Gate、免费交叉源和因子输入审计；首页数据检查与 `/api/health` 同步显示。",
       "decision": "统一健康入口只聚合已有产物，不生成信号、不记录未来收益、不提交订单；Route B blocked 继续明确暴露，不用健康摘要绕过股票收益准入。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "新增 `ROUTE_A_SELECTION.md`，按回撤优先、收益次优且固定覆盖三档资金/双成本/延迟情景的事前规则比较 CN82、CN83 和 CN84。",
+      "decision": "CN83 作为唯一 Route A 前瞻候选；CN82 作为控制组，CN84 作为组合诊断。该选择不代表 alpha 或实盘准入，必须等 CN14 合法封存后验证。"
     }
   ]
 }
