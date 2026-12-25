@@ -24,3 +24,14 @@
 先固定十组身份样本和 CN44 大事件样本，从两家交易所/巨潮建立公告 URL、时间和内容哈希的只读证据表；再比较 FTShare 公告字段与官方来源。只有当 `published_at`、代码连续性和事件权益字段同时有独立证据，才重新运行 Route-B Gate。
 
 当前结论：这些来源值得接入为证据层，但不能以“网页上有公告”替代点时、公司行为或持有人权益证明。Route B 仍保持 `blocked`。
+
+## 2026-12-24 FTShare 契约探针
+
+`research/route_b_ftshare_contract.py` 只读调用 FTShare，不生成股票收益输入。对 `600518.SH` 的固定样本核验结果如下：
+
+- `market_announcements` 可以返回公告标题、公告日期和 `url_hash`，但 `announcement_time` 为午夜日期值，不能当作盘中可见时间。
+- `stock_announcements(type=stock)` 在本机探针中返回了超出请求 `20211201–20211231` 的记录；未通过服务端范围校验前，不能把该接口直接当作点时历史源。
+- 相关公告正文下载返回“文件未到或不存在 (404)”；列表中的 `url_hash` 不等于正文已经可用。
+- `stock_dividends_effective` 能给出登记日、除权日和上市日，但这些是公司/登记层事件，不能推出个人账户的到账股数、到账日或可卖日。
+
+因此探针报告固定输出 `available_at_rows=0`、`holder_entitlement_rows=0` 和 `admission=false`。这次补证没有解除 Route B Gate，也没有把当前 FTShare 线上数据混入冻结回测。

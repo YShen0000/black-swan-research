@@ -425,3 +425,9 @@ CN61 的未来数据扰动检查通过，但固定价格因子在 2021-12-31 信
 6. 不以 20% 年化作为回测调参目标。当前数据和无杠杆、无期权约束下，更现实的先验是 5%–8% 年化、10%–20% 回撤；任何更高结果必须经过独立样本外验证。
 
 对应实验和工具：`research/CN42.md`、`research/CN45.md`、`research/CN46.md`、`research/CN51.md`、`research/CN58.md`、`research/CN60.md`、`research/CN61.md`、`research/CN62.md`、`research/PAPER_ETF.md`、`research/PAPER_INDEX.md`。工作台入口仍为 `python3 -m research.studio`，只监听本机，不自动下单。
+
+## 16. 2026-12-24 FTShare 证据契约复核
+
+本日增加 `research/route_b_ftshare_contract.py` 作为 Route B 的只读接口探针，并用 `research/route_b_ftshare_contract_test.py` 固定防泄露规则。实际核验显示：公告列表只有日期精度；股票公告接口的请求范围需要独立校验，不能仅信任返回值；公告正文哈希不保证正文可下载；分红/送转实施日期不能映射为个人持有人权益。探针不会写入冻结数据，也不会把任何字段填成 `available_at`。
+
+结论不变：Route B 继续失败关闭，下一步只能补独立的带时间正文与账户权益证据；在此之前不恢复股票收益、Barra、HRP/HERC 或机器学习回测。Route A 继续按固定规则等待真实月末前瞻窗口，并保留整手撮合与实际暴露归因。
