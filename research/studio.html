@@ -805,6 +805,7 @@
           <section id="candidateExecution" class="panel" aria-label="候选执行审计"><div class="hint">正在读取下一交易日执行审计…</div></section>
           <section id="candidateAttribution" class="panel" aria-label="候选策略归因"><div class="hint">正在读取候选策略归因…</div></section>
           <section id="officialEvidence" class="panel" aria-label="Route B 公告正文证据"><div class="hint">正在读取公告正文证据…</div></section>
+          <section id="factorInputAudit" class="panel" aria-label="Route B 股票因子输入审计"><div class="hint">正在读取股票因子输入审计…</div></section>
           <div class="metrics" role="group" aria-label="按登记状态筛选实验">${groups.map(([key,label,statuses]) =>
           `<button data-filter="${key}" aria-controls="tracking" aria-pressed="${key === tracking}">${label}<b>${filtered(statuses).length}</b></button>`).join('')}</div>
           <div class="dashboard"><div>${panel(`<div class="row spread"><h2 id="trackingTitle"></h2><a href="/registry" target="_blank">注册表 ↗</a></div>
@@ -834,6 +835,7 @@
         candidateExecutionView()
         candidateAttributionView()
         officialEvidenceView()
+        factorInputAuditView()
         paperTargetsView()
         paperIndexTargetsView()
         exposureAuditView()
@@ -1035,6 +1037,21 @@
           } catch (reason) {
             if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>策略净值总览暂不可用</b> · ${esc(reason.message)}<br>请运行 <code>python3 -m research.performance</code> 重建净值缓存。</div>`
           }
+        }
+        function factorInputAuditView() {
+          const root = $('factorInputAudit')
+          const data = state.factor_input_audit || {}
+          if (data.status !== 'ready') {
+            root.innerHTML = `<div class="row spread"><h2>Route B 股票因子输入审计</h2>${tag('未生成')}</div><small>${esc(data.decision || '请运行 research.factor_input_audit')}</small>`
+            return
+          }
+          const counts = Object.entries(data.classification_counts || {}).map(([key, value]) => `${key} ${value}`).join(' · ')
+          root.innerHTML = `<div class="row spread"><div><h2>Route B 股票因子输入审计</h2><small>快照 ${esc(data.snapshot)} · ${Number(data.factors || 0)} 个登记因子 · 最早数据 ${esc(data.panel?.start || '—')} → ${esc(data.panel?.end || '—')}</small></div>${tag('输入层')}</div>
+            <div class="route-grid"><article class="route-card"><div class="route-kpi">${Number(data.input_ready || 0)} / ${Number(data.factors || 0)}</div><small>价格/交易字段输入可用</small></article>
+              <article class="route-card"><div class="route-kpi">${Number(data.corporate_action_dependent || 0)}</div><small>依赖公司行为语义的因子</small></article>
+              <article class="route-card"><div class="route-kpi">${Number(data.future_field_dependent || 0)}</div><small>依赖未来字段的因子</small></article></div>
+            <small>分类：${esc(counts || '—')}</small><br><small>${esc(data.decision || '')}</small>
+            <div class="row"><a class="chip" href="/api/factor-input-audit" target="_blank">查看原始审计 ↗</a><a class="chip" href="/docs/FACTOR_DATA" target="_blank">查看数据契约 ↗</a><a class="chip" href="/docs/CN101-factor-input-audit" target="_blank">查看 CN101 ↗</a></div>`
         }
         function candidateObservationView() {
           const root = $('candidateObservation')

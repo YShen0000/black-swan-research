@@ -63,3 +63,19 @@ python3 -m research.sources
 - 只有通过全期、早期/后期、去 2020、双成本、延迟和逐年剔除的因子，才允许进入优化器或融合。
 
 这份入口只证明“数据能否支持研究”，不证明任何因子已经有效。
+
+## 因子输入审计
+
+在进入任何股票收益回测前，先运行：
+
+```bash
+python3 -m research.factor_input_audit
+```
+
+结果保存在 `research/output/factor_input_audit/`，并显示在工作台的
+“Route B 股票因子输入审计”卡片中。该审计逐因子记录：字段依赖、冻结快照
+哈希、预热期后的最早信号日、未来字段依赖和公司行为字段依赖。
+
+`input_ready` 只表示输入字段和点时股票池检查通过；它不等于收益回测准入。
+在 Route B 全局数据门仍关闭时，`return_backtest_admitted` 必须保持为 `false`，
+因此不会因为因子代码可运行就生成 Barra、优化器、机器学习或 Swan Beta 的收益结论。

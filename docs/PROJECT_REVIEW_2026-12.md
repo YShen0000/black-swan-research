@@ -503,3 +503,26 @@ Route B 的首页卡片不再只显示“缺多少 `available_at`”，还显示
 新增 `research.organization` 作为工作台控制面的只读审计入口。它分别调用 `program`、`registry`、`strategy_catalog` 的现有校验，并额外检查：分支 ID 是否和策略目录一致、每个路线节点是否恰好属于一个分支、实验是否引用不存在的路线。当前检查结果为 `ready`：`9` 个分支、`135` 个路线节点、`75` 个实验、`9` 个策略目录分支全部一致；实验状态分布为 `35 audited / 18 blocked / 5 candidate / 3 exploration / 1 forward_locked / 13 rejected`。
 
 Dashboard 总控台显示组织一致性状态，`/api/organization` 提供原始报告。该层只防止研究记录漂移，不生成信号、不读取未来收益、不改变 Route A/B Gate。新增测试后全量测试为 `278/278`。
+
+## 16. 2026-12-26：工作台组织化与股票因子输入审计
+
+### 16.1 本轮新增
+
+- 新增 `research/factor_input_audit.py`：逐因子记录字段依赖、冻结快照哈希、预热期后的最早信号日、未来字段依赖和公司行为字段依赖。
+- 新增 `research/CN101-factor-input-audit.md`：固定目的、输入、检查项、当前结论和停止条件。
+- Dashboard 首页新增“Route B 股票因子输入审计”卡片，`/api/factor-input-audit` 和 `/api/state` 同步暴露机器可读摘要。
+- 全量研究单测从 `278` 增至 `280`，本轮新增审计测试全部通过。
+
+### 16.2 当前证据
+
+使用冻结快照 `20261215` 和 34 个已登记因子：
+
+- 29 个因子只依赖当前价格/交易输入层并通过输入层分类；
+- 4 个因子缺少当前输入；
+- 1 个因子实现尚未核验；
+- 当前注册表没有显式的未来字段依赖，也没有直接依赖 `adj_factor`、`split` 或 `dividend` 的因子；
+- 输入层通过不代表因子有 alpha，也不代表可以进入收益回测。
+
+### 16.3 决策
+
+Route B Global Gate 继续保持关闭。尚未补齐历史 `available_at`、经济证券连续性、公司行为语义、持有人权益和执行闭环前，不运行股票收益、Barra、MVO/HRP/HERC、机器学习或 Swan Beta 增量表现比较。本轮只完善审计边界和可观察工作台，没有制造新的收益结论。

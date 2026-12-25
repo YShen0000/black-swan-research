@@ -14,7 +14,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from . import (attribution, candidate_attribution, candidate_execution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
+from . import (attribution, candidate_attribution, candidate_execution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, factor_input_audit, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, paper_index, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                limit_gaps, paper_etf, performance, free_source_audit, route_b_official_extract, route_b_source_audit, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status, forward_preflight,
                cn92, organization, program,
@@ -52,7 +52,8 @@ VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), *HE
                                                        HERE/'PROGRAM.md', HERE/'program.json',
                                                        HERE/'strategy_catalog.json', HERE/'routes.json',
                                                        HERE/'branches.json', HERE/'experiments.json',
-                                                       HERE/'etf_distributions.csv', HERE/'dividend_notices.csv',
+                                                       HERE/'etf_distributions.csv', HERE/'dividend_notices.csv', HERE/'factor_input_audit.py',
+                                                       HERE/'CN101-factor-input-audit.md',
                                                        HERE/'studio.html']})
 PRESETS = {'CN21': ['DS', 'BR', 'RV', 'ML'], 'CN22': ['ML', 'FIX'], 'CN23': ['DS'], 'CN21MIX': ['DS', 'ML'],
            **{'CN21'+key: [key] for key in ('DS', 'BR', 'RV', 'ML')}}
@@ -522,6 +523,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(self.server.route_b_source_audit)
         if self.path == '/api/route-b-free-sources':
             return self.send(self.server.route_b_free_sources)
+        if self.path == '/api/factor-input-audit':
+            return self.send(self.server.factor_input_audit)
         if self.path == '/api/organization':
             return self.send(self.server.organization)
         if self.path == '/api/cn92':
@@ -539,6 +542,7 @@ class Handler(BaseHTTPRequestHandler):
                                   route_b_visibility=self.server.route_b_visibility,
                                   route_b_source_audit=self.server.route_b_source_audit,
                                   route_b_free_sources=self.server.route_b_free_sources,
+                                  factor_input_audit=self.server.factor_input_audit,
                                   organization=self.server.organization,
                                   route_a_status=route_a_status(),
                                   cn92=self.server.cn92,
@@ -757,6 +761,16 @@ def main():
             }
         server.route_b_free_sources = free_source_audit.audit()
         try:
+            server.factor_input_audit = json.loads(
+                (factor_input_audit.OUTPUT / 'summary.json').read_bytes()
+            )
+            server.factor_input_audit['status'] = 'ready'
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            server.factor_input_audit = {
+                'status': 'missing',
+                'decision': '股票因子输入审计尚未生成，请运行 python3 -m research.factor_input_audit',
+            }
+        try:
             server.cn92 = json.loads((ROOT/'cn92'/'CN92.json').read_bytes())
             server.cn92['status'] = 'ready'
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
@@ -782,7 +796,8 @@ def main():
                        '/program': HERE/'PROGRAM.md',
                        '/plans/CN51-sensitivity': HERE/'CN51-sensitivity-plan.md',
                        '/paper-etf': HERE/'PAPER_ETF.md', '/paper-index': HERE/'PAPER_INDEX.md',
-                       '/index-events': HERE/'INDEX_EVENTS.md'}
+                       '/index-events': HERE/'INDEX_EVENTS.md', '/docs/FACTOR_DATA': HERE/'FACTOR_DATA.md',
+                       '/docs/CN101-factor-input-audit': HERE/'CN101-factor-input-audit.md'}
         for node in server.routes:
             source = (HERE.parent/node['source']).resolve()
             if not source.is_relative_to(HERE.parent) or source.suffix != '.md' or not source.is_file():
