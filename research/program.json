@@ -389,6 +389,11 @@
       "date": "2026-12-25",
       "change": "对本机 FTShare `market.sqlite3` 做字段级和日期范围核验：表结构存在点时字段，但 `market_events` 起于 2021-02-25，`fundamental_events` 点时记录起于 2026-10-12，`security_status_events` 起于 2026-07-14，`market_snapshots` 起于 2026-07-10；Route B 历史要求从 2017-12-29 开始。",
       "decision": "确认 Route B 的核心问题是历史覆盖、身份连续性和持有人权益证据缺失，而不是简单的字段接线问题；继续保持 Global Gate 关闭。"
+    },
+    {
+      "date": "2026-12-25",
+      "change": "重新执行 Route A 纸面目标、整手执行审计和 Dashboard 定向测试；`paper_etf`、`paper_index`、`candidate_observation`、`candidate_execution` 与 `studio` 相关测试共 46 项通过。",
+      "decision": "确认现有纸面链路仍保持只读、下一交易日执行隔离、整手/停牌/涨跌停/现金约束和不可提前记录未来收益；不新增参数、不改写 CN14/CN83 锁定规则，等待合法前瞻封存窗口。"
     }
   ]
 }
