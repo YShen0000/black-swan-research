@@ -16,6 +16,7 @@ from typing import Any
 DEFAULT_DATE = "20260714"
 DEFAULT_CODE = "600000"
 PAGE_SIZE = 20
+DOCUMENTED_PARAMS = ("date", "stock_code", "page", "page_size")
 
 
 def _records(payload: Any) -> list[dict[str, Any]]:
@@ -86,6 +87,7 @@ def probe(api: Any, date: str = DEFAULT_DATE, code: str = DEFAULT_CODE) -> dict[
         "version": "route-b-ftshare-report-contract-v1",
         "scope": "read-only FTShare report_announcement_list contract; no research data import",
         "request": {"date": date, "code": code, "page": 1, "page_size": PAGE_SIZE},
+        "sdk_documented_params": list(DOCUMENTED_PARAMS),
         "variants": results,
         "server_filter_contract": bool(filtered),
         "available_at_rows": 0,

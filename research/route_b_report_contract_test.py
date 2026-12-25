@@ -16,6 +16,7 @@ class FakeAPI:
 class ReportContractTest(unittest.TestCase):
     def test_unknown_filter_names_are_not_admitted(self):
         report = probe(FakeAPI())
+        self.assertEqual(report["sdk_documented_params"], ["date", "stock_code", "page", "page_size"])
         rows = {item["variant"]: item for item in report["variants"]}
         self.assertEqual(rows["stock_code"]["rows"], 0)
         self.assertEqual(rows["sec_code"]["target_rows"], 0)
