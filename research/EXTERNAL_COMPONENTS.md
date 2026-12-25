@@ -10,8 +10,8 @@
 | QuantDinger | 架构参考 | 研究、执行、凭据和审计边界分离 | 不接海外券商/加密执行，不运行任意第三方代码 |
 | `a-share-quant-sim` | 结构参考，暂不复制代码 | 一个 strategy adapter 同时服务回测、walk-forward 和 paper；失败策略日志；滚动 walk-forward 接口 | 不使用其免费行情作为 canonical；不继承其股票池、费用或生存者处理假设 |
 | `QuantPilot` | 执行测试参考，暂不复制代码 | 事件驱动账本、T+1、100 股整手、下一交易日开盘成交、资金守恒和 look-ahead 测试 | 不引入 C++ 撮合核心；本项目先保持 FTShare + Python 参考撮合，避免双执行引擎漂移 |
-| `kill4rQ/A-share-backtester` | 报告与执行边界参考 | 将目标权重、实际成交、费用、公司行为和拒单原因拆成可审计产物 | 不接入 AKShare 行情、不继承其数据覆盖和身份假设；不作为 Route B 准入证据 |
-| `RobinHuang-1995/ai-investment-backtest-lab` | 防泄漏测试参考 | 明确下一交易日执行、样本外窗口和策略失败记录的最小接口 | 不接入其数据或模型；不把 AI 预测结果作为信号，不替代固定规则实验 |
+| [`kill4rQ/A-share-backtester`](https://github.com/kill4rQ/A-share-backtester) | 报告与执行边界参考 | 将目标权重、实际成交、费用、公司行为和拒单原因拆成可审计产物 | 不接入 AKShare 行情、不继承其数据覆盖和身份假设；不作为 Route B 准入证据 |
+| [`RobinHuang-SH/ai-investment-backtest-lab`](https://github.com/RobinHuang-SH/ai-investment-backtest-lab) | 防泄漏测试参考 | 明确下一交易日执行、样本外窗口和策略失败记录的最小接口 | 不接入其数据或模型；不把 AI 预测结果作为信号，不替代固定规则实验 |
 
 ## 当前工程决定
 
