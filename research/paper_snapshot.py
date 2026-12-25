@@ -12,9 +12,14 @@ def frozen_snapshot(asof):
     manifest_path = folder / 'cn01.json'
     source = folder / 'cn01.parquet'
     if not manifest_path.is_file() or not source.is_file():
+        available = sorted(
+            path.name for path in (ROOT / 'cache').iterdir()
+            if path.is_dir() and (path / 'cn01.json').is_file() and (path / 'cn01.parquet').is_file()
+        ) if (ROOT / 'cache').is_dir() else []
+        choices = ', '.join(available[-5:]) or 'none'
         raise ValueError(
             f'Frozen snapshot {asof} is missing; expected {source}. '
-            'Use a date with an existing cache or run research.freeze first.'
+            f'Available snapshots: {choices}. Use one of them or run research.freeze first.'
         )
     try:
         manifest = json.loads(manifest_path.read_text())
