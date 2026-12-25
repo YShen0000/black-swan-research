@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from . import forward_status
-from .studio import capital_adaptive_diagnostic, candidate_etf_diagnostic, paper_targets
+from .studio import capital_adaptive_diagnostic, candidate_etf_diagnostic, paper_targets, route_a_status
 
 
 class DashboardMarkupTest(unittest.TestCase):
@@ -64,6 +64,24 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('路线 B · 股票 / 多因子 / Swan β', html)
         self.assertIn('available_at', html)
         self.assertIn('routeAPerformance', html)
+
+    def test_route_a_status_aggregates_only_read_only_artifacts(self):
+        report = route_a_status()
+        self.assertEqual(report['protocol'], 'route-a-readiness-v1')
+        self.assertTrue(report['read_only'])
+        self.assertFalse(report['broker_order_submitted'])
+        self.assertFalse(report['future_returns_recorded'])
+        self.assertEqual(report['forward']['recorded_count'], 0)
+        self.assertEqual(report['paper']['target_groups'], 6)
+        self.assertEqual(report['candidate']['ledger_entries'], 1)
+        self.assertTrue(report['candidate']['ledger_consistent'])
+
+    def test_route_a_status_endpoint_and_home_card_are_wired(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn("self.path == '/api/route-a-status'", studio)
+        self.assertIn('state.route_a_status', html)
+        self.assertIn('ledger_consistent', studio)
 
     def test_capital_adaptive_diagnostic_verifies_csv_and_curve_hashes(self):
         report = capital_adaptive_diagnostic()

@@ -120,6 +120,87 @@ def paper_targets():
             'note': '冻结快照纸面目标；不代表当前行情，不连接券商，不提交订单。'}
 
 
+def route_a_status():
+    """Aggregate Route A readiness without creating signals or future returns."""
+    forward = forward_status.status_payload()
+    try:
+        paper = paper_targets()
+    except (OSError, ImportError, KeyError, ValueError, TypeError) as error:
+        paper = {'status': 'missing', 'error': f'{type(error).__name__}: {error}'}
+    try:
+        observation = json.loads((ROOT/'candidate_observation.json').read_bytes())
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        observation = {'status': 'missing'}
+    candidate = candidate_execution.latest()
+    ledger_path = ROOT/'candidate_execution_ledger.jsonl'
+    ledger = []
+    ledger_error = None
+    if ledger_path.is_file():
+        try:
+            ledger = [json.loads(line) for line in ledger_path.read_text(encoding='utf8').splitlines() if line.strip()]
+        except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
+            ledger_error = f'{type(error).__name__}: {error}'
+    matches = [row for row in ledger if row.get('signal') == candidate.get('signal')]
+    entry = matches[-1] if len(matches) == 1 else None
+    source_hash_match = bool(entry and entry.get('source_sha256') == candidate.get('output_sha256'))
+    signal_match = bool(entry and entry.get('signal') == candidate.get('signal'))
+    execution_match = bool(entry and entry.get('execution') == candidate.get('planned_execution'))
+    ledger_consistent = not ledger_error and len(matches) == 1 and source_hash_match and signal_match and execution_match
+    if forward['complete']:
+        readiness, decision = 'complete', 'CN14 前瞻档案已完成；仍需按独立准入 Gate 复核。'
+    elif forward['missing']:
+        readiness, decision = 'blocked', 'CN14 存在漏月；按规则不可补录，Route A 不能进入完整前瞻评价。'
+    else:
+        readiness, decision = 'wait', '等待首次真实 CN14 月末封存；当前只保存冻结目标和执行可行性，不记录未来收益。'
+    paper_targets_list = paper.get('targets', [])
+    return {
+        'protocol': 'route-a-readiness-v1',
+        'readiness': readiness,
+        'decision': decision,
+        'read_only': True,
+        'broker_order_submitted': False,
+        'future_returns_recorded': False,
+        'forward': {
+            'recorded_count': forward['recorded_count'],
+            'total': len(forward['months']),
+            'next_action': forward['next_action'],
+            'estimated_window': forward['estimated_window'],
+            'missing': forward['missing'],
+        },
+        'paper': {
+            'status': paper.get('status', 'ready'),
+            'snapshot': paper.get('snapshot'),
+            'signals': sorted({row.get('signal') for row in paper_targets_list if row.get('signal')}),
+            'executions': sorted({row.get('execution') for row in paper_targets_list if row.get('execution')}),
+            'target_groups': len(paper_targets_list),
+            'read_only': paper.get('read_only', True),
+            'broker_order_submitted': paper.get('broker_order_submitted', False),
+        },
+        'candidate': {
+            'status': candidate.get('status', 'ready'),
+            'signal': candidate.get('signal'),
+            'planned_execution': candidate.get('planned_execution'),
+            'policies': sorted(candidate.get('policies', {})),
+            'ledger_entries': len(ledger),
+            'matching_ledger_entries': len(matches),
+            'source_hash_match': source_hash_match,
+            'signal_match': signal_match,
+            'execution_match': execution_match,
+            'ledger_consistent': ledger_consistent,
+            'future_returns_recorded': candidate.get('future_returns_recorded', False),
+            'future_data_check': candidate.get('future_data_check'),
+            'ledger_error': ledger_error,
+        },
+        'observation': {
+            'status': observation.get('status', 'ready'),
+            'signal': observation.get('signal'),
+            'future_returns_recorded': observation.get('future_returns_recorded', False),
+            'broker_order_submitted': observation.get('broker_order_submitted', False),
+        },
+        'note': 'Route A readiness 只聚合已有冻结产物，不生成信号、不读取未来收益、不提交订单。',
+    }
+
+
 def capital_adaptive_diagnostic(key=None):
     report_path = ROOT / 'capital_adaptive_replay.json'
     csv_path = ROOT / 'capital_adaptive_replay.csv'
@@ -365,6 +446,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({'error': '候选前瞻快照尚未生成，请运行 python3 -m research.candidate_observation'}, code=409)
         if self.path == '/api/candidate-execution':
             return self.send(candidate_execution.latest())
+        if self.path == '/api/route-a-status':
+            return self.send(route_a_status())
         if self.path == '/api/candidate-attribution':
             try:
                 return self.send(candidate_attribution.read())
@@ -393,6 +476,7 @@ class Handler(BaseHTTPRequestHandler):
                                   route_b_rights_evidence=self.server.route_b_rights_evidence,
                                   route_b_official_extract=self.server.route_b_official_extract,
                                   route_b_visibility=self.server.route_b_visibility,
+                                  route_a_status=route_a_status(),
                                   cn92=self.server.cn92,
                                   candidate_observation=self.server.candidate_observation, models=lab.MODELS,
                                   jobs=records('job'), notes=records('note'), version=VERSION,

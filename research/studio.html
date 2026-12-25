@@ -836,11 +836,18 @@
           const candidates = ['CN82', 'CN83', 'CN84'].map(id => byId.get(id)).filter(Boolean)
           const rights = state.route_b_rights_evidence || {}
           const gate = state.identity_gate || {}
+          const routeA = state.route_a_status || {}
+          const forward = routeA.forward || {}
+          const paper = routeA.paper || {}
+          const candidate = routeA.candidate || {}
+          const readinessLabel = {wait:'等待首次封存', blocked:'存在漏月', complete:'档案完成'}[routeA.readiness] || '状态不可用'
           root.innerHTML = `<div class="row spread"><div><h2>研究路线状态</h2><small>路线状态先于收益排名；受阻分支不会生成伪回测结果。</small></div><a href="/roadmap-ab" target="_blank">查看路线图 ↗</a></div>
             <div class="route-grid">
               <article class="route-card"><div class="row spread"><h3>路线 A · ETF / 指数 / 风险预算</h3>${tag('前瞻观察')}</div>
                 <div class="route-kpi">${candidates.length ? candidates.map(item => esc(item.id)).join(' · ') : '候选尚未登记'}</div>
                 <small>固定 CN82、CN83、CN84，不调参；每月封存信号、整手目标、现金、成本与同期 benchmark。</small>
+                <small class="route-readiness"><b>${esc(readinessLabel)}</b> · CN14 ${Number(forward.recorded_count || 0)}/${Number(forward.total || 0)} · 下一窗口 ${esc(forward.estimated_window || '—')}<br>
+                  paper ${esc(String(paper.snapshot || '—'))} · candidate ${esc(String(candidate.signal || '—'))} → ${esc(String(candidate.planned_execution || '—'))} · ledger ${Number(candidate.ledger_entries || 0)} 条${candidate.ledger_consistent ? '，一致' : '，待核对'}</small>
                 <button class="chip" id="routeAPerformance">打开路线 A 曲线 →</button></article>
               <article class="route-card"><div class="row spread"><h3>路线 B · 股票 / 多因子 / Swan β</h3>${tag('Gate 阻塞')}</div>
                 <div class="route-kpi">available_at ${Number(rights.available_at_rows || 0).toLocaleString()} / ${Number(rights.rows || 0).toLocaleString()}</div>
