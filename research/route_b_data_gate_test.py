@@ -20,13 +20,22 @@ class RouteBDataGateTest(unittest.TestCase):
             pd.DataFrame(columns=["symbol"]).to_csv(root / "cn44.csv", index=False)
             pd.DataFrame([{"old_code": "000001", "new_code": "000001", "market": "SZ"}]).to_parquet(root / "timeline.parquet")
             pd.DataFrame({"symbol": ["000001.SZ"]}).to_parquet(root / "limits.parquet")
+            pd.DataFrame([
+                {"symbol": "000001.SZ", "event_type": "STATUS_CHANGE", "event_date": "20200101",
+                 "available_at": None, "source": "test"},
+                {"symbol": "600000.SH", "event_type": "STATUS_CHANGE", "event_date": "20200101",
+                 "available_at": "2019-12-31", "source": "test"},
+            ]).to_csv(root / "identity.csv", index=False)
             report, detail = audit({
                 "selection": selection, "cn43": root / "cn43.csv", "cn44": root / "cn44.csv",
                 "timeline": root / "timeline.parquet", "limits": root / "limits.parquet",
+                "identity_events": root / "identity.csv",
             })
             self.assertEqual(report["decision"].split(":", 1)[0], "blocked")
             self.assertEqual(detail.set_index("symbol").at["000001.SZ", "decision"], "block")
             self.assertEqual(detail.set_index("symbol").at["600000.SH", "decision"], "isolate")
+            self.assertEqual(report["gap_counts"]["available_at_missing"], 1)
+            self.assertEqual(report["gap_counts"]["security_identity_missing"], 0)
 
 
 if __name__ == "__main__":

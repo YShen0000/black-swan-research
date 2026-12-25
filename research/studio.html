@@ -891,6 +891,8 @@
               palette[label] = ['#a55b14', '#8b5a2b', '#b07d3c'][index % 3]
               if (series[label].length !== days.length) throw Error(`${reference} 净值长度与公共起点不一致`)
             })
+            const focusKeys = keys.filter(key => ['候选', '探索'].includes(data.strategies[key][1]))
+            const shownKeys = new Set((focusKeys.length ? focusKeys : keys).slice(0, 12))
             const rows = keys.map(key => {
               const row = data.accounts[key]
               const base = data.accounts[row.benchmark]
@@ -904,22 +906,31 @@
                 <td>${esc(registered?.benchmark_keys?.join('、') || row.benchmark)}</td></tr>`
             }).join('')
             const controls = [...keys, ...benchmarkKeys.map(reference => `benchmark · ${reference}`)].map(key =>
-              `<label style="color:${palette[key]}"><input type="checkbox" data-home-curve="${esc(key)}" checked>${esc(key)}</label>`
+              `<label style="color:${palette[key]}"><input type="checkbox" data-home-curve="${esc(key)}" ${key.startsWith('benchmark · ') || shownKeys.has(key) ? 'checked' : ''}>${esc(key)}</label>`
             ).join('')
             root.innerHTML = `<div class="row spread"><div><h2>策略研究台 · 净值与同期 benchmark</h2>
-                <small>${keys.length} 条逐日策略曲线 · ${isoDay(start)} 起 · ${labels[scenario]} · ${capital/10000} 万元</small></div>
-                <button class="chip" id="openPerformance">查看完整策略页 →</button></div>
+                <small>${keys.length} 条逐日策略曲线 · ${benchmarkKeys.length} 个 benchmark · ${isoDay(start)} 起 · ${labels[scenario]} · ${capital/10000} 万元</small></div>
+                <div class="row"><button class="chip" id="homeFocus">候选/探索</button><button class="chip" id="homeAll">全部曲线</button><button class="chip" id="openPerformance">查看完整策略页 →</button></div></div>
               <div class="row legend">${controls}</div><div id="homeOverviewPlot"></div><small id="homeOverviewCursor"></small>
               <div class="scroll"><table><thead><tr><th>策略</th><th>状态</th><th>年化</th><th>最大回撤</th><th>相对 benchmark</th><th>benchmark</th></tr></thead><tbody>${rows}</tbody></table></div>
               <small>曲线是费后账户净值；橙色系曲线按各策略实际绑定的 benchmark 分组；相对 benchmark 为同期终值差，不把无曲线实验伪造为已回测结果。无曲线实验见下方“策略档案”。</small>`
-            $('openPerformance').onclick = () => show('performance')
-            root.querySelectorAll('[data-home-curve]').forEach(box => box.onchange = () => {
+            const renderHomeCurves = () => {
               const visible = Object.fromEntries(Object.entries(series).filter(([key]) =>
                 key.startsWith('benchmark · ') || root.querySelector(`[data-home-curve="${CSS.escape(key)}"]`)?.checked
               ))
               curveChart(days, visible, palette, '', false, 'benchmark ·', 'homeOverviewPlot', 'homeOverviewCursor')
-            })
-            curveChart(days, series, palette, '', false, 'benchmark ·', 'homeOverviewPlot', 'homeOverviewCursor')
+            }
+            $('openPerformance').onclick = () => show('performance')
+            $('homeFocus').onclick = () => {
+              root.querySelectorAll('[data-home-curve]').forEach(box => { box.checked = box.dataset.homeCurve.startsWith('benchmark · ') || shownKeys.has(box.dataset.homeCurve) })
+              renderHomeCurves()
+            }
+            $('homeAll').onclick = () => {
+              root.querySelectorAll('[data-home-curve]').forEach(box => { box.checked = true })
+              renderHomeCurves()
+            }
+            root.querySelectorAll('[data-home-curve]').forEach(box => box.onchange = renderHomeCurves)
+            renderHomeCurves()
           } catch (reason) {
             if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>策略净值总览暂不可用</b> · ${esc(reason.message)}<br>请运行 <code>python3 -m research.performance</code> 重建净值缓存。</div>`
           }
