@@ -12,7 +12,7 @@ python3 -m research.paper_etf \
   --frozen
 ```
 
-`--asof` 必须是已完成交易日；工具会使用该日期之前最近一个完整月末作为信号日。`--capital` 只决定资金档和可买 ETF 池，不能把不足一手的理论目标强行变成成交。输出 CSV 和 JSON 位于 `research/output/`。
+`--asof` 必须是已完成交易日，并且在 `--frozen` 模式下必须对应一个已有的 `research/output/cache/<asof>/cn01.json` 和 `cn01.parquet` 快照；工具会使用该日期之前最近一个完整月末作为信号日。`--capital` 只决定资金档和可买 ETF 池，不能把不足一手的理论目标强行变成成交。输出 CSV 和 JSON 位于 `research/output/`。
 
 ## 带当前持仓预览
 

@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from . import etf_pools, paper, pool_backtest as pool, pool_clock
+from . import etf_pools, paper, paper_snapshot, pool_backtest as pool, pool_clock
 from .freeze import ETFS, ROOT, candles, digest
 
 MIN_HISTORY = 260
@@ -29,9 +29,7 @@ def inputs(asof: str, *, frozen: bool = False) -> tuple[pd.DataFrame, list[str],
         raise ValueError("Use a completed date after 16:00 Shanghai time")
     begin = (end - timedelta(days=520)).strftime("%Y%m%d")
     if frozen:
-        folder = ROOT / "cache" / asof
-        manifest = json.loads((folder / "cn01.json").read_text())
-        source = folder / "cn01.parquet"
+        _, manifest, source = paper_snapshot.frozen_snapshot(asof)
         calendar = list(manifest["calendar"])
         if manifest["end"] != asof or calendar[-1] != asof or digest(source) != manifest["sha256"]:
             raise ValueError("Frozen ETF snapshot mismatch")

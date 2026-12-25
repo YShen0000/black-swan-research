@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from . import index_support, index_t, index_track, paper
+from . import index_support, index_t, index_track, paper, paper_snapshot
 from .freeze import ROOT, candles, digest
 
 INDEX = index_track.INDEX
@@ -35,9 +35,7 @@ def inputs(asof: str, *, frozen: bool = False) -> tuple[pd.DataFrame, list[str],
     if end > today.date() or (end == today.date() and today.hour < 16):
         raise ValueError("Use a completed execution day after 16:00 Shanghai time")
     if frozen:
-        folder = ROOT / "cache" / asof
-        manifest = json.loads((folder / "cn01.json").read_text())
-        source = folder / "cn01.parquet"
+        _, manifest, source = paper_snapshot.frozen_snapshot(asof)
         calendar = list(manifest["calendar"])
         if manifest["end"] != asof or digest(source) != manifest["sha256"]:
             raise ValueError("Frozen ETF snapshot mismatch")

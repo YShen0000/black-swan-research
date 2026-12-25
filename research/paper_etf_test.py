@@ -31,6 +31,10 @@ class PaperEtfTest(unittest.TestCase):
         self.assertTrue(report["read_only"])
         self.assertIn("symbol", table)
 
+    def test_missing_frozen_snapshot_has_actionable_error(self):
+        with self.assertRaisesRegex(ValueError, "Frozen snapshot 19000101 is missing"):
+            paper_etf.build_preview("19000101", 10000, "P0", frozen=True)
+
 
 if __name__ == "__main__":
     unittest.main()
