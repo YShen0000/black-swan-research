@@ -92,7 +92,7 @@ python3 -m research.forward_preflight
 - A 股股票按整手撮合，排除北交所和 ST，允许空仓，不使用两融、杠杆或期权；
 - 资金量决定实际可成交席位，理论持仓数量不是硬编码目标；
 - Route B Gate 未通过前，任何股票因子或 Swan β 结果都只能作为研究草稿，不能当作策略表现；
-- 外部项目只能提供可替换的研究组件或架构参考，不能替代 FTShare canonical 数据和本地执行账本。
+- 外部项目只能提供可替换的研究组件或架构参考，不能替代 FTShare canonical 数据和本地执行账本；采用/拒绝边界见 [`EXTERNAL_COMPONENTS.md`](EXTERNAL_COMPONENTS.md)。
 
 ## 研究记录位置
 

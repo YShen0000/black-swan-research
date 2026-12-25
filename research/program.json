@@ -178,6 +178,18 @@
       "decision": "borrow_architecture",
       "role": "研究/执行隔离、任务版本和审计边界参考",
       "boundary": "不接海外券商/加密执行，不运行任意第三方代码"
+    },
+    {
+      "id": "a-share-quant-sim",
+      "decision": "borrow_architecture",
+      "role": "统一 strategy adapter、回测/walk-forward/paper 共用路径、失败策略日志",
+      "boundary": "不使用其免费行情、股票池、费用或生存者处理；不替代 FTShare canonical 数据"
+    },
+    {
+      "id": "QuantPilot",
+      "decision": "borrow_tests",
+      "role": "事件账本、T+1/整手、资金守恒和 look-ahead 防线的测试参考",
+      "boundary": "不引入 C++ 撮合核心；本项目保持 FTShare + Python 参考撮合，避免双执行引擎漂移"
     }
   ],
   "review_log": [
@@ -325,6 +337,11 @@
       "date": "2026-12-25",
       "change": "将 Route B 384 个实际选股样本的分层证据审计接入 research.health 和首页路线卡，显示 admit/isolate/block、available_at 缺口和公司行为缺口。",
       "decision": "证据可视化不等于准入：107 个样本只代表该审计层没有已知阻塞，252 个隔离、25 个阻塞，available_at 仍缺 9,772 条；Route B Global Gate 保持关闭，不运行股票收益回测。"
+    },
+    {
+      "date": "2026-12-25",
+      "change": "完成外部 A 股研究/执行项目审查，新增 EXTERNAL_COMPONENTS.md，登记 a-share-quant-sim 和 QuantPilot 的可借鉴边界。",
+      "decision": "只借用统一策略适配器、失败记录和执行测试思想，不新增运行时依赖，不替换 FTShare canonical 数据或本地 A 股执行账本。"
     }
   ]
 }
