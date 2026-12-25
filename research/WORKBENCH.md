@@ -1,0 +1,98 @@
+# 研究工作台总览
+
+这份文件是研究项目的单一导航入口。它只记录已经落地、可以复核的结构和状态；候选想法、未通过的分支和未来计划仍保留在各自的 `CNxx` 记录中，不在这里混成结论。
+
+## 当前状态
+
+| 层级 | 状态 | 含义 |
+|---|---|---|
+| 研究基建 M0 | complete | 数据快照、实验注册、资金档执行、证据登记和 Dashboard 已连接 |
+| Route A | active | ETF/指数/风险预算候选已冻结，等待真实 CN14 前瞻窗口 |
+| Route B | blocked | 股票身份、`available_at`、经济证券连续性、公司行为和持有人权益证据未闭环 |
+| 组件适配 | active | PyPortfolioOpt 复用；Qlib/QuantDinger 只借鉴架构；不绕过 FTShare 和 A 股撮合 |
+| 多策略融合 | planned | 只有独立机制通过历史、执行和前瞻 Gate 后才启动 |
+
+## 系统结构
+
+```text
+FTShare / 外部交叉证据
+        ↓
+点时数据合同与冻结快照
+        ↓
+分支信号（ETF、指数、趋势、因子、红利、反转、ML、Swan β）
+        ↓
+目标仓位与现金预算
+        ↓
+公共风险约束（波动、回撤、集中度、行业、流动性）
+        ↓
+A 股执行器（整手、停牌、涨跌停、费用、延迟、未成交）
+        ↓
+账户净值、benchmark、归因、压力测试
+        ↓
+冻结规则后的真实前瞻 / 纸面观察
+        ↓
+通过独立 Gate 后才允许融合或上线
+```
+
+## 工作台能做什么
+
+启动：
+
+```bash
+python3 -m research.studio
+```
+
+打开 `http://127.0.0.1:8876/`。首页按以下顺序组织：
+
+1. **策略研究台**：已接入的逐日净值、各策略绑定的 benchmark、年化、最大回撤和相对收益；不同起点的 benchmark 不混画。
+2. **策略档案**：全部登记实验，包括没有逐日曲线的 blocked、candidate、rejected 分支；无曲线的实验不会被伪造成回测结果。
+3. **路线 A/B 状态**：当前阶段、下一动作、数据缺口和准入 Gate。
+4. **数据与证据检查**：FTShare 快照、身份矩阵、公司行为矩阵、Route B Global Gate 和组织一致性。
+5. **实验室与研究导图**：查看历史尝试、固定规则、停止条件和失败原因；新实验先登记再运行。
+
+当前性能缓存经过源码指纹校验后可提供：
+
+- `10,000 / 100,000 / 1,000,000` 元三个资金档；
+- `base / stress / delay` 三种执行情景；
+- 53 条策略曲线、对应 benchmark 和逐日 CSV 导出；
+- 只有通过数据和执行边界的 ETF/指数历史候选进入正式净值页。
+
+## 日常复核顺序
+
+```bash
+python3 -m research.organization
+python3 -m research.catalog
+python3 -m research.sources
+python3 -m research.route_b_gate
+python3 -m research.performance
+python3 -m research.forward_preflight
+```
+
+其中：
+
+- `organization` 只检查 `program / branches / routes / experiments / strategy_catalog` 是否一致；
+- `catalog` 和 `sources` 检查数据文件、覆盖区间、哈希和来源边界；
+- `route_b_gate` 决定股票收益、Barra、优化器、ML 和 Swan β 是否可以运行；
+- `performance` 只重建已登记、已冻结的派生净值，不会产生新的信号；
+- `forward_preflight` 只检查真实 CN14 是否到达合法封存窗口，不补录未来收益。
+
+## 研究边界
+
+- 历史回放、纸面目标和真实前瞻收益严格分开；
+- 所有规则必须先锁定，不能根据 COVID 或单个危机窗口事后调参；
+- A 股股票按整手撮合，排除北交所和 ST，允许空仓，不使用两融、杠杆或期权；
+- 资金量决定实际可成交席位，理论持仓数量不是硬编码目标；
+- Route B Gate 未通过前，任何股票因子或 Swan β 结果都只能作为研究草稿，不能当作策略表现；
+- 外部项目只能提供可替换的研究组件或架构参考，不能替代 FTShare canonical 数据和本地执行账本。
+
+## 研究记录位置
+
+- 总体目标、里程碑和复盘：`program.json`、`PROGRAM.md`
+- 路线和分支边界：`ROADMAP_AB.md`、`branches.json`、`routes.json`
+- 实验登记和停止条件：`experiments.json`、`PROTOCOL.md`
+- 组件合同和资金档：`strategy_catalog.json`、`ARCHITECTURE.md`
+- 单个研究问题：`CNxx-plan.md` 与 `CNxx.md`
+- 代码运行结果：`research/output/`
+- Dashboard 服务：`studio.py`、`studio.html`
+
+每完成一个阶段，都要同时更新代码、对应 `CNxx` 复盘、`program.json` 的 `review_log`、必要的测试和 Dashboard；失败分支不删除，只标记为 `rejected` 或 `blocked` 并写明原因。
