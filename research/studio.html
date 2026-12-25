@@ -936,7 +936,8 @@
             if (token !== epoch || !root.isConnected) return
             const keys = Object.keys(data.strategies || {})
             if (!keys.length) throw Error('尚未接入可回放策略净值')
-            const coverage = new Map((state.performance_coverage || []).map(item => [item.id, item]))
+            const coverageRows = state.performance_coverage || []
+            const coverage = new Map(coverageRows.map(item => [item.id, item]))
             const start = keys.map(key => data.accounts[key].start).sort().at(-1)
             const startIndex = data.days.indexOf(start)
             if (startIndex < 0) throw Error('策略公共起点不在交易日序列中')
@@ -961,8 +962,8 @@
             })
             const focusKeys = keys.filter(key => ['候选', '探索'].includes(data.strategies[key][1]))
             const shownKeys = new Set((focusKeys.length ? focusKeys : keys).slice(0, 12))
-            const registeredCoverage = coverage.filter(item => item.status !== 'legacy_unregistered')
-            const coveredExperiments = coverage.filter(item => item.curve_available).length
+            const registeredCoverage = coverageRows.filter(item => item.status !== 'legacy_unregistered')
+            const coveredExperiments = coverageRows.filter(item => item.curve_available).length
             const uncoveredExperiments = registeredCoverage.filter(item => !item.curve_available).length
             const rows = keys.map(key => {
               const row = data.accounts[key]
