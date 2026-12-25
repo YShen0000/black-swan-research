@@ -10,9 +10,17 @@
 - Route B schema inventory 已纳入审计：当前 catalog 共 34 张表，候选时点字段只有 `fundamental_events.available_at` 和 `market_events.effective_at`；schema 指纹为 `2c72551b48466ef49fc69d6bb7b509660620e53e59ba1de77036213ac2c94347`。这证明扫描范围完整，但不把字段语义扩大为公告可见时间或账户权益。
 - Dashboard 当前实际加载 `76` 个实验、`136` 个路线节点和 `9` 个分支；这些数量以 `/api/state` 当前返回为准，历史日期段中的旧数量不回写。
 - 最新 FTShare 只读纸面预演曾因 Arrow 数值/字符串列未归一化而失败；现已在 `index_volume` 公共计算入口修复并加入回归测试。`VP/1 万元`与`S/10 万元`预演均成功，分别返回全现金和 `50% 510300.SH + 50% 现金`，均未下单。
-- 修复源码后已重建性能缓存：9 个情景文件通过指纹校验，Dashboard `/api/performance-status` 返回 `ready=true`，当前有 19 条逐日曲线；这是派生缓存恢复，不是新增收益样本。
+- 修复源码后已重建性能缓存：9 个情景文件通过指纹校验，Dashboard `/api/performance-status` 返回 `ready=true`，当前有 19 个实验组、53 条策略账户逐日曲线；这是派生缓存恢复，不是新增收益样本。
 - CN64 重跑后与 `INDEX_T.md` 完全一致：VP v3 的 210 个共振日和三档基础结果未改变；确认类型修复没有引入策略变化，停止继续搜索成交额阈值、共振数量或冷却期。
 - 决定不扩展新的股票模型或参数搜索；A 线保持冻结等待真实窗口，B 线继续只做证据闭环。
+
+## 2026-12-26 运行态验收
+
+- 只读运行检查通过：`organization=ready`、`health=ready`、性能缓存 `9/9` 文件有效；全套测试为 `306 passed, 9 subtests passed`。
+- 首页 `/api/state` 实际返回 `76` 个实验、`136` 个路线节点、`9` 个分支；策略表现页返回 `19` 个实验组和 `53` 条账户曲线，并按每条曲线绑定的 benchmark 做同起点比较。
+- `forward_preflight` 仍为 `wait`，没有写入信号、未来收益或订单；下一合法窗口仍是 `2026-12-31 16:00 Asia/Shanghai`。
+- `route_b_gate` 仍为 `allowed=false`，共 `8` 个阻塞原因；不运行股票收益、Barra、MVO、HRP/HERC、ML 或 Swan β 的正式收益回测。
+- 免费交叉源审计为 `partial`，当前 `2` 个文件可读，但 `route_b_admission=false`；外部文件只做证据交叉核验，不替代 FTShare 的点时、身份和持有人权益链。
 
 ## 2026-12-26 身份证据矩阵与工作台收口
 
