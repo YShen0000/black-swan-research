@@ -84,6 +84,7 @@
     {"date": "2026-12-25", "change": "统一复盘 Route A 已冻结候选：百万档 CN82=5.95%/19.60%（年化/最大回撤）、CN83=5.47%/12.59%、CN84=5.72%/14.58%；10 万和 1 万档的排序方向一致但受整手和现金影响。", "decision": "CN83 是低回撤组件而非健康收益策略，CN82 是收益/风险对照，CN84 是固定组合对照；CN14 继续按事前锁定的 V 主观察和 L/R/H 对照做真实前瞻，不从历史曲线挑最优规则。"},
     {"date": "2026-12-26", "change": "重新运行 CN14 preflight、Route B Global Gate、FTShare catalog 覆盖审计和免费补证审计；Dashboard 当前实际加载 75 个实验、135 个路线节点、9 个分支。", "decision": "CN14 仍为 wait，预计窗口为 2026-12-31 16:00 Asia/Shanghai，不补录未来收益；Route B 仍 blocked，catalog 的历史覆盖、available_at、经济证券连续性和持有人权益证据仍不足；不放行股票收益、Barra、优化器、ML 或 Swan Beta 回测。"},
     {"date": "2026-12-26", "change": "最新 FTShare 只读纸面预演暴露 Arrow 数值/字符串列未在事件计算前归一化的问题；修复 index_volume 的公共数值边界并加入回归测试，现有全量测试为 266/266。VP 1 万元和 S 10 万元预演均成功，均为只读且未提交订单。", "decision": "这是数据适配和执行链修复，不是收益结论。VP 当前信号日为 20261224、执行日为 20261225，1 万元目标为全现金；S 为 50% 510300.SH + 50% 现金。保留该结果作可执行性证据，不改变 Route A 候选规则或 CN14 前瞻协议。"},
-    {"date": "2026-12-26", "change": "修复源码后按协议重建 `python3 -m research.performance`；9 个性能情景文件通过指纹校验，Dashboard `/api/performance-status` 返回 `ready=true`，性能覆盖恢复为 19 条逐日曲线。", "decision": "性能缓存是派生构件，不是新的回测样本；源码变更后必须先重建再解读曲线，当前策略结果和 benchmark 绑定保持不变。"}
+    {"date": "2026-12-26", "change": "修复源码后按协议重建 `python3 -m research.performance`；9 个性能情景文件通过指纹校验，Dashboard `/api/performance-status` 返回 `ready=true`，性能覆盖恢复为 19 条逐日曲线。", "decision": "性能缓存是派生构件，不是新的回测样本；源码变更后必须先重建再解读曲线，当前策略结果和 benchmark 绑定保持不变。"},
+    {"date": "2026-12-26", "change": "重跑 CN64 `python3 -m research.index_volume` 验证类型修复；版本仍为 `CN64-v3-VP`，历史窗口 `2017-10-30` 至 `2026-12-15`，210 个共振日，三档基础年化/最大回撤与既有 `INDEX_T.md` 完全一致。", "decision": "这是兼容性修复而不是策略优化；VP 的既有低仓位/低收益结论保持不变，不重新搜索放量阈值、共振数量或冷却期。"}
   ]
 }
