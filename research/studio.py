@@ -17,7 +17,7 @@ import pandas as pd
 from . import (attribution, candidate_attribution, candidate_execution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, factor_input_audit, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, paper_index, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                limit_gaps, paper_etf, performance, free_source_audit, route_b_official_extract, route_b_source_audit, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status, forward_preflight,
-               cn92, organization, program, route_b_gate,
+               cn92, organization, program, route_b_gate, identity_evidence_matrix,
                cn76_holdout)
 from .forward import checksum
 from .freeze import ROOT, digest
@@ -494,6 +494,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(json.loads((ROOT/'identity_gate'/'identity_gate.json').read_bytes()))
             except (OSError, ValueError, TypeError, json.JSONDecodeError):
                 return self.send({'error': '身份数据门尚未生成，请运行 python3 -m research.identity_gate'}, code=409)
+        if self.path == '/api/identity-evidence-matrix':
+            try:
+                summary = json.loads((ROOT/'identity_evidence_matrix'/'summary.json').read_bytes())
+                rows = pd.read_csv(ROOT/'identity_evidence_matrix'/'identity_evidence_matrix.csv').to_dict('records')
+                return self.send(dict(summary=summary, rows=rows, read_only=True))
+            except (OSError, ValueError, TypeError, json.JSONDecodeError):
+                return self.send({'error': '身份逐项证据矩阵尚未生成，请运行 python3 -m research.identity_evidence_matrix'}, code=409)
         if self.path == '/api/candidate-observation':
             try:
                 return self.send(json.loads((ROOT/'candidate_observation.json').read_bytes()))
@@ -539,6 +546,7 @@ class Handler(BaseHTTPRequestHandler):
                                   registry_hash=REGISTRY_HASH, data_health=self.server.data_health,
                                   source_health=self.server.source_health, identity=self.server.identity,
                                   identity_gate=self.server.identity_gate,
+                                  identity_evidence_matrix=self.server.identity_evidence_matrix,
                                   route_b_rights_evidence=self.server.route_b_rights_evidence,
                                   route_b_official_extract=self.server.route_b_official_extract,
                                   route_b_visibility=self.server.route_b_visibility,
@@ -725,6 +733,15 @@ def main():
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             server.identity_gate = {'status': 'missing', 'decision': '身份数据门尚未生成'}
         try:
+            server.identity_evidence_matrix = json.loads(
+                (ROOT/'identity_evidence_matrix'/'summary.json').read_bytes()
+            )
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            server.identity_evidence_matrix = {
+                'status': 'missing',
+                'decision': '身份逐项证据矩阵尚未生成',
+            }
+        try:
             server.route_b_rights_evidence = json.loads(
                 (ROOT/'route_b_rights_evidence'/'summary.json').read_bytes()
             )
@@ -792,6 +809,7 @@ def main():
                        '/roadmap-ab': HERE/'ROADMAP_AB.md',
                        '/identity-sample-audit': HERE/'IDENTITY_SAMPLE_AUDIT.md',
                        '/identity-gate': HERE/'IDENTITY_GATE.md',
+                       '/identity-evidence-matrix': HERE/'IDENTITY_EVIDENCE_MATRIX.md',
                        '/external-components': HERE/'EXTERNAL_COMPONENTS.md',
                        '/registry': HERE/'experiments.json', '/catalog': HERE/'strategy_catalog.json',
                        '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md',

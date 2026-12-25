@@ -14,6 +14,13 @@
 - CN64 重跑后与 `INDEX_T.md` 完全一致：VP v3 的 210 个共振日和三档基础结果未改变；确认类型修复没有引入策略变化，停止继续搜索成交额阈值、共振数量或冷却期。
 - 决定不扩展新的股票模型或参数搜索；A 线保持冻结等待真实窗口，B 线继续只做证据闭环。
 
+## 2026-12-26 身份证据矩阵与工作台收口
+
+- 新增 `research/identity_evidence_matrix.py`，将固定 10 对 Route B 代码变更样本拆成逐项证据矩阵；明确区分代码时间线事实、公告标题线索、公告正文、`published_at`、`available_at`、经济证券连续性、持有人权益和可卖证据。
+- 矩阵已接入 `/api/identity-evidence-matrix`、`/api/state` 和首页数据检查，并保留 `research/IDENTITY_EVIDENCE_MATRIX.md` 作为解释入口。
+- 运行结果：时间线 `10/10`，强标题线索 `2/10`，公告正文核验 `0/10`，`available_at` `0/10`，经济证券连续性 `0/10`，持有人权益证据 `0/10`，允许映射 `0/10`。
+- 这一步只改善证据组织和审计可读性，不生成股票收益、Barra、优化器、ML 或 Swan Beta 结论；Route B Global Gate 继续关闭。
+
 ## 2026-12-26 工作台纸面指数链路补齐
 
 - `research.paper_index.build_preview` 现在提供不落盘的只读目标构造；CLI `run` 复用同一入口，避免 Dashboard 和命令行出现两套规则。

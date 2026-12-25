@@ -253,6 +253,11 @@
       "date": "2026-12-26",
       "change": "新增 organization-audit-v1，只读交叉核验 program、branches、routes、experiments 和 strategy_catalog，并接入 Dashboard 总控台与 /api/organization。当前 9 个分支、135 个路线节点、75 个实验和 9 个策略目录分支全部一致。",
       "decision": "组织一致性成为进入后续研究前的基础检查；它不生成信号、不读取未来收益、不改变任何策略或准入 Gate。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "新增 Route B 身份逐项证据矩阵：固定 10 对代码变更样本逐行列出时间线、公告标题线索、正文/发布时间/available_at、经济证券连续性、持有人权益和可卖证据；接入 /api/identity-evidence-matrix 与首页数据检查。",
+      "decision": "矩阵只整理证据，不做经济证券推断；当前 10/10 继续隔离，available_at=0、经济连续性=0、mapping_allowed=0，Route B Global Gate 保持关闭。"
     }
   ]
 }
