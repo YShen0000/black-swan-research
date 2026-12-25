@@ -38,6 +38,16 @@ class RouteBRightsEvidenceTest(unittest.TestCase):
         self.assertTrue(table.published_at.isna().all())
         self.assertTrue(table.availability_status.eq("unproven").all())
 
+    def test_compact_numeric_dates_are_calendar_dates_not_nanoseconds(self):
+        large = self._table().iloc[0:0].copy()
+        large = pd.DataFrame([{"symbol": "600000.SH", "day": 20211231, "factor": 2.0}])
+        table = assemble(large, pd.DataFrame(columns=["old_code", "new_code", "market", "change_date"]),
+                         pd.DataFrame(columns=["stock_code", "announcement_time"]),
+                         pd.DataFrame(columns=["symbol", "exchange", "ex_date"]),
+                         pd.DataFrame(columns=["symbol", "exchange", "record_date"]),
+                         pd.DataFrame(columns=["symbol", "exchange", "date"]), self.sources)
+        self.assertEqual(table.iloc[0].effective_date, pd.Timestamp("2021-12-31"))
+
     def test_no_code_merge_or_account_allocation(self):
         table = self._table()
         codes = table.loc[table.event_type.eq("CODE_CHANGE"), "symbol"].tolist()

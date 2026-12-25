@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -48,7 +49,11 @@ def _symbol(code: object, exchange: object = "") -> str:
 
 
 def _date(value: object) -> pd.Timestamp:
-    parsed = pd.to_datetime(value, errors="coerce")
+    text = str(value).strip()
+    if re.fullmatch(r"\d{8}(?:\.0)?", text):
+        parsed = pd.to_datetime(text[:8], format="%Y%m%d", errors="coerce")
+    else:
+        parsed = pd.to_datetime(value, errors="coerce")
     if pd.isna(parsed):
         return pd.NaT
     return pd.Timestamp(parsed).normalize()

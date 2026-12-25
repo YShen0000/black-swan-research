@@ -278,6 +278,11 @@
       "date": "2026-12-25",
       "change": "CN43/CN44 公司行为矩阵接入 `rights_issue.parquet`，按记录日、缴款结束日和上市日判断配股日程是否覆盖异常窗口，并保留 `company_action_fact` 与账户权益证据的分离。",
       "decision": "15 个大缺口中 14 个有公司层行为事实、7 个有配股日程交叉证据；仍缺合资格持仓、缴款/到账、可卖日、available_at 和经济证券连续性，因此 `independent_explanation=0`，Route B Gate 不变。"
+    },
+    {
+      "date": "2026-12-25",
+      "change": "修复 CN89 权益证据索引对 `YYYYMMDD` 紧凑数字日期的解析；此前 CN44 的 20211215 会错误显示为 1970-01-01。",
+      "decision": "CN44 事件有效日期现在与原始交易日一致，`available_at=0`、账户分配=0 和 Route B blocked 结论不变；这是证据索引修复，不是股票回测准入。"
     }
   ]
 }
