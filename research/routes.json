@@ -1176,5 +1176,14 @@
     "finding": "AKShare/Eastmoney 文件可以补配股与股本变动的公司层事件；BaoStock 文件尚未生成。所有来源都不能自动证明历史 available_at、个人持有人权益或经济证券连续性，Route B 不放行。",
     "source": "research/CN102.md",
     "methods": ["只读 Parquet schema", "行数与 SHA-256", "provider/role 能力矩阵", "缺失/损坏失败关闭", "不推断 available_at", "不运行收益回测"]
+  },
+  {
+    "id": "CN103",
+    "family": "多因子与因子库",
+    "title": "BaoStock 固定身份样本探针",
+    "verdict": "发现代码级回填风险，继续阻塞",
+    "finding": "旧/新代码覆盖不对称，000022.SZ 与 001872.SZ 返回完全相同的历史价格序列；600849.SH 与 601313.SH 旧代码无行而新代码有行。BaoStock 可补字段，但不能证明经济证券连续性。",
+    "source": "research/CN103.md",
+    "methods": ["固定身份样本", "短窗口只读查询", "零行保留", "旧/新序列对比", "不自动合并代码", "不运行收益回测"]
   }
 ]
