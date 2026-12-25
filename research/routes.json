@@ -1167,5 +1167,14 @@
     "finding": "本机 catalog 有近期行情、基本面和快照表，但行情从 2021-02-25、基本面点时期间从 20261012、证券状态从 20260714，不能覆盖 Route B 历史，也不证明公告可见性、持有人权益或经济证券连续性。",
     "source": "research/CN101.md",
     "methods": ["只读 SQLite", "表级覆盖统计", "日期范围核验", "字段语义检查", "不推断 available_at", "不运行收益回测"]
+  },
+  {
+    "id": "CN102",
+    "family": "多因子与因子库",
+    "title": "免费 Route B 补证源能力审计",
+    "verdict": "补证能力已登记，收益仍阻塞",
+    "finding": "AKShare/Eastmoney 文件可以补配股与股本变动的公司层事件；BaoStock 文件尚未生成。所有来源都不能自动证明历史 available_at、个人持有人权益或经济证券连续性，Route B 不放行。",
+    "source": "research/CN102.md",
+    "methods": ["只读 Parquet schema", "行数与 SHA-256", "provider/role 能力矩阵", "缺失/损坏失败关闭", "不推断 available_at", "不运行收益回测"]
   }
 ]

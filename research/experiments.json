@@ -1729,6 +1729,28 @@
       "decision": "Local FTShare catalog is useful for recent/live data but does not cover the historical Route B period or prove holder-rights and economic-security continuity. Keep Route B blocked.",
       "next_action": "Use the catalog for future paper/live data only after a separate point-in-time contract; seek a historical versioned source before stock factor, Barra, optimizer, ML or Swan Beta return research.",
       "stop_condition": "Do not turn received_at, source_published_at, effective_at, current snapshots or recent fundamental available_at into historical event visibility or personal holder rights."
+    },
+    {
+      "id": "CN102",
+      "branch": "factor",
+      "status": "blocked",
+      "performance_keys": [],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN102"],
+      "plan_file": "research/CN102-plan.md",
+      "result_file": "research/CN102.md",
+      "depends_on": ["CN101", "CN89"],
+      "data_snapshot": "local strat-factorResearch external/free inventory through 2026-12-25",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-25",
+      "evaluation_window": "free-source capability audit only; no stock return backtest",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["audit-only"],
+      "primary_baseline": "route_b_gate fail-closed contract",
+      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "decision": "AKShare/Eastmoney files add company-level rights/share-change evidence, but no listed free file proves historical available_at, holder entitlement and economic-security continuity. Keep Route B blocked.",
+      "next_action": "Run the audit after each external refresh, pin file hashes, and use the fixed identity/event samples for manual evidence closure before any stock factor backtest.",
+      "stop_condition": "Do not admit external files to returns, factor, Barra, optimizer, ML or Swan Beta research solely because they have dates, adjustment factors or complete rows."
     }
   ]
 }

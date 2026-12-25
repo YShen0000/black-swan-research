@@ -67,6 +67,8 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('路线 B · 股票 / 多因子 / Swan β', html)
         self.assertIn('available_at', html)
         self.assertIn('/api/route-b-source-audit', html)
+        self.assertIn('/api/route-b-free-sources', html)
+        self.assertIn('freeSources', html)
         self.assertIn('route_b_source_audit', studio)
         self.assertIn('routeAPerformance', html)
 
