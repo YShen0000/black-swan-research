@@ -315,6 +315,11 @@
       "date": "2026-12-26",
       "change": "新增 `ROUTE_A_SELECTION.md`，按回撤优先、收益次优且固定覆盖三档资金/双成本/延迟情景的事前规则比较 CN82、CN83 和 CN84。",
       "decision": "CN83 作为唯一 Route A 前瞻候选；CN82 作为控制组，CN84 作为组合诊断。该选择不代表 alpha 或实盘准入，必须等 CN14 合法封存后验证。"
+    },
+    {
+      "date": "2026-12-25",
+      "change": "修复 Route A 候选选择与前瞻协议的边界：保留已锁定的 CN14 V/L/R/H 作为历史对照，新增 CN83-FWD1 独立前瞻封存、只读 preflight、源码锁和工作台健康检查。",
+      "decision": "CN83 是当前 Route A 唯一前瞻候选；CN14 不被改写。CN83 前瞻只保存月末目标，不记录未来收益、不提交订单；Route B Global Gate 继续关闭。"
     }
   ]
 }

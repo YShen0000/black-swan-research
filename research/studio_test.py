@@ -267,6 +267,8 @@ class DashboardMarkupTest(unittest.TestCase):
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
         self.assertIn('id="forwardStatus"', html)
         self.assertIn("api('/api/forward-status')", html)
+        self.assertIn('CN83-FWD1', html)
+        self.assertIn("api('/api/route-a-status')", html)
         self.assertIn("self.path == '/api/forward-status'", studio)
 
     def test_forward_status_waits_for_month_end_window(self):

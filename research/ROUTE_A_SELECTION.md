@@ -46,4 +46,4 @@ Route A 当前服务于小资金、无杠杆、ETF/股票可用、允许空仓�
 
 ## 6. 下一步
 
-在 **2026-12-31 16:00 Asia/Shanghai** 之后运行 `python3 -m research.forward_preflight`。只有状态为 `ready` 才封存 CN83 的真实月末目标；不提交券商订单，不补录未来收益。Route B 股票回测仍受 Global Gate 约束，不能用 Route A 的结果替代股票数据证据。
+原有 `CN14` 保留为已经锁定的 V/L/R/H 轮动历史对照，不改写、不把它冒充 CN83。CN83 使用独立的 `CN83-FWD1` 前瞻协议：在 **2026-12-31 16:00 Asia/Shanghai** 之后先运行 `python3 -m research.forward_cn83_preflight`，只有状态为 `ready` 才运行 `python3 -m research.forward_cn83 seal`。不提交券商订单，不补录未来收益。Route B 股票回测仍受 Global Gate 约束，不能用 Route A 的结果替代股票数据证据。

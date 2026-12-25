@@ -8,7 +8,7 @@
 
 从仓库根目录运行 `python3 -m research.studio`，打开 [本机工作台](http://127.0.0.1:8876/)。仅监听本机；关闭服务后可以用同一命令恢复。首页第一屏的「策略研究台 · 净值与同期 benchmark」直接展示所有已接入逐日曲线、各策略实际绑定的 benchmark、年化、最大回撤和相对收益；不同 benchmark 会分开画线，不把不同起点的基准混成一条线。下方「策略档案」再汇总每个已登记实验的状态、复盘结论、逐日曲线覆盖和绑定 benchmark；「A 线年度稳健性 · CN92」显示固定配对、逐年剔除和危机窗口的 Gate 结果。总控台的「组织一致性」来自 `python3 -m research.organization`，会交叉核验 `program / branches / routes / experiments / strategy_catalog`，原始 JSON 可从 `/api/organization` 查看。点击有曲线的实验编号可进入单策略净值/基准对比，点击无曲线的实验编号可回到研究路线。性能页默认显示 `1 万 / 正常费用`，可切换三档资金、双倍费用和延迟一天，并导出逐日净值 CSV。`/api/data` 可只读检查当前 FTShare 快照的文件、哈希、覆盖日期和 manifest；`/api/sources` 可检查相邻 `strat-factorResearch` 的 FTShare 文件、因子注册表和质量报告；命令行等价检查是 `python3 -m research.catalog` 与 `python3 -m research.sources`。旧 `output/index.html` 的「研究实验室」也通往该入口。历史复盘页和前瞻档案仍可独立查看。**这不是实盘系统**：不需要账户、密钥或券商权限，不自动更新数据，不写前瞻档案。
 `python3 -m research.health` 可一次查看控制面、冻结快照、来源、性能缓存、Route A 前瞻、Route B Gate、免费交叉源和因子输入审计；该命令只读，不生成信号、不记录未来收益、不提交订单。首页「数据检查」同步显示同一摘要，完整 JSON 由 `/api/health` 提供。
-Route A 当前固定候选的选择规则和比较表见 `ROUTE_A_SELECTION.md`：CN83 只作为前瞻候选，CN82 是控制组，CN84 是组合诊断；这个选择不改变 CN14 的封存规则。
+Route A 当前固定候选的选择规则和比较表见 `ROUTE_A_SELECTION.md`：CN83 只作为前瞻候选，CN82 是控制组，CN84 是组合诊断。CN14 保留为已锁定的 V/L/R/H 历史对照；CN83 使用独立的 `CN83-FWD1` 封存协议，不改写 CN14。
 
 **路线 B 身份数据门**：运行 `python3 -m research.instrument_identity` 会从 FTShare 的 `status_change`、`names`、`risk_warning` 和 `suspension` 原始表生成代码级事件、有效区间和冲突清单，写入 `research/output/identity/`。该层只保留事实，不自动合并代码；当前没有稳定的经济证券 ID，也没有统一 `available_at`，因此报告仍为 `blocked`。未通过身份门前，不得把股票因子回测结果当作可交易结论。
 
@@ -45,7 +45,7 @@ CN44 大事件、固定十组身份样本和现有 FTShare/free 数据的统一�
 
 首页的「A 线纸面目标」卡片会从同一冻结开发快照读取三档资金的 P0/P3 目标，可切换资金档和规则，查看信号日、下一执行日、整手数量、成交后权重、费用和预计现金。它是只读的、不会连接券商或提交订单；目标不可用时显示错误，不用旧结果冒充当前信号。
 
-CN14 的封存前置检查可用 `python3 -m research.forward_preflight`。它只在上海时间 16:00 后、且 FTShare 确认当天为本月最后交易日时返回 `ready`；其他日期返回 `wait`，预计窗口按月末工作日展示，不会写入前瞻档案。
+CN14 的封存前置检查可用 `python3 -m research.forward_preflight`。CN83 候选的封存前置检查可用 `python3 -m research.forward_cn83_preflight`。两者只在上海时间 16:00 后、且 FTShare 确认当天为本月最后交易日时返回 `ready`；其他日期返回 `wait`，不会写入前瞻档案。只有 CN83 preflight 返回 `ready` 后才运行 `python3 -m research.forward_cn83 seal`。
 
 首页的「候选执行审计」卡片会对 CN82/CN83 的冻结候选目标做一次严格的下一交易日开盘回放，记录目标股数、可执行股数、停牌/涨停/现金原因和被动现金。它只用于检查信号日与执行日是否隔离，不记录后续收益，也不代表真实成交或提交订单；审计文件按信号日保存，已有文件发生变化时拒绝覆盖。
 
@@ -53,7 +53,7 @@ CN14 的封存前置检查可用 `python3 -m research.forward_preflight`。它�
 
 首页的「A 线暴露拆解」卡片按资金档展示 CN46:P3、CN21:V、CN60:T 和 CN68:COMPOSITE20 的平均非现金暴露、实际账户表现，以及用前一日暴露复制同一 benchmark 的匹配路径。性能缓存对有持仓日志的账户进一步保存股票、国债、黄金、现金四类暴露；无法从历史桥接文件重建持仓的版本明确标为 `total_non_cash_only`，不再冒充权益暴露。匹配路径只用于判断收益/回撤是否主要来自留现，不是新策略，也不替代净值曲线；命令行复算为 `python3 -m research.exposure_audit`。
 
-首页的「前瞻观察」卡片读取 CN14 的只读档案，显示已封存月数和缺失月份。它只调用锁外的 `research.forward_status` 适配层，不改变 CN14 的源码锁；`python3 -m research.forward seal` 仍只能在真实月末窗口封存，漏月不可补录。
+首页的「前瞻观察」卡片同时读取 CN14 和 CN83-FWD1 的只读状态，显示已封存月数和缺失月份。它不生成信号、不读取未来收益；`python3 -m research.forward seal` 与 `python3 -m research.forward_cn83 seal` 都只能在各自真实月末窗口封存，漏月不可补录。
 
 **首页 · 策略表现**：首页保留摘要，顶部「策略表现」是独立的完整页面。从「策略记录」按实验筛选、点选版本，查看费后日净值或回撤，悬停或用左右键逐日读数。点击编号进入原复盘；下载 CSV 始终导出日期、策略净值、同期对照净值。默认展示 CN46 P3 与沪深 300 ETF，可换同起点策略。切换 1 万 / 10 万 / 100 万元、正常费用 / 双倍费用 / 延迟一天会同时更换双方账户。注册覆盖表同时列出已登记但尚无净值曲线的实验，避免把“已审计”误读为“已有业绩”。
 
@@ -211,6 +211,7 @@ flowchart LR
 - [CN16 · 隔夜与日内损益](CN16.md)：V 的最大回撤期以隔夜损失为主，最差 5% 交易日平均却以日内损失为主。没有一致结论，不改交易时间。工作台可查 117 个账户的分期、逐标的损益和最差五天；`sessions.csv` 与 `session_assets.csv` 只用于事后分析。
 - [CN15 · 个股广度与指数预警](CN15.md)：107 个完整月份里，广度少命中一次、多误报三次。给 V 加广度开关后，三档年化都下降。工作台选 BT、IT、BV 或 IV 查看预警统计和分歧月份；`breadth.csv` 右侧为事后标签，不可用作信号。
 - [CN14 · 前瞻信号档案](CN14.md)：2026-12 至 2027-11 固定观察 V，保留 L、R、H 三个对照。`python3 -m research.forward status` 在本地复核并生成前瞻页面。只按当月最后交易日收盘后实际留档的信号计数，历史预演不能补录。没有自动取数、自动下单或前瞻业绩。
+- **CN83-FWD1 · CN83 动量前三前瞻档案**：独立于 CN14 的 V/L/R/H 锁定协议，只保存 `CN83:MOM3_VOL12` 月末目标；先运行 `python3 -m research.forward_cn83_preflight`，返回 `ready` 后再运行 `python3 -m research.forward_cn83 seal`。不记录未来收益，不提交订单，漏月不可补录。
 - [CN13 · 同预算买强还是买弱](CN13.md)：四只股票 ETF 同池对照。短期反转三档未跑赢等权，中期买强在 2022 年后落后于同窗买弱，均未通过。工作台选 EQ、E20、R20、E120 或 R120 对比实仓、费用、删年和双窗口校正检验。未改预演。
 - **当前主回测：[CN12 · 未来数据与过拟合审计](CN12.md)**。盘前锁定买量和资金，逐月截断重算。工作台可展开「查看时点核对与逐年选模」。截至 2026-12-15 已看过的历史全部是开发集，不是独立样本外；以后月份禁止混入历史选模。
 - [CN04 · 成交时序与分散对照](CN04.md)。CN04–11 报告保留当时结果，旧版按开盘价缩量，只作历史对照。工作台和预演已切换到 CN12，指标不应与旧报告混用。

@@ -18,7 +18,7 @@ import pandas as pd
 
 from . import (attribution, candidate_attribution, candidate_execution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, factor_input_audit, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, paper_index, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
-               limit_gaps, paper_etf, performance, free_source_audit, route_b_official_extract, route_b_source_audit, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status, forward_preflight,
+               limit_gaps, paper_etf, performance, free_source_audit, route_b_official_extract, route_b_source_audit, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status, forward_preflight, forward_cn83,
                cn92, organization, program, route_b_gate, identity_evidence_matrix, health,
                route_b_corporate_action_matrix,
                route_b_ftshare_coverage,
@@ -187,6 +187,10 @@ def route_a_status():
     """Aggregate Route A readiness without creating signals or future returns."""
     forward = forward_status.status_payload()
     try:
+        candidate_forward = forward_cn83.status()
+    except (OSError, ImportError, KeyError, ValueError, TypeError, json.JSONDecodeError) as error:
+        candidate_forward = {'status': 'missing', 'error': f'{type(error).__name__}: {error}'}
+    try:
         paper = paper_targets()
     except (OSError, ImportError, KeyError, ValueError, TypeError) as error:
         paper = {'status': 'missing', 'error': f'{type(error).__name__}: {error}'}
@@ -235,6 +239,18 @@ def route_a_status():
             'next_action': forward['next_action'],
             'estimated_window': forward['estimated_window'],
             'missing': forward['missing'],
+        },
+        'candidate_forward': {
+            'protocol': candidate_forward.get('protocol', 'CN83-FWD1'),
+            'target_key': candidate_forward.get('target_key'),
+            'recorded_count': candidate_forward.get('recorded_count', 0),
+            'total': len(candidate_forward.get('months', [])),
+            'missing': candidate_forward.get('missing', []),
+            'next_action': candidate_forward.get('next_action'),
+            'read_only': candidate_forward.get('read_only', True),
+            'future_returns_recorded': candidate_forward.get('future_returns_recorded', False),
+            'broker_order_submitted': candidate_forward.get('broker_order_submitted', False),
+            'error': candidate_forward.get('error'),
         },
         'paper': {
             'status': paper.get('status', 'ready'),

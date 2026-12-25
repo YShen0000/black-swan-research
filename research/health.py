@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import catalog, free_source_audit, forward_status, organization, performance, route_b_gate, sources
+from . import catalog, free_source_audit, forward_cn83, forward_status, organization, performance, route_b_gate, sources
 from .freeze import ROOT
 
 
@@ -52,11 +52,12 @@ def audit() -> dict:
     sources_check, sources_report = _check("sources", sources.inspect)
     performance_check, performance_report = _check("performance_cache", performance.cache_status)
     forward_check, forward_report = _check("route_a_forward", forward_status.status_payload)
+    candidate_forward_check, candidate_forward_report = _check("route_a_candidate_forward", forward_cn83.status)
     gate_check, gate_report = _check("route_b_gate", route_b_gate.evaluate)
     free_check, free_report = _check("free_sources", free_source_audit.audit)
 
     operational = [organization_check, catalog_check, sources_check, performance_check, forward_check,
-                   gate_check, free_check]
+                   candidate_forward_check, gate_check, free_check]
     status = "ready" if all(item["status"] == "ok" for item in operational) else "degraded"
 
     checks = {
@@ -89,6 +90,15 @@ def audit() -> dict:
             "estimated_window": (forward_report or {}).get("estimated_window"),
             "future_returns_recorded": (forward_report or {}).get("future_returns_recorded", False),
         },
+        "route_a_candidate_forward": {
+            **candidate_forward_check,
+            "protocol": (candidate_forward_report or {}).get("protocol", "CN83-FWD1"),
+            "target_key": (candidate_forward_report or {}).get("target_key"),
+            "recorded_count": (candidate_forward_report or {}).get("recorded_count", 0),
+            "total": len((candidate_forward_report or {}).get("months", [])),
+            "next_action": (candidate_forward_report or {}).get("next_action"),
+            "future_returns_recorded": (candidate_forward_report or {}).get("future_returns_recorded", False),
+        },
         "route_b_gate": {
             **gate_check,
             "allowed": (gate_report or {}).get("allowed", False),
@@ -110,6 +120,8 @@ def audit() -> dict:
         next_actions.append("重建性能缓存：python3 -m research.performance")
     if checks["route_a_forward"].get("recorded_count", 0) < checks["route_a_forward"].get("total", 0):
         next_actions.append("在合法封存窗口后运行：python3 -m research.forward_preflight")
+    if checks["route_a_candidate_forward"].get("recorded_count", 0) < checks["route_a_candidate_forward"].get("total", 0):
+        next_actions.append("先运行：python3 -m research.forward_cn83_preflight；仅 ready 后封存 CN83")
     if not checks["route_b_gate"].get("allowed"):
         next_actions.append("继续补齐 Route B 身份、available_at、公司行为和持有人权益证据；不要运行股票收益回测")
 

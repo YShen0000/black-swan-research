@@ -9,7 +9,7 @@
 | 层级 | 状态 | 含义 |
 |---|---|---|
 | 研究基建 M0 | complete | 数据快照、实验注册、资金档执行、证据登记和 Dashboard 已连接 |
-| Route A | active | ETF/指数/风险预算候选已冻结，等待真实 CN14 前瞻窗口 |
+| Route A | active | ETF/指数/风险预算候选已冻结；CN14 保留旧轮动对照，CN83 使用独立前瞻协议 |
 | Route B | blocked | 股票身份、`available_at`、经济证券连续性、公司行为和持有人权益证据未闭环 |
 | 组件适配 | active | PyPortfolioOpt 复用；Qlib/QuantDinger 只借鉴架构；不绕过 FTShare 和 A 股撮合 |
 | 多策略融合 | planned | 只有独立机制通过历史、执行和前瞻 Gate 后才启动 |
@@ -82,6 +82,7 @@ python3 -m research.forward_preflight
 - `route_b_ftshare_coverage` 只读核对固定 10 对旧/新代码在本机 catalog 的行覆盖，不把行情行升级为身份或 `available_at` 证据；
 - `performance` 只重建已登记、已冻结的派生净值，不会产生新的信号；
 - `forward_preflight` 只检查真实 CN14 是否到达合法封存窗口，不补录未来收益。
+- `forward_cn83_preflight` 只检查 CN83 候选是否到达合法封存窗口；`forward_cn83` 只保存 CN83 月末目标，不记录未来收益。
 
 ## 研究边界
 
