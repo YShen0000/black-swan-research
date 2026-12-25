@@ -25,6 +25,20 @@
 
 当前结论：这些来源值得接入为证据层，但不能以“网页上有公告”替代点时、公司行为或持有人权益证明。Route B 仍保持 `blocked`。
 
+## 2026-12-26 `a-stock-quark` 可选交叉源
+
+GitHub 项目 [a-stock-quark](https://github.com/insogao/a-stock-quark) 提供可离线下载的 A 股参考表。项目说明中的三张表对当前 Gate 有潜在帮助：
+
+| 表 | 可用于 | 仍不能证明 |
+|---|---|---|
+| `reference/securities_master.parquet` | 上市/退市日、首末行情日、交易所和主表覆盖交叉核验 | 经济证券连续性、公告可见时间、持有人权益 |
+| `reference/share_capital.parquet` | `ann_date`、`available_date`、`change_date` 和股本字段的点时交叉核验 | 策略端真实可见时间、个人到账/可卖权益、经济证券 ID |
+| `reference/bse_code_map.parquet` | 北交所旧代码与现行代码的换码线索 | 经济证券连续性和持有人权益 |
+
+仓库已在 `research.free_source_audit` 中登记这三张表。可选本地镜像目录由 `ASTOCK_QUARK_ROOT` 指定，默认是仓库旁的 `a-stock-quark-data/`；审计只读取文件、记录列名/行数/哈希，不下载、不写入 canonical 快照，也不解除 Route B Gate。当前机器没有这三张本地文件，因此状态仍为 `missing`。
+
+即使文件补齐，也必须先对固定身份样本做字段语义、公告时点和权益闭环核验；`available_date` 只能作为外部参考字段，不能未经比较直接改写本项目的 `available_at`。
+
 ## 2026-12-24 FTShare 契约探针
 
 `research/route_b_ftshare_contract.py` 只读调用 FTShare，不生成股票收益输入。对 `600518.SH` 的固定样本核验结果如下：

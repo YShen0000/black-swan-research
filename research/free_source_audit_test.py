@@ -28,6 +28,15 @@ class FreeSourceAuditTest(unittest.TestCase):
             self.assertEqual(item["status"], "invalid")
             self.assertFalse(report["route_b_admission"])
 
+    def test_optional_a_stock_quark_mirror_is_fail_closed(self):
+        with tempfile.TemporaryDirectory() as factor, tempfile.TemporaryDirectory() as quark:
+            report = free_source_audit.audit(factor_repo=Path(factor), quark_root=Path(quark),
+                                             at="2026-12-25T00:00:00+00:00")
+            item = next(row for row in report["files"] if row["id"] == "a_stock_quark_share_capital")
+            self.assertEqual(item["status"], "missing")
+            self.assertEqual(item["root"], str(quark))
+            self.assertFalse(report["route_b_admission"])
+
 
 if __name__ == "__main__":
     unittest.main()

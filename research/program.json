@@ -295,6 +295,11 @@
       "date": "2026-12-26",
       "change": "新增 `REVIEW_2026-12-26.md` 阶段复盘，并在 Dashboard 增加“最新复盘”入口；复盘汇总当前路线、策略曲线、benchmark、Gate 和下一步。",
       "decision": "把阶段性结论固化为可链接、可审计的工作台节点；不生成信号、不读取未来收益、不改变 Route A 或 Route B 的准入状态。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "登记 `a-stock-quark` 的证券主表、点时股本表和北交所换码表为可选 Route B 外部交叉源；`research.free_source_audit` 支持通过 `ASTOCK_QUARK_ROOT` 只读检查文件、列名、行数和 SHA-256。",
+      "decision": "这些表可能补强上市/退市、股本事件和旧代码线索，但当前本机没有镜像文件；即使补齐也不自动生成 `available_at`、经济证券 ID 或持有人权益，因此 Route B Gate 保持关闭。"
     }
   ]
 }

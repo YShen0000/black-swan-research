@@ -12,6 +12,7 @@ import pyarrow.parquet as parquet
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_FACTOR_REPO = HERE.parents[1] / "strat-factorResearch"
+DEFAULT_QUARK_ROOT = HERE.parents[1] / "a-stock-quark-data"
 SOURCE_SPECS = (
     {
         "id": "akshare_rights_issue",
@@ -54,6 +55,32 @@ SOURCE_SPECS = (
         "cannot_prove": ["available_at", "holder_entitlement", "economic_security_id"],
     },
 )
+QUARK_SOURCE_SPECS = (
+    {
+        "id": "a_stock_quark_securities_master",
+        "path": "reference/securities_master.parquet",
+        "provider": "a-stock-quark / Quark mirror",
+        "role": "security_master_cross_check",
+        "can_supply": ["listing_date", "delisting_date", "first_bar_date", "last_bar_date", "exchange"],
+        "cannot_prove": ["available_at", "holder_entitlement", "economic_security_id"],
+    },
+    {
+        "id": "a_stock_quark_share_capital",
+        "path": "reference/share_capital.parquet",
+        "provider": "a-stock-quark / Quark mirror",
+        "role": "point_in_time_share_capital_cross_check",
+        "can_supply": ["ann_date", "available_date", "change_date", "total_shares", "free_shares"],
+        "cannot_prove": ["strategy_visible_at", "holder_entitlement", "economic_security_id"],
+    },
+    {
+        "id": "a_stock_quark_bse_code_map",
+        "path": "reference/bse_code_map.parquet",
+        "provider": "a-stock-quark / Quark mirror",
+        "role": "bse_code_change_cross_check",
+        "can_supply": ["legacy_code", "current_code", "switch_date", "conflict_flag"],
+        "cannot_prove": ["economic_security_id", "holder_entitlement", "available_at"],
+    },
+)
 
 
 def _sha256(path: Path) -> str:
@@ -85,11 +112,16 @@ def _describe(root: Path, spec: dict) -> dict:
     return result
 
 
-def audit(*, factor_repo: Path | str | None = None, at: str | None = None) -> dict:
+def audit(*, factor_repo: Path | str | None = None, quark_root: Path | str | None = None,
+          at: str | None = None) -> dict:
     """Inspect optional free evidence, never treating it as Route B admission."""
     root = Path(factor_repo or os.environ.get("FACTOR_RESEARCH_REPO", DEFAULT_FACTOR_REPO)).expanduser()
+    quark = Path(quark_root or os.environ.get("ASTOCK_QUARK_ROOT", DEFAULT_QUARK_ROOT)).expanduser()
     checked_at = at or datetime.now().astimezone().isoformat(timespec="seconds")
     files = [_describe(root, spec) for spec in SOURCE_SPECS]
+    for item in [_describe(quark, spec) for spec in QUARK_SOURCE_SPECS]:
+        item["root"] = str(quark)
+        files.append(item)
     available = [item for item in files if item["status"] == "available"]
     invalid = [item for item in files if item["status"] == "invalid"]
     return {
@@ -99,6 +131,7 @@ def audit(*, factor_repo: Path | str | None = None, at: str | None = None) -> di
         "broker_order_submitted": False,
         "route_b_admission": False,
         "factor_repo": str(root),
+        "quark_root": str(quark),
         "checked_at": checked_at,
         "files": files,
         "available_count": len(available),
