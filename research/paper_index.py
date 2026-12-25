@@ -148,7 +148,7 @@ def run(asof: str, capital: int, policy: str, *, frozen: bool = False,
     preview, report = build_preview(asof, capital, policy, frozen=frozen, holdings=holdings)
     report["events_ignored"] = bool(events)
     if output is None:
-        output = ROOT / f"paper_index_{policy}_{signal}.csv"
+        output = ROOT / f"paper_index_{report['policy']}_{report['signal']}.csv"
     output.parent.mkdir(parents=True, exist_ok=True)
     preview.to_csv(output, index=False, float_format="%.10g")
     output.with_suffix(".json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")

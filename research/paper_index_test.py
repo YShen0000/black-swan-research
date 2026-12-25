@@ -20,6 +20,17 @@ class PaperIndexTest(unittest.TestCase):
             self.assertEqual(report["weights"], {index_track.INDEX: 1.0})
             self.assertIn("CASH", set(table.symbol))
 
+    def test_run_default_output_uses_report_signal(self):
+        dates = pd.bdate_range(end="2025-01-31", periods=260).strftime("%Y%m%d")
+        data = pd.DataFrame({"price": 4., "close_510300.SH": 4.}, index=dates)
+        with TemporaryDirectory() as folder, patch.object(paper_index, "inputs", return_value=(
+                data, [dates[-1], "20250203"], "test")):
+            table, report = paper_index.run("20250203", 10000, "B")
+            output = paper_index.ROOT / f"paper_index_B_{report['signal']}.csv"
+            self.assertTrue(output.is_file())
+            output.unlink()
+            output.with_suffix(".json").unlink()
+
     def test_b_is_always_full_index(self):
         data = pd.DataFrame({"price": [100.0] * 260},
                             index=[f"2020{day:04d}" for day in range(1, 261)])
