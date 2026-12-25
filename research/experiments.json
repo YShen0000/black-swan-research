@@ -1100,8 +1100,8 @@
       "cost_scenarios": ["base", "stress", "delay"],
       "primary_baseline": "CN60 CT: 50% core plus daily tactical sleeve",
       "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
-      "decision": "VP v3 explicitly exits on trend failure. All three delayed paths have negative CAGR. Retire the previous sensitivity results; no funding attribution or promotion.",
-      "next_action": "Compare VP against buy-and-hold and fixed trend baselines by subperiod, crisis, capital profile, and cost scenario; stop if the edge is not broad-based.",
+      "decision": "The fixed common-period comparison shows VP has lower drawdown but lower or equal CAGR than B across all capital profiles; its 22%–24% average exposure explains most of the protection. Retire threshold sensitivity and do not promote the proxy.",
+      "next_action": "Keep VP as a documented negative control only. Move Route-A research to forward observation and independent ETF mechanisms; do not infer national-team activity or search turnover thresholds.",
       "stop_condition": "Do not infer real funding source from turnover, use later announcements, search thresholds after seeing returns, or label the daily overlay as intraday T+0."
     },
     {
