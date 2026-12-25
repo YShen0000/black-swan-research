@@ -119,6 +119,18 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('## 6. Dashboard 的阅读顺序', playbook)
         self.assertIn('## 7. 定期复盘节奏', playbook)
 
+    def test_program_control_plane_is_wired_and_valid(self):
+        from . import program
+
+        root = Path(__file__).parent
+        html = (root / 'studio.html').read_text(encoding='utf8')
+        studio = (root / 'studio.py').read_text(encoding='utf8')
+        self.assertEqual(program.validate(program.load()), [])
+        self.assertIn('id="programControl"', html)
+        self.assertIn('state.program', html)
+        self.assertIn('program=self.server.program', studio)
+        self.assertIn("'/program': HERE/'PROGRAM.md'", studio)
+
     def test_home_renders_cn76_holdout_diagnostic(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')

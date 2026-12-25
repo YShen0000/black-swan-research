@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-25",
+  "objective": "在 A 股股票、ETF 与现金的约束下，建立可复现、可解释、可前瞻验证的低回撤长期策略系统。",
+  "operating_rules": [
+    "先过数据与执行 Gate，再评价收益和风险。",
+    "信号只使用决策时点已冻结的信息，至少下一交易日执行。",
+    "固定规则后才看结果；不按危机窗口或 COVID 结果调参。",
+    "每个实验同时记录事实、归因、决定和下一动作。",
+    "历史回放、纸面目标和真实前瞻收益严格分开。",
+    "小资金按实际整手递推，不把大资金权重缩放成小资金结论。"
+  ],
+  "workstreams": [
+    {
+      "id": "foundation",
+      "name": "研究基建与证据治理",
+      "route": "core",
+      "status": "complete",
+      "stage": "可复现工作台",
+      "evidence": ["ARCHITECTURE", "RESEARCH_PLAYBOOK", "registry", "provenance", "studio"],
+      "decision": "保留本地 FTShare 冻结快照、统一资金档执行器、实验注册表、运行清单和 Dashboard；外部项目不得绕过这些边界。",
+      "next_action": "每个新研究问题先登记固定规则、数据边界、基线、验收 Gate 和停止条件。"
+    },
+    {
+      "id": "route_a",
+      "name": "路线 A · ETF / 指数 / 风险预算",
+      "route": "trend",
+      "status": "active",
+      "stage": "固定候选 + 真实前瞻",
+      "evidence": ["CN60", "CN82", "CN83", "CN84", "CN92", "CN98", "CN99", "CN14"],
+      "decision": "CN82/CN83/CN84 只能证明历史候选和现金/暴露归因；CN14 真实月末观察尚未形成收益样本，暂不实盘准入。",
+      "next_action": "保持候选规则冻结，完成真实 CN14 月末封存和后续收益留档；不在等待期内搜索新参数。"
+    },
+    {
+      "id": "route_b",
+      "name": "路线 B · 股票 / 多因子 / Swan β",
+      "route": "factor",
+      "status": "blocked",
+      "stage": "点时与经济证券证据 Gate",
+      "evidence": ["CN85", "CN86", "CN87", "CN89", "CN94", "CN95", "CN100", "CN101", "CN103", "CN104", "CN105"],
+      "decision": "available_at、经济证券连续性、公司行为和持有人权益没有闭环；不运行股票收益、Barra、优化器、ML 或 Swan β 回测。",
+      "next_action": "只做固定样本证据闭环和源审计；Gate 通过前不以任何外部价格或公告文件生成收益结论。"
+    },
+    {
+      "id": "adapters",
+      "name": "成熟组件复用与适配",
+      "route": "core",
+      "status": "active",
+      "stage": "边界已定，按需接入",
+      "evidence": ["EXTERNAL_COMPONENTS", "CN90"],
+      "decision": "PyPortfolioOpt 已作为研究对照保留；factorlab 只允许未来作为离线因子交叉实现；Qlib、QuantDinger 只借鉴结构，不替代 FTShare 和 A 股撮合。",
+      "next_action": "只在有明确第二调用方和可验证收益问题时新增适配器；先复用现有等权、逆波动和执行器。"
+    },
+    {
+      "id": "blend",
+      "name": "多策略融合与上线",
+      "route": "blend",
+      "status": "planned",
+      "stage": "等待独立机制证据",
+      "evidence": ["CN84", "CN92", "CN14"],
+      "decision": "不能用两个同源现金策略的事后平均冒充独立分散；只有机制独立、执行可行且前瞻留档后才融合。",
+      "next_action": "先完成 A 线前瞻和 B 线数据 Gate，再定义固定资本分配与组合级风险刹车。"
+    }
+  ],
+  "milestones": [
+    {"id": "M0", "name": "基建可复现", "status": "complete", "evidence": ["261 tests", "studio API", "program registry"]},
+    {"id": "M1", "name": "路线 A 历史候选与归因", "status": "complete", "evidence": ["CN82", "CN83", "CN84", "CN92", "CN99"]},
+    {"id": "M2", "name": "路线 A 真实前瞻", "status": "active", "evidence": ["CN14", "route-a-status"], "next_action": "等待并封存真实月末信号，不补录漏月"},
+    {"id": "M3", "name": "路线 B 数据准入", "status": "blocked", "evidence": ["CN85", "CN100", "CN105"], "next_action": "补 available_at、身份连续性和持有人权益证据"},
+    {"id": "M4", "name": "独立策略融合", "status": "planned", "evidence": [], "next_action": "仅在 M2/M3 产生合格独立机制后启动"}
+  ],
+  "external_components": [
+    {"id": "PyPortfolioOpt", "decision": "reuse", "role": "MVO、约束最小方差、HRP 研究对照", "boundary": "不负责 A 股整手、涨跌停、停牌、公司行为和现金账本"},
+    {"id": "factorlab", "decision": "conditional", "role": "Route B 通过 Gate 后的离线因子交叉实现", "boundary": "不作为 canonical 数据源，不证明 available_at 或身份连续性"},
+    {"id": "Qlib", "decision": "borrow_architecture", "role": "点时特征组织和因子评估接口参考", "boundary": "不接管 FTShare 数据和执行"},
+    {"id": "QuantDinger", "decision": "borrow_architecture", "role": "研究/执行隔离、任务版本和审计边界参考", "boundary": "不接海外券商/加密执行，不运行任意第三方代码"}
+  ],
+  "review_log": [
+    {"date": "2026-12-25", "change": "建立统一研究控制台，固定 A/B 路线、阶段状态、证据和外部组件边界。", "decision": "Route A 继续真实前瞻；Route B 保持 fail-closed；融合暂缓。"}
+  ]
+}

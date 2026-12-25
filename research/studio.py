@@ -16,7 +16,7 @@ import pandas as pd
 from . import (attribution, candidate_attribution, candidate_execution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                limit_gaps, paper_etf, performance, free_source_audit, route_b_official_extract, route_b_source_audit, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status, forward_preflight,
-               cn92,
+               cn92, program,
                cn76_holdout)
 from .forward import checksum
 from .freeze import ROOT, digest
@@ -48,6 +48,7 @@ VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), *HE
                                                        HERE/'EXTERNAL_COMPONENTS.md',
                                                        HERE/'CN92.md', HERE/'CN92-plan.md',
                                                        HERE/'RESEARCH_PLAYBOOK.md',
+                                                       HERE/'PROGRAM.md', HERE/'program.json',
                                                        HERE/'strategy_catalog.json', HERE/'routes.json',
                                                        HERE/'branches.json', HERE/'experiments.json',
                                                        HERE/'etf_distributions.csv', HERE/'dividend_notices.csv',
@@ -474,6 +475,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == '/api/state':
             return self.send(dict(routes=self.server.routes, branches=self.server.branches, presets=PRESETS,
                                   catalog=self.server.strategy_catalog, experiments=self.server.experiments,
+                                  program=self.server.program,
                                   performance_coverage=performance.coverage(self.server.experiments),
                                   registry_hash=REGISTRY_HASH, data_health=self.server.data_health,
                                   source_health=self.server.source_health, identity=self.server.identity,
@@ -640,6 +642,10 @@ def main():
         errors = strategy_catalog.validate(server.strategy_catalog, server.branches)
         if errors:
             raise ValueError("\n".join(errors))
+        server.program = program.load()
+        errors = program.validate(server.program)
+        if errors:
+            raise ValueError("\n".join(errors))
         server.data_health = catalog.inspect()
         server.source_health = sources.inspect()
         try:
@@ -712,6 +718,7 @@ def main():
                        '/framework': HERE/'FRAMEWORK.md', '/cash': HERE/'CN23-plan.md',
                        '/cn92': HERE/'CN92.md',
                        '/research-playbook': HERE/'RESEARCH_PLAYBOOK.md',
+                       '/program': HERE/'PROGRAM.md',
                        '/plans/CN51-sensitivity': HERE/'CN51-sensitivity-plan.md',
                        '/paper-etf': HERE/'PAPER_ETF.md', '/paper-index': HERE/'PAPER_INDEX.md',
                        '/index-events': HERE/'INDEX_EVENTS.md'}

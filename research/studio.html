@@ -793,7 +793,8 @@
           blocked:'受阻', audited:'已审计', rejected:'已否决', retired:'已退役', live_eligible:'具备准入资格', live:'实盘'}
         const filtered = statuses => state.experiments.filter(item => !statuses.length || statuses.includes(item.status))
         const largest = Math.max(1, ...state.branches.map(item => item.evidence.length))
-        $('stage').innerHTML = `<section id="routeStatus" class="panel" aria-label="路线 A/B 状态"><div class="hint">正在读取路线状态…</div></section>
+        $('stage').innerHTML = `<section id="programControl" class="panel" aria-label="研究总控台"><div class="hint">正在读取研究总控台…</div></section>
+          <section id="routeStatus" class="panel" aria-label="路线 A/B 状态"><div class="hint">正在读取路线状态…</div></section>
           <section id="strategySummary" class="panel" aria-label="已测试策略总览"><div class="hint">正在读取策略净值总览…</div></section>
           <section id="strategyArchive" class="panel" aria-label="策略档案"><div class="hint">正在读取策略记录…</div></section>
           <section id="cn92Audit" class="panel" aria-label="A线年度稳健性"><div class="hint">正在读取 A 线年度稳健性…</div></section>
@@ -819,6 +820,7 @@
           ${panel(`<div class="row spread"><h2>数据检查</h2><button class="chip" id="verify">重新核验</button></div><div id="health" aria-live="polite"></div>`)}
           ${panel(`<div class="row spread"><h2>本机运行</h2><button class="chip" id="allJobs">实验室 →</button></div>
             <div id="recent"></div><button class="primary full" id="create">＋ 新建实验</button>`)}</div></div>`
+        programControlView()
         routeStatusView()
         strategySummaryView()
         strategyArchiveView()
@@ -831,6 +833,19 @@
         paperTargetsView()
         exposureAuditView()
         forwardStatusView()
+        function programControlView() {
+          const root = $('programControl')
+          const plan = state.program || {}
+          const workstreams = plan.workstreams || []
+          const milestones = plan.milestones || []
+          const labels = {complete: '完成', active: '推进中', blocked: '受阻', planned: '待启动', retired: '退役'}
+          const statusTag = (status) => tag(labels[status] || status)
+          root.innerHTML = `<div class="row spread"><div><h2>研究总控台</h2><small>${esc(plan.objective || '未登记研究目标')}</small></div><a href="/program" target="_blank">查看完整计划 ↗</a></div>
+            <div class="route-grid">${workstreams.map(item => `<article class="route-card"><div class="row spread"><h3>${esc(item.name)}</h3>${statusTag(item.status)}</div>
+              <div class="route-kpi">${esc(item.stage)}</div><small>${esc(item.decision)}</small><small><b>下一动作：</b>${esc(item.next_action)}</small>
+              <small>证据：${(item.evidence || []).map(value => `<code>${esc(value)}</code>`).join(' · ')}</small></article>`).join('')}</div>
+            <details><summary>阶段里程碑 · ${milestones.length}</summary><div class="scroll"><table><thead><tr><th>阶段</th><th>状态</th><th>证据</th><th>下一动作</th></tr></thead><tbody>${milestones.map(item => `<tr><td>${esc(item.id)} · ${esc(item.name)}</td><td>${statusTag(item.status)}</td><td>${(item.evidence || []).map(value => esc(value)).join('、') || '—'}</td><td>${esc(item.next_action || '—')}</td></tr>`).join('')}</tbody></table></div></details>`
+        }
         function routeStatusView() {
           const root = $('routeStatus')
           const byId = new Map(state.experiments.map(item => [item.id, item]))
