@@ -195,7 +195,7 @@
   "review_log": [
     {
       "date": "2026-12-25",
-      "change": "将相邻项目 external/free/_cache 中的 BaoStock 日线缓存纳入 research.free_source_audit 的只读盘点；当前 220 个代码、1,393,983 行，覆盖 1997-04-10 至 2026-09-30，220/220 个文件含 tradestatus 与 isST。",
+      "change": "将相邻项目 external/free/_cache 中的 BaoStock 日线缓存纳入 research.free_source_audit 的只读盘点；当前 220 个代码、1,393,983 行，覆盖 1997-04-10 至 2026-09-30，220/220 个文件含 tradestatus 与 isST，且未发现代码/文件名不一致、日期重复或乱序、非法状态、非正收盘价或负成交量。",
       "decision": "缓存可作为 OHLCV、停牌和 ST 字段的交叉证据，但缺少 adjust_factor、退市日期、available_at、持有人权益和经济证券 ID；不自动进入 canonical 数据，不解除 Route B Gate，不运行股票收益回测。"
     },
     {

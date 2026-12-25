@@ -140,6 +140,16 @@ def _describe_baostock_daily_cache(root: Path) -> dict:
     columns = set()
     starts, ends = [], []
     files_with_flags = {"tradestatus": 0, "isST": 0}
+    quality = {
+        "duplicate_dates": 0,
+        "out_of_order": 0,
+        "code_mismatch": 0,
+        "bad_tradestatus": 0,
+        "bad_isST": 0,
+        "nonpositive_close": 0,
+        "negative_volume": 0,
+        "missing_close": 0,
+    }
     invalid = []
     inventory = hashlib.sha256()
     for path in paths:
@@ -153,7 +163,8 @@ def _describe_baostock_daily_cache(root: Path) -> dict:
                     files_with_flags[field] += 1
             if "date" not in names:
                 raise ValueError("missing date")
-            read_columns = ["date"] + (["code"] if "code" in names else [])
+            read_columns = ["date"] + [field for field in ("code", "close", "volume", "tradestatus", "isST")
+                                        if field in names]
             frame = parquet.read_table(path, columns=read_columns).to_pandas()
             dates = pd.to_datetime(frame["date"], errors="coerce").dropna()
             if dates.empty:
@@ -161,7 +172,29 @@ def _describe_baostock_daily_cache(root: Path) -> dict:
             starts.append(dates.min())
             ends.append(dates.max())
             if "code" in frame:
-                symbols.update(frame["code"].dropna().astype(str).unique())
+                codes = set(frame["code"].dropna().astype(str))
+                symbols.update(codes)
+                if codes != {path.stem}:
+                    quality["code_mismatch"] += 1
+            if dates.duplicated().any():
+                quality["duplicate_dates"] += 1
+            if not dates.is_monotonic_increasing:
+                quality["out_of_order"] += 1
+            if "tradestatus" in frame:
+                values = frame["tradestatus"].dropna()
+                if not values.isin([0, 1]).all():
+                    quality["bad_tradestatus"] += 1
+            if "isST" in frame:
+                values = frame["isST"].dropna()
+                if not values.isin([0, 1]).all():
+                    quality["bad_isST"] += 1
+            if "close" in frame:
+                if frame["close"].isna().any():
+                    quality["missing_close"] += 1
+                if not frame["close"].dropna().gt(0).all():
+                    quality["nonpositive_close"] += 1
+            if "volume" in frame and not frame["volume"].dropna().ge(0).all():
+                quality["negative_volume"] += 1
             inventory.update(f"{path.name}:{path.stat().st_size}:{path.stat().st_mtime_ns}\n".encode())
         except (OSError, ValueError, TypeError, KeyError) as error:
             invalid.append({"file": path.name, "error": str(error)})
@@ -175,6 +208,7 @@ def _describe_baostock_daily_cache(root: Path) -> dict:
         "date_range": [str(min(starts).date()) if starts else None,
                        str(max(ends).date()) if ends else None],
         "files_with_flags": files_with_flags,
+        "quality": quality,
         "invalid_files": invalid,
         "inventory_sha256": inventory.hexdigest(),
     })

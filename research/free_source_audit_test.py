@@ -59,6 +59,7 @@ class FreeSourceAuditTest(unittest.TestCase):
             self.assertEqual(item["files"], 1)
             self.assertEqual(item["rows"], 2)
             self.assertEqual(item["date_range"], ["2020-01-02", "2020-01-03"])
+            self.assertTrue(all(value == 0 for value in item["quality"].values()))
             self.assertFalse(report["route_b_admission"])
 
 
