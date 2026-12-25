@@ -105,7 +105,7 @@
       "name": "基建可复现",
       "status": "complete",
       "evidence": [
-        "270 tests",
+        "271 tests",
         "studio API",
         "program registry"
       ]
