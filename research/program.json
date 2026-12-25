@@ -105,7 +105,7 @@
       "name": "基建可复现",
       "status": "complete",
       "evidence": [
-        "275 tests",
+        "276 tests",
         "studio API",
         "program registry"
       ]
@@ -243,6 +243,11 @@
       "date": "2026-12-26",
       "change": "Route B catalog 审计增加只读 schema inventory：当前 FTShare market.sqlite3 共 34 张表，schema_sha256=2c72551b48466ef49fc69d6bb7b509660620e53e59ba1de77036213ac2c94347；候选时点字段只有 fundamental_events.available_at 与 market_events.effective_at。",
       "decision": "schema 扫描没有发现可证明历史公告可见时间、持有人权益或经济证券连续性的隐藏表；这增强审计证据但不解除 Route B Gate，仍禁止股票收益回测。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "首页 Route B 卡片增加 schema 表数、候选字段和指纹前缀，用户不打开原始 JSON 也能看到审计范围。",
+      "decision": "工作台继续把路线状态、证据缺口和策略表现分开呈现；该显示改动不产生信号、不读取未来收益、不改变 Gate。"
     }
   ]
 }

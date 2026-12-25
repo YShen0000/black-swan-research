@@ -491,3 +491,9 @@ CN106 对固定日期 `20260714` 和证券 `600000` 比较四种请求：官方�
 为避免只审计预先知道的四张表，本轮让 `research.route_b_source_audit` 在只读连接中枚举整个 `market.sqlite3` schema，并把表名、字段名和 schema SHA-256 写入报告。当前共发现 `34` 张表；与点时、公告、身份、权益相关的候选字段只有 `fundamental_events.available_at` 和 `market_events.effective_at`。schema 指纹为 `2c72551b48466ef49fc69d6bb7b509660620e53e59ba1de77036213ac2c94347`。
 
 该结果只证明审计没有漏掉明显的隐藏表，不改变字段语义：`available_at` 当前只覆盖 2026-10-12 之后的基本面快照，`effective_at` 也不等于历史公告可见时间；仍没有经济证券连续性、持有人权益、到账日和可卖日闭环。因此 Route B 继续 `blocked`，不运行股票收益、Barra、HRP/HERC、ML 或 Swan Beta 增量回测。定向测试 `2/2`，全量测试仍为 `275/275`。
+
+首页 Route B 卡片现在同步显示 `34` 张表、候选字段和 schema 指纹前缀，和 `/api/route-b-source-audit` 的原始证据一致；这只是工作台可读性增强。
+
+## 27. 2026-12-26 工作台 Route B 证据摘要
+
+Route B 的首页卡片不再只显示“缺多少 `available_at`”，还显示审计扫描范围和候选字段，避免把“未发现隐藏表”和“已证明可回测”混为一谈。新增 Dashboard wiring 回归测试后，全量测试为 `276/276`；仍只有既有 SQLite `ResourceWarning`，没有写入交易数据或前瞻档案。
