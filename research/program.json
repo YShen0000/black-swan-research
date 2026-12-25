@@ -194,6 +194,11 @@
   ],
   "review_log": [
     {
+      "date": "2026-12-25",
+      "change": "将相邻项目 external/free/_cache 中的 BaoStock 日线缓存纳入 research.free_source_audit 的只读盘点；当前 220 个代码、1,393,983 行，覆盖 1997-04-10 至 2026-09-30，220/220 个文件含 tradestatus 与 isST。",
+      "decision": "缓存可作为 OHLCV、停牌和 ST 字段的交叉证据，但缺少 adjust_factor、退市日期、available_at、持有人权益和经济证券 ID；不自动进入 canonical 数据，不解除 Route B Gate，不运行股票收益回测。"
+    },
+    {
       "date": "2026-12-26",
       "change": "重新运行 route_b_corporate_action_matrix，接入本地 rights_issue.parquet 和 share_change.parquet，对 CN43/CN44 的 15 个大异常事件做逐事件交叉核验。",
       "decision": "14 个事件有公司行为事实线索、7 个匹配到配股计划，但 independent_explanations=0；这些表不能证明 available_at、持有人权益或经济证券连续性。仅减少诊断不确定性，CN43/CN44 和 Route B Global Gate 继续阻塞。"

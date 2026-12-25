@@ -7,6 +7,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 
+import pandas as pd
 import pyarrow.parquet as parquet
 
 
@@ -81,6 +82,7 @@ QUARK_SOURCE_SPECS = (
         "cannot_prove": ["economic_security_id", "holder_entitlement", "available_at"],
     },
 )
+BAOSTOCK_DAILY_CACHE = "external/free/_cache"
 
 
 def _sha256(path: Path) -> str:
@@ -112,6 +114,73 @@ def _describe(root: Path, spec: dict) -> dict:
     return result
 
 
+def _describe_baostock_daily_cache(root: Path) -> dict:
+    """Inventory cached daily bars without promoting them to canonical data."""
+    folder = root / BAOSTOCK_DAILY_CACHE
+    result = {
+        "id": "baostock_daily_cache",
+        "path": BAOSTOCK_DAILY_CACHE,
+        "provider": "BaoStock",
+        "role": "daily_bar_cross_check",
+        "can_supply": ["raw_daily_ohlcv", "tradestatus", "st_flag"],
+        "cannot_prove": ["adjust_factor", "delisted_date", "available_at", "holder_entitlement",
+                         "economic_security_id"],
+        "status": "missing",
+        "kind": "directory",
+    }
+    if not folder.is_dir():
+        return result
+    paths = sorted(folder.glob("*.parquet"))
+    if not paths:
+        result["status"] = "empty"
+        return result
+
+    total_rows = 0
+    symbols = set()
+    columns = set()
+    starts, ends = [], []
+    files_with_flags = {"tradestatus": 0, "isST": 0}
+    invalid = []
+    inventory = hashlib.sha256()
+    for path in paths:
+        try:
+            metadata = parquet.ParquetFile(path).metadata
+            names = set(parquet.ParquetFile(path).schema_arrow.names)
+            total_rows += metadata.num_rows
+            columns.update(names)
+            for field in files_with_flags:
+                if field in names:
+                    files_with_flags[field] += 1
+            if "date" not in names:
+                raise ValueError("missing date")
+            read_columns = ["date"] + (["code"] if "code" in names else [])
+            frame = parquet.read_table(path, columns=read_columns).to_pandas()
+            dates = pd.to_datetime(frame["date"], errors="coerce").dropna()
+            if dates.empty:
+                raise ValueError("empty or invalid date column")
+            starts.append(dates.min())
+            ends.append(dates.max())
+            if "code" in frame:
+                symbols.update(frame["code"].dropna().astype(str).unique())
+            inventory.update(f"{path.name}:{path.stat().st_size}:{path.stat().st_mtime_ns}\n".encode())
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            invalid.append({"file": path.name, "error": str(error)})
+
+    result.update({
+        "status": "available" if not invalid else "partial",
+        "files": len(paths),
+        "rows": int(total_rows),
+        "symbols": len(symbols),
+        "columns": sorted(columns),
+        "date_range": [str(min(starts).date()) if starts else None,
+                       str(max(ends).date()) if ends else None],
+        "files_with_flags": files_with_flags,
+        "invalid_files": invalid,
+        "inventory_sha256": inventory.hexdigest(),
+    })
+    return result
+
+
 def audit(*, factor_repo: Path | str | None = None, quark_root: Path | str | None = None,
           at: str | None = None) -> dict:
     """Inspect optional free evidence, never treating it as Route B admission."""
@@ -119,6 +188,7 @@ def audit(*, factor_repo: Path | str | None = None, quark_root: Path | str | Non
     quark = Path(quark_root or os.environ.get("ASTOCK_QUARK_ROOT", DEFAULT_QUARK_ROOT)).expanduser()
     checked_at = at or datetime.now().astimezone().isoformat(timespec="seconds")
     files = [_describe(root, spec) for spec in SOURCE_SPECS]
+    files.append(_describe_baostock_daily_cache(root))
     for item in [_describe(quark, spec) for spec in QUARK_SOURCE_SPECS]:
         item["root"] = str(quark)
         files.append(item)
@@ -144,6 +214,7 @@ def audit(*, factor_repo: Path | str | None = None, quark_root: Path | str | Non
             "公告日期、登记日和实施日不自动转换为策略可见时间。",
             "总股本或流通股变化不自动转换为个人账户到账股数、到账日或可卖日。",
             "复权因子、停牌和 ST 标记只能做字段交叉核验，不能替代身份连续性。",
+            "BaoStock 日线缓存当前只含 OHLCV、tradestatus 和 isST；没有复权因子或退市日期，不能直接用于 Route B 收益回测。",
             "任何外部文件都必须绑定快照哈希、决策截止日和独立 Gate 后才能进入收益回测。",
         ],
     }

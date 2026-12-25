@@ -59,6 +59,8 @@ python3 -m research.studio
 - 53 条策略曲线、对应 benchmark 和逐日 CSV 导出；
 - 只有通过数据和执行边界的 ETF/指数历史候选进入正式净值页。
 
+Route B 的可选外部证据也会显示在首页的“免费补证源”里。当前本机相邻项目的 BaoStock 日线缓存被审计为只读交叉证据：约 220 个代码、覆盖 1997-04-10 至 2026-09-30，包含 `tradestatus` 和 `isST`；它不包含 `adjust_factor`、退市日期、`available_at`、持有人权益或经济证券 ID，因此不能解除 Route B Gate，也不能直接进入股票收益回测。缓存盘点不会修改源文件。
+
 ## 日常复核顺序
 
 ```bash

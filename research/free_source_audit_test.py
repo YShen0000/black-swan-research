@@ -2,6 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import pandas as pd
+
 from . import free_source_audit
 
 
@@ -35,6 +37,28 @@ class FreeSourceAuditTest(unittest.TestCase):
             item = next(row for row in report["files"] if row["id"] == "a_stock_quark_share_capital")
             self.assertEqual(item["status"], "missing")
             self.assertEqual(item["root"], str(quark))
+            self.assertFalse(report["route_b_admission"])
+
+    def test_baostock_daily_cache_is_inventory_only(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cache = root / "external/free/_cache"
+            cache.mkdir(parents=True)
+            pd.DataFrame({
+                "date": ["2020-01-02", "2020-01-03"],
+                "code": ["sh.600000", "sh.600000"],
+                "open": [10., 10.2], "high": [10.1, 10.3], "low": [9.9, 10.],
+                "close": [10., 10.2], "preclose": [9.9, 10.],
+                "volume": [100, 110], "amount": [1000., 1122.], "turn": [1., 1.1],
+                "tradestatus": [1, 1], "pctChg": [1., 2.], "isST": [0, 0],
+            }).to_parquet(cache / "sh.600000.parquet", index=False)
+            report = free_source_audit.audit(factor_repo=root, quark_root=root / "quark",
+                                             at="2026-12-25T00:00:00+00:00")
+            item = next(row for row in report["files"] if row["id"] == "baostock_daily_cache")
+            self.assertEqual(item["status"], "available")
+            self.assertEqual(item["files"], 1)
+            self.assertEqual(item["rows"], 2)
+            self.assertEqual(item["date_range"], ["2020-01-02", "2020-01-03"])
             self.assertFalse(report["route_b_admission"])
 
 
