@@ -17,7 +17,15 @@
       "route": "core",
       "status": "complete",
       "stage": "可复现工作台",
-      "evidence": ["ARCHITECTURE", "RESEARCH_PLAYBOOK", "registry", "provenance", "studio"],
+      "evidence": [
+        "ARCHITECTURE",
+        "RESEARCH_PLAYBOOK",
+        "registry",
+        "provenance",
+        "studio",
+        "paper_etf_api",
+        "paper_index_api"
+      ],
       "decision": "保留本地 FTShare 冻结快照、统一资金档执行器、实验注册表、运行清单和 Dashboard；外部项目不得绕过这些边界。",
       "next_action": "每个新研究问题先登记固定规则、数据边界、基线、验收 Gate 和停止条件。"
     },
@@ -27,7 +35,16 @@
       "route": "trend",
       "status": "active",
       "stage": "固定候选 + 真实前瞻",
-      "evidence": ["CN60", "CN82", "CN83", "CN84", "CN92", "CN98", "CN99", "CN14"],
+      "evidence": [
+        "CN60",
+        "CN82",
+        "CN83",
+        "CN84",
+        "CN92",
+        "CN98",
+        "CN99",
+        "CN14"
+      ],
       "decision": "CN82/CN83/CN84 只能证明历史候选和现金/暴露归因；CN14 真实月末观察尚未形成收益样本，暂不实盘准入。",
       "next_action": "保持候选规则冻结，完成真实 CN14 月末封存和后续收益留档；不在等待期内搜索新参数。"
     },
@@ -37,7 +54,20 @@
       "route": "factor",
       "status": "blocked",
       "stage": "点时与经济证券证据 Gate",
-      "evidence": ["CN85", "CN86", "CN87", "CN89", "CN94", "CN95", "CN100", "CN101", "CN103", "CN104", "CN105", "CN106"],
+      "evidence": [
+        "CN85",
+        "CN86",
+        "CN87",
+        "CN89",
+        "CN94",
+        "CN95",
+        "CN100",
+        "CN101",
+        "CN103",
+        "CN104",
+        "CN105",
+        "CN106"
+      ],
       "decision": "价格/交易输入层已由 CN59 做独立审计，但 available_at、经济证券连续性、公司行为和持有人权益没有闭环；不运行股票收益、Barra、优化器、ML 或 Swan β 回测。",
       "next_action": "保留价格/交易输入审计结果，继续补固定样本的 available_at、身份连续性和持有人权益证据；Global Gate 通过前不生成股票收益结论。"
     },
@@ -47,7 +77,10 @@
       "route": "core",
       "status": "active",
       "stage": "边界已定，按需接入",
-      "evidence": ["EXTERNAL_COMPONENTS", "CN90"],
+      "evidence": [
+        "EXTERNAL_COMPONENTS",
+        "CN90"
+      ],
       "decision": "PyPortfolioOpt 已作为研究对照保留；factorlab 只允许未来作为离线因子交叉实现；Qlib、QuantDinger 只借鉴结构，不替代 FTShare 和 A 股撮合。",
       "next_action": "只在有明确第二调用方和可验证收益问题时新增适配器；先复用现有等权、逆波动和执行器。"
     },
@@ -57,34 +90,149 @@
       "route": "blend",
       "status": "planned",
       "stage": "等待独立机制证据",
-      "evidence": ["CN84", "CN92", "CN14"],
+      "evidence": [
+        "CN84",
+        "CN92",
+        "CN14"
+      ],
       "decision": "不能用两个同源现金策略的事后平均冒充独立分散；只有机制独立、执行可行且前瞻留档后才融合。",
       "next_action": "先完成 A 线前瞻和 B 线数据 Gate，再定义固定资本分配与组合级风险刹车。"
     }
   ],
   "milestones": [
-    {"id": "M0", "name": "基建可复现", "status": "complete", "evidence": ["266 tests", "studio API", "program registry"]},
-    {"id": "M1", "name": "路线 A 历史候选与归因", "status": "complete", "evidence": ["CN82", "CN83", "CN84", "CN92", "CN99"]},
-    {"id": "M2", "name": "路线 A 真实前瞻", "status": "active", "evidence": ["CN14", "route-a-status"], "next_action": "等待并封存真实月末信号，不补录漏月"},
-    {"id": "M3", "name": "路线 B 数据准入", "status": "blocked", "evidence": ["CN85", "CN100", "CN105", "CN106"], "next_action": "补 available_at、身份连续性和持有人权益证据"},
-    {"id": "M4", "name": "独立策略融合", "status": "planned", "evidence": [], "next_action": "仅在 M2/M3 产生合格独立机制后启动"}
+    {
+      "id": "M0",
+      "name": "基建可复现",
+      "status": "complete",
+      "evidence": [
+        "269 tests",
+        "studio API",
+        "program registry"
+      ]
+    },
+    {
+      "id": "M1",
+      "name": "路线 A 历史候选与归因",
+      "status": "complete",
+      "evidence": [
+        "CN82",
+        "CN83",
+        "CN84",
+        "CN92",
+        "CN99"
+      ]
+    },
+    {
+      "id": "M2",
+      "name": "路线 A 真实前瞻",
+      "status": "active",
+      "evidence": [
+        "CN14",
+        "route-a-status"
+      ],
+      "next_action": "等待并封存真实月末信号，不补录漏月"
+    },
+    {
+      "id": "M3",
+      "name": "路线 B 数据准入",
+      "status": "blocked",
+      "evidence": [
+        "CN85",
+        "CN100",
+        "CN105",
+        "CN106"
+      ],
+      "next_action": "补 available_at、身份连续性和持有人权益证据"
+    },
+    {
+      "id": "M4",
+      "name": "独立策略融合",
+      "status": "planned",
+      "evidence": [],
+      "next_action": "仅在 M2/M3 产生合格独立机制后启动"
+    }
   ],
   "external_components": [
-    {"id": "PyPortfolioOpt", "decision": "reuse", "role": "MVO、约束最小方差、HRP 研究对照", "boundary": "不负责 A 股整手、涨跌停、停牌、公司行为和现金账本"},
-    {"id": "factorlab", "decision": "conditional", "role": "Route B 通过 Gate 后的离线因子交叉实现", "boundary": "不作为 canonical 数据源，不证明 available_at 或身份连续性"},
-    {"id": "Qlib", "decision": "borrow_architecture", "role": "点时特征组织和因子评估接口参考", "boundary": "不接管 FTShare 数据和执行"},
-    {"id": "QuantDinger", "decision": "borrow_architecture", "role": "研究/执行隔离、任务版本和审计边界参考", "boundary": "不接海外券商/加密执行，不运行任意第三方代码"}
+    {
+      "id": "PyPortfolioOpt",
+      "decision": "reuse",
+      "role": "MVO、约束最小方差、HRP 研究对照",
+      "boundary": "不负责 A 股整手、涨跌停、停牌、公司行为和现金账本"
+    },
+    {
+      "id": "factorlab",
+      "decision": "conditional",
+      "role": "Route B 通过 Gate 后的离线因子交叉实现",
+      "boundary": "不作为 canonical 数据源，不证明 available_at 或身份连续性"
+    },
+    {
+      "id": "Qlib",
+      "decision": "borrow_architecture",
+      "role": "点时特征组织和因子评估接口参考",
+      "boundary": "不接管 FTShare 数据和执行"
+    },
+    {
+      "id": "QuantDinger",
+      "decision": "borrow_architecture",
+      "role": "研究/执行隔离、任务版本和审计边界参考",
+      "boundary": "不接海外券商/加密执行，不运行任意第三方代码"
+    }
   ],
   "review_log": [
-    {"date": "2026-12-25", "change": "建立统一研究控制台，固定 A/B 路线、阶段状态、证据和外部组件边界。", "decision": "Route A 继续真实前瞻；Route B 保持 fail-closed；融合暂缓。"},
-    {"date": "2026-12-25", "change": "只读复核本机 FTShare catalog：market_events 6,861,287 行（2021-02-25 至 2026-12-25），fundamental_events 384,881 行（点时期间 2026-10-12 至 2026-12-25），security_status_events 1,386 行（仅 2026-07-14）；CN14 preflight 当日返回 wait。", "decision": "近期数据源可继续用于实时/前瞻适配，但不能补齐 Route B 历史 available_at、经济证券连续性或持有人权益；2026-12-25 不是月末交易日，不封存 CN14，Gate 继续阻塞。"},
-    {"date": "2026-12-25", "change": "完成 CN106：固定日期/证券下比较 report_announcement_list 的 stock_code、sec_code、trade_code 和无过滤请求；未知参数返回与无过滤相同的 2,129 条结果，首 20 条没有目标证券。", "decision": "公告接口的证券过滤契约未验证；仅保留证据层，Route B Global Gate 继续关闭，不把公告时间或接口元数据写成 available_at。"},
-    {"date": "2026-12-25", "change": "修复 CN14 forward_preflight 在 16:00 前把当前日期误报为预计封存日的问题；现在与 forward_status 共用月末工作日计算。", "decision": "当前仍只返回 wait，不写入前瞻档案；非月末日期不会再被展示成候选封存窗口。"},
-    {"date": "2026-12-25", "change": "重新运行 Route B Global Gate：固定十组身份样本 verified=0/10，identity 事件缺 available_at=136,432，CN43 仍有未解释事件，CN44 仍 blocked 且 rejected_sales=7,464。", "decision": "阻塞原因仍是证据缺口而不是模型表现；继续禁止股票收益、Barra、优化器、ML 和 Swan Beta 增量回测。"},
-    {"date": "2026-12-25", "change": "统一复盘 Route A 已冻结候选：百万档 CN82=5.95%/19.60%（年化/最大回撤）、CN83=5.47%/12.59%、CN84=5.72%/14.58%；10 万和 1 万档的排序方向一致但受整手和现金影响。", "decision": "CN83 是低回撤组件而非健康收益策略，CN82 是收益/风险对照，CN84 是固定组合对照；CN14 继续按事前锁定的 V 主观察和 L/R/H 对照做真实前瞻，不从历史曲线挑最优规则。"},
-    {"date": "2026-12-26", "change": "重新运行 CN14 preflight、Route B Global Gate、FTShare catalog 覆盖审计和免费补证审计；Dashboard 当前实际加载 75 个实验、135 个路线节点、9 个分支。", "decision": "CN14 仍为 wait，预计窗口为 2026-12-31 16:00 Asia/Shanghai，不补录未来收益；Route B 仍 blocked，catalog 的历史覆盖、available_at、经济证券连续性和持有人权益证据仍不足；不放行股票收益、Barra、优化器、ML 或 Swan Beta 回测。"},
-    {"date": "2026-12-26", "change": "最新 FTShare 只读纸面预演暴露 Arrow 数值/字符串列未在事件计算前归一化的问题；修复 index_volume 的公共数值边界并加入回归测试，现有全量测试为 266/266。VP 1 万元和 S 10 万元预演均成功，均为只读且未提交订单。", "decision": "这是数据适配和执行链修复，不是收益结论。VP 当前信号日为 20261224、执行日为 20261225，1 万元目标为全现金；S 为 50% 510300.SH + 50% 现金。保留该结果作可执行性证据，不改变 Route A 候选规则或 CN14 前瞻协议。"},
-    {"date": "2026-12-26", "change": "修复源码后按协议重建 `python3 -m research.performance`；9 个性能情景文件通过指纹校验，Dashboard `/api/performance-status` 返回 `ready=true`，性能覆盖恢复为 19 条逐日曲线。", "decision": "性能缓存是派生构件，不是新的回测样本；源码变更后必须先重建再解读曲线，当前策略结果和 benchmark 绑定保持不变。"},
-    {"date": "2026-12-26", "change": "重跑 CN64 `python3 -m research.index_volume` 验证类型修复；版本仍为 `CN64-v3-VP`，历史窗口 `2017-10-30` 至 `2026-12-15`，210 个共振日，三档基础年化/最大回撤与既有 `INDEX_T.md` 完全一致。", "decision": "这是兼容性修复而不是策略优化；VP 的既有低仓位/低收益结论保持不变，不重新搜索放量阈值、共振数量或冷却期。"}
+    {
+      "date": "2026-12-25",
+      "change": "建立统一研究控制台，固定 A/B 路线、阶段状态、证据和外部组件边界。",
+      "decision": "Route A 继续真实前瞻；Route B 保持 fail-closed；融合暂缓。"
+    },
+    {
+      "date": "2026-12-25",
+      "change": "只读复核本机 FTShare catalog：market_events 6,861,287 行（2021-02-25 至 2026-12-25），fundamental_events 384,881 行（点时期间 2026-10-12 至 2026-12-25），security_status_events 1,386 行（仅 2026-07-14）；CN14 preflight 当日返回 wait。",
+      "decision": "近期数据源可继续用于实时/前瞻适配，但不能补齐 Route B 历史 available_at、经济证券连续性或持有人权益；2026-12-25 不是月末交易日，不封存 CN14，Gate 继续阻塞。"
+    },
+    {
+      "date": "2026-12-25",
+      "change": "完成 CN106：固定日期/证券下比较 report_announcement_list 的 stock_code、sec_code、trade_code 和无过滤请求；未知参数返回与无过滤相同的 2,129 条结果，首 20 条没有目标证券。",
+      "decision": "公告接口的证券过滤契约未验证；仅保留证据层，Route B Global Gate 继续关闭，不把公告时间或接口元数据写成 available_at。"
+    },
+    {
+      "date": "2026-12-25",
+      "change": "修复 CN14 forward_preflight 在 16:00 前把当前日期误报为预计封存日的问题；现在与 forward_status 共用月末工作日计算。",
+      "decision": "当前仍只返回 wait，不写入前瞻档案；非月末日期不会再被展示成候选封存窗口。"
+    },
+    {
+      "date": "2026-12-25",
+      "change": "重新运行 Route B Global Gate：固定十组身份样本 verified=0/10，identity 事件缺 available_at=136,432，CN43 仍有未解释事件，CN44 仍 blocked 且 rejected_sales=7,464。",
+      "decision": "阻塞原因仍是证据缺口而不是模型表现；继续禁止股票收益、Barra、优化器、ML 和 Swan Beta 增量回测。"
+    },
+    {
+      "date": "2026-12-25",
+      "change": "统一复盘 Route A 已冻结候选：百万档 CN82=5.95%/19.60%（年化/最大回撤）、CN83=5.47%/12.59%、CN84=5.72%/14.58%；10 万和 1 万档的排序方向一致但受整手和现金影响。",
+      "decision": "CN83 是低回撤组件而非健康收益策略，CN82 是收益/风险对照，CN84 是固定组合对照；CN14 继续按事前锁定的 V 主观察和 L/R/H 对照做真实前瞻，不从历史曲线挑最优规则。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "重新运行 CN14 preflight、Route B Global Gate、FTShare catalog 覆盖审计和免费补证审计；Dashboard 当前实际加载 75 个实验、135 个路线节点、9 个分支。",
+      "decision": "CN14 仍为 wait，预计窗口为 2026-12-31 16:00 Asia/Shanghai，不补录未来收益；Route B 仍 blocked，catalog 的历史覆盖、available_at、经济证券连续性和持有人权益证据仍不足；不放行股票收益、Barra、优化器、ML 或 Swan Beta 回测。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "最新 FTShare 只读纸面预演暴露 Arrow 数值/字符串列未在事件计算前归一化的问题；修复 index_volume 的公共数值边界并加入回归测试，现有全量测试为 266/266。VP 1 万元和 S 10 万元预演均成功，均为只读且未提交订单。",
+      "decision": "这是数据适配和执行链修复，不是收益结论。VP 当前信号日为 20261224、执行日为 20261225，1 万元目标为全现金；S 为 50% 510300.SH + 50% 现金。保留该结果作可执行性证据，不改变 Route A 候选规则或 CN14 前瞻协议。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "修复源码后按协议重建 `python3 -m research.performance`；9 个性能情景文件通过指纹校验，Dashboard `/api/performance-status` 返回 `ready=true`，性能覆盖恢复为 19 条逐日曲线。",
+      "decision": "性能缓存是派生构件，不是新的回测样本；源码变更后必须先重建再解读曲线，当前策略结果和 benchmark 绑定保持不变。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "重跑 CN64 `python3 -m research.index_volume` 验证类型修复；版本仍为 `CN64-v3-VP`，历史窗口 `2017-10-30` 至 `2026-12-15`，210 个共振日，三档基础年化/最大回撤与既有 `INDEX_T.md` 完全一致。",
+      "decision": "这是兼容性修复而不是策略优化；VP 的既有低仓位/低收益结论保持不变，不重新搜索放量阈值、共振数量或冷却期。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "补齐宽基指数纸面目标：paper_index.build_preview、/api/paper-index-targets 和首页卡片，覆盖 B/T/CT/S/VP 与三档资金。",
+      "decision": "保持只读和 T+1 边界；VP 仅称成交额共振代理，不作为国家队观测或收益证据。"
+    }
   ]
 }

@@ -735,6 +735,8 @@
         verdict = '',
         paperCapital = 10000,
         paperPolicy = 'P0',
+        paperIndexCapital = 10000,
+        paperIndexPolicy = 'S',
         exposureCapital = 10000,
         adaptivePolicy = 'R',
         timer,
@@ -813,6 +815,8 @@
               <span class="track"><span style="width:${100 * item.evidence.length / largest}%"></span></span><small>${item.evidence.length} 条</small></button>`).join('')}</div>`)}</div>
           <div>${panel(`<div class="row spread"><h2>A 线纸面目标</h2><span class="tag watch">只读</span></div>
             <div id="paperTargets" aria-live="polite"><div class="hint">正在读取冻结快照目标…</div></div>`)}
+          ${panel(`<div class="row spread"><h2>宽基指数纸面目标</h2><span class="tag watch">只读 · T+1</span></div>
+            <div id="paperIndexTargets" aria-live="polite"><div class="hint">正在读取宽基指数冻结目标…</div></div>`)}
           ${panel(`<div class="row spread"><h2>A 线暴露拆解</h2><span class="tag watch">诊断</span></div>
             <div id="exposureAudit" aria-live="polite"><div class="hint">正在读取实际非现金暴露与现金贡献…</div></div>`)}
           ${panel(`<div class="row spread"><h2>前瞻观察</h2><span id="forwardStatusTag" class="tag watch">CN14</span></div>
@@ -831,6 +835,7 @@
         candidateAttributionView()
         officialEvidenceView()
         paperTargetsView()
+        paperIndexTargetsView()
         exposureAuditView()
         forwardStatusView()
         function programControlView() {
@@ -1178,6 +1183,35 @@
           render()
         } catch (reason) {
           if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>纸面目标不可用</b> · ${esc(reason.message)}<br>请先核对冻结快照和 research.paper_etf 输入。</div>`
+        }
+      }
+      async function paperIndexTargetsView() {
+        const root = $('paperIndexTargets')
+        const token = epoch
+        const labels = {B:'持有宽基', T:'趋势择时', CT:'核心趋势', S:'压力后核心', VP:'成交额共振代理'}
+        try {
+          const data = await api('/api/paper-index-targets')
+          if (token !== epoch || !root.isConnected) return
+          const render = () => {
+            const item = data.targets.find(row => row.capital === paperIndexCapital && row.policy === paperIndexPolicy)
+            if (!item) {
+              root.innerHTML = '<div class="hint"><b>指数纸面目标不可用</b> · 没有对应的冻结快照记录。</div>'
+              return
+            }
+            root.innerHTML = `<div class="row spread"><select id="paperIndexCapital" aria-label="指数纸面目标资金档">
+                ${[10000, 100000, 1000000].map(value => `<option value="${value}" ${value === paperIndexCapital ? 'selected' : ''}>${money(value)} 元</option>`).join('')}
+              </select><div class="row">${['B','T','CT','S','VP'].map(policy => `<button class="chip ${policy === paperIndexPolicy ? 'active' : ''}" data-index-paper-policy="${policy}" aria-pressed="${policy === paperIndexPolicy}">${policy}</button>`).join('')}</div></div>
+              <div class="hint">${esc(labels[item.policy] || item.policy)} · 信号日 ${esc(item.signal)} · 下一执行日 ${esc(item.execution)} · ${esc(item.source)}</div>
+              <div class="scroll summary"><table><thead><tr><th>标的</th><th>目标</th><th>整手数量</th><th>成交后权重</th><th>费用</th><th>状态</th></tr></thead><tbody>
+                ${item.rows.map(row => `<tr><td>${esc(row.symbol)}</td><td>${pct(row.weight)}</td><td>${money(row.qty)}</td><td>${pct(row.rounded_weight)}</td><td>${money(row.cost)}</td><td>${tag(row.status)}</td></tr>`).join('')}
+              </tbody></table></div>
+              <small>预计现金 ${pct(item.cash_weight)} · ${esc(data.note)}<br>${esc(data.t1_boundary)}</small>`
+            $('paperIndexCapital').onchange = event => { paperIndexCapital = Number(event.target.value); render() }
+            root.querySelectorAll('[data-index-paper-policy]').forEach(button => button.onclick = () => { paperIndexPolicy = button.dataset.indexPaperPolicy; render() })
+          }
+          render()
+        } catch (reason) {
+          if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>指数纸面目标不可用</b> · ${esc(reason.message)}<br>请先核对冻结快照和 research.paper_index 输入。</div>`
         }
       }
       async function exposureAuditView() {

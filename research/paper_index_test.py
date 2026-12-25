@@ -9,6 +9,17 @@ from . import index_track, paper_index
 
 
 class PaperIndexTest(unittest.TestCase):
+    def test_build_preview_is_read_only(self):
+        dates = pd.bdate_range(end="2025-01-31", periods=260).strftime("%Y%m%d")
+        data = pd.DataFrame({"price": 4., "close_510300.SH": 4.}, index=dates)
+        with TemporaryDirectory() as folder, patch.object(paper_index, "inputs", return_value=(
+                data, [dates[-1], "20250203"], "test")):
+            table, report = paper_index.build_preview("20250203", 10000, "B")
+            self.assertTrue(report["read_only"])
+            self.assertFalse(report["broker_order_submitted"])
+            self.assertEqual(report["weights"], {index_track.INDEX: 1.0})
+            self.assertIn("CASH", set(table.symbol))
+
     def test_b_is_always_full_index(self):
         data = pd.DataFrame({"price": [100.0] * 260},
                             index=[f"2020{day:04d}" for day in range(1, 261)])

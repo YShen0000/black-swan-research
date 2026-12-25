@@ -7,7 +7,8 @@ from pathlib import Path
 from unittest import mock
 
 from . import forward_status
-from .studio import capital_adaptive_diagnostic, candidate_etf_diagnostic, paper_targets, route_a_status
+from .studio import (capital_adaptive_diagnostic, candidate_etf_diagnostic, paper_index_targets,
+                     paper_targets, route_a_status)
 
 
 class DashboardMarkupTest(unittest.TestCase):
@@ -33,6 +34,24 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('A 线纸面目标', html)
         self.assertIn('broker_order_submitted', (Path(__file__).with_name('studio.py')).read_text(encoding='utf8'))
         self.assertIn('纸面目标不可用', html)
+
+    def test_paper_index_targets_are_read_only_and_capital_complete(self):
+        report = paper_index_targets()
+        self.assertTrue(report['read_only'])
+        self.assertFalse(report['broker_order_submitted'])
+        self.assertEqual(len(report['targets']), 15)
+        self.assertEqual({row['capital'] for row in report['targets']}, {10000, 100000, 1000000})
+        self.assertEqual({row['policy'] for row in report['targets']}, {'B', 'T', 'CT', 'S', 'VP'})
+        self.assertIn('volume_proxy_boundary', report)
+
+    def test_home_renders_index_paper_target_card_and_api(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn('id="paperIndexTargets"', html)
+        self.assertIn("api('/api/paper-index-targets')", html)
+        self.assertIn('宽基指数纸面目标', html)
+        self.assertIn("self.path == '/api/paper-index-targets'", studio)
+        self.assertIn('VP 只是成交额共振代理', studio)
 
     def test_home_renders_exposure_diagnostic_card(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')

@@ -100,9 +100,9 @@ def weights(data: pd.DataFrame, signal: str, policy: str,
     return dict(plan.get(signal, {}))
 
 
-def run(asof: str, capital: int, policy: str, *, frozen: bool = False,
-        holdings: Path | None = None, events: Path | None = None,
-        output: Path | None = None) -> tuple[pd.DataFrame, dict]:
+def build_preview(asof: str, capital: int, policy: str, *, frozen: bool = False,
+                  holdings: Path | None = None) -> tuple[pd.DataFrame, dict]:
+    """Build a read-only paper target without writing an output artifact."""
     requested_policy = policy
     policy = _policy_name(policy)
     data, sessions, source = inputs(asof, frozen=frozen)
@@ -133,12 +133,20 @@ def run(asof: str, capital: int, policy: str, *, frozen: bool = False,
         "weights": target,
         "read_only": True,
         "broker_order_submitted": False,
-        "events_ignored": bool(events),
+        "events_ignored": False,
         "volume_proxy_boundary": (
             "VP uses simultaneous broad-ETF turnover surges as a transparent proxy; it does not observe or verify national-team flow."
         ),
         "t1_boundary": "The target is formed after the signal close and previewed for the next session; no same-day T+0 sale is assumed.",
     }
+    return preview, report
+
+
+def run(asof: str, capital: int, policy: str, *, frozen: bool = False,
+        holdings: Path | None = None, events: Path | None = None,
+        output: Path | None = None) -> tuple[pd.DataFrame, dict]:
+    preview, report = build_preview(asof, capital, policy, frozen=frozen, holdings=holdings)
+    report["events_ignored"] = bool(events)
     if output is None:
         output = ROOT / f"paper_index_{policy}_{signal}.csv"
     output.parent.mkdir(parents=True, exist_ok=True)

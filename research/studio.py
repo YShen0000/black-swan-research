@@ -14,7 +14,7 @@ from uuid import uuid4
 import pandas as pd
 
 from . import (attribution, candidate_attribution, candidate_execution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
-               index_volume, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
+               index_volume, paper_index, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                limit_gaps, paper_etf, performance, free_source_audit, route_b_official_extract, route_b_source_audit, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status, forward_preflight,
                cn92, program,
                cn76_holdout)
@@ -122,6 +122,44 @@ def paper_targets():
             'note': '冻结快照纸面目标；不代表当前行情，不连接券商，不提交订单。'}
 
 
+def paper_index_targets():
+    snapshot = lab.validation.DEVELOPMENT_END
+    policies = ('B', 'T', 'CT', 'S', 'VP')
+    targets = []
+    for capital in lab.CAPITALS:
+        for policy in policies:
+            table, report = paper_index.build_preview(snapshot, capital, policy, frozen=True)
+            rows = []
+            for row in table.itertuples(index=False):
+                rows.append({
+                    'symbol': str(row.symbol),
+                    'weight': float(row.weight),
+                    'qty': int(round(row.qty)),
+                    'rounded_weight': float(row.rounded_weight),
+                    'cost': float(row.cost),
+                    'status': str(row.status),
+                })
+            targets.append({
+                'capital': capital,
+                'policy': report['policy'],
+                'signal': report['signal'],
+                'execution': report['execution'],
+                'source': report['source'],
+                'weights': {str(symbol): float(weight) for symbol, weight in report['weights'].items()},
+                'cash_weight': float(max(0., 1. - sum(report['weights'].values()))),
+                'rows': rows,
+            })
+    return {
+        'snapshot': snapshot,
+        'read_only': True,
+        'broker_order_submitted': False,
+        'targets': targets,
+        'volume_proxy_boundary': report['volume_proxy_boundary'],
+        't1_boundary': report['t1_boundary'],
+        'note': '冻结快照宽基指数纸面目标；VP 只是成交额共振代理，不代表观测到国家队买入。',
+    }
+
+
 def route_a_status():
     """Aggregate Route A readiness without creating signals or future returns."""
     forward = forward_status.status_payload()
@@ -129,6 +167,10 @@ def route_a_status():
         paper = paper_targets()
     except (OSError, ImportError, KeyError, ValueError, TypeError) as error:
         paper = {'status': 'missing', 'error': f'{type(error).__name__}: {error}'}
+    try:
+        index_paper = paper_index_targets()
+    except (OSError, ImportError, KeyError, ValueError, TypeError) as error:
+        index_paper = {'status': 'missing', 'error': f'{type(error).__name__}: {error}'}
     try:
         observation = json.loads((ROOT/'candidate_observation.json').read_bytes())
     except (OSError, ValueError, TypeError, json.JSONDecodeError):
@@ -177,6 +219,13 @@ def route_a_status():
             'target_groups': len(paper_targets_list),
             'read_only': paper.get('read_only', True),
             'broker_order_submitted': paper.get('broker_order_submitted', False),
+        },
+        'index_paper': {
+            'status': index_paper.get('status', 'ready'),
+            'snapshot': index_paper.get('snapshot'),
+            'target_groups': len(index_paper.get('targets', [])),
+            'read_only': index_paper.get('read_only', True),
+            'broker_order_submitted': index_paper.get('broker_order_submitted', False),
         },
         'candidate': {
             'status': candidate.get('status', 'ready'),
@@ -524,6 +573,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(paper_targets())
             except (OSError, ImportError, KeyError, ValueError, TypeError):
                 return self.send({'error': '冻结快照纸面目标不可用，请检查 research.paper_etf 输入。'}, code=409)
+        if self.path == '/api/paper-index-targets':
+            try:
+                return self.send(paper_index_targets())
+            except (OSError, ImportError, KeyError, ValueError, TypeError):
+                return self.send({'error': '冻结快照宽基指数纸面目标不可用，请检查 research.paper_index 输入。'}, code=409)
         if self.path == '/api/forward-status':
             try:
                 return self.send(forward_status.status_payload())
