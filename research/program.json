@@ -63,7 +63,7 @@
     }
   ],
   "milestones": [
-    {"id": "M0", "name": "基建可复现", "status": "complete", "evidence": ["261 tests", "studio API", "program registry"]},
+    {"id": "M0", "name": "基建可复现", "status": "complete", "evidence": ["262 tests", "studio API", "program registry"]},
     {"id": "M1", "name": "路线 A 历史候选与归因", "status": "complete", "evidence": ["CN82", "CN83", "CN84", "CN92", "CN99"]},
     {"id": "M2", "name": "路线 A 真实前瞻", "status": "active", "evidence": ["CN14", "route-a-status"], "next_action": "等待并封存真实月末信号，不补录漏月"},
     {"id": "M3", "name": "路线 B 数据准入", "status": "blocked", "evidence": ["CN85", "CN100", "CN105"], "next_action": "补 available_at、身份连续性和持有人权益证据"},
@@ -76,6 +76,7 @@
     {"id": "QuantDinger", "decision": "borrow_architecture", "role": "研究/执行隔离、任务版本和审计边界参考", "boundary": "不接海外券商/加密执行，不运行任意第三方代码"}
   ],
   "review_log": [
-    {"date": "2026-12-25", "change": "建立统一研究控制台，固定 A/B 路线、阶段状态、证据和外部组件边界。", "decision": "Route A 继续真实前瞻；Route B 保持 fail-closed；融合暂缓。"}
+    {"date": "2026-12-25", "change": "建立统一研究控制台，固定 A/B 路线、阶段状态、证据和外部组件边界。", "decision": "Route A 继续真实前瞻；Route B 保持 fail-closed；融合暂缓。"},
+    {"date": "2026-12-25", "change": "只读复核本机 FTShare catalog：market_events 6,861,287 行（2021-02-25 至 2026-12-25），fundamental_events 384,881 行（点时期间 2026-10-12 至 2026-12-25），security_status_events 1,386 行（仅 2026-07-14）；CN14 preflight 当日返回 wait。", "decision": "近期数据源可继续用于实时/前瞻适配，但不能补齐 Route B 历史 available_at、经济证券连续性或持有人权益；2026-12-25 不是月末交易日，不封存 CN14，Gate 继续阻塞。"}
   ]
 }
