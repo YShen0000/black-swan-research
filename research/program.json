@@ -79,6 +79,7 @@
     {"date": "2026-12-25", "change": "建立统一研究控制台，固定 A/B 路线、阶段状态、证据和外部组件边界。", "decision": "Route A 继续真实前瞻；Route B 保持 fail-closed；融合暂缓。"},
     {"date": "2026-12-25", "change": "只读复核本机 FTShare catalog：market_events 6,861,287 行（2021-02-25 至 2026-12-25），fundamental_events 384,881 行（点时期间 2026-10-12 至 2026-12-25），security_status_events 1,386 行（仅 2026-07-14）；CN14 preflight 当日返回 wait。", "decision": "近期数据源可继续用于实时/前瞻适配，但不能补齐 Route B 历史 available_at、经济证券连续性或持有人权益；2026-12-25 不是月末交易日，不封存 CN14，Gate 继续阻塞。"},
     {"date": "2026-12-25", "change": "完成 CN106：固定日期/证券下比较 report_announcement_list 的 stock_code、sec_code、trade_code 和无过滤请求；未知参数返回与无过滤相同的 2,129 条结果，首 20 条没有目标证券。", "decision": "公告接口的证券过滤契约未验证；仅保留证据层，Route B Global Gate 继续关闭，不把公告时间或接口元数据写成 available_at。"},
-    {"date": "2026-12-25", "change": "修复 CN14 forward_preflight 在 16:00 前把当前日期误报为预计封存日的问题；现在与 forward_status 共用月末工作日计算。", "decision": "当前仍只返回 wait，不写入前瞻档案；非月末日期不会再被展示成候选封存窗口。"}
+    {"date": "2026-12-25", "change": "修复 CN14 forward_preflight 在 16:00 前把当前日期误报为预计封存日的问题；现在与 forward_status 共用月末工作日计算。", "decision": "当前仍只返回 wait，不写入前瞻档案；非月末日期不会再被展示成候选封存窗口。"},
+    {"date": "2026-12-25", "change": "重新运行 Route B Global Gate：固定十组身份样本 verified=0/10，identity 事件缺 available_at=136,432，CN43 仍有未解释事件，CN44 仍 blocked 且 rejected_sales=7,464。", "decision": "阻塞原因仍是证据缺口而不是模型表现；继续禁止股票收益、Barra、优化器、ML 和 Swan Beta 增量回测。"}
   ]
 }
