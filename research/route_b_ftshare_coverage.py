@@ -13,6 +13,7 @@ import csv
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -121,7 +122,7 @@ def audit(db: Path | str = DEFAULT_DB,
     """Inspect the fixed sample without making any identity inference."""
     path = Path(db).expanduser()
     checked_at = datetime.now().astimezone().isoformat(timespec="seconds")
-    with _connect(path) as connection:
+    with closing(_connect(path)) as connection:
         tables = _table_names(connection)
         required = {"market_events", "security_status_events"}
         missing = sorted(required - tables)
