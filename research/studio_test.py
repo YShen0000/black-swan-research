@@ -168,6 +168,19 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('## 6. Dashboard 的阅读顺序', playbook)
         self.assertIn('## 7. 定期复盘节奏', playbook)
 
+    def test_latest_review_is_wired_into_workbench_and_studio(self):
+        root = Path(__file__).parent
+        review = root / 'REVIEW_2026-12-26.md'
+        html = (root / 'studio.html').read_text(encoding='utf8')
+        studio = (root / 'studio.py').read_text(encoding='utf8')
+        workbench = (root / 'WORKBENCH.md').read_text(encoding='utf8')
+        self.assertTrue(review.is_file())
+        self.assertIn('最新阶段复盘', workbench)
+        self.assertIn('href="/review/latest"', html)
+        self.assertIn("'/review/latest': HERE/'REVIEW_2026-12-26.md'", studio)
+        self.assertIn('Route A', review.read_text(encoding='utf8'))
+        self.assertIn('Route B', review.read_text(encoding='utf8'))
+
     def test_program_control_plane_is_wired_and_valid(self):
         from . import program
 

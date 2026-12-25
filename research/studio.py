@@ -868,6 +868,7 @@ def main():
                        '/cn92': HERE/'CN92.md',
                        '/research-playbook': HERE/'RESEARCH_PLAYBOOK.md',
                        '/workbench': HERE/'WORKBENCH.md',
+                       '/review/latest': HERE/'REVIEW_2026-12-26.md',
                        '/program': HERE/'PROGRAM.md',
                        '/plans/CN51-sensitivity': HERE/'CN51-sensitivity-plan.md',
                        '/paper-etf': HERE/'PAPER_ETF.md', '/paper-index': HERE/'PAPER_INDEX.md',
