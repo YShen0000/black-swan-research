@@ -16,6 +16,8 @@
 
 FTShare 的 `stk_code_change_timeline` 和 `market_announcements` 作为补充证据单独保存。先用 `PYTHONPATH=/path/to/FTShare-python-sdk/src python3 -m research.export_instrument_evidence --symbols 601313.SH,601360.SH --start-date 20170101 --end-date 20181231` 导出；只刷新完整换码表时使用 `--code-only`，不会覆盖已有公告文件。再用 `python3 -m research.instrument_evidence` 生成 `instrument_code_continuity.csv`、`instrument_announcement_evidence.csv` 和 `instrument_evidence_report.json`。代码变更只证明代码连续性；公告索引只提供公告日或有限精确时间，二者都不自动证明经济证券连续、持有人权益或交易决策时点。
 
+CN106 的 FTShare `report_announcement_list` 契约探针可用 `python3 -m research.route_b_report_contract` 复现。它固定比较 `stock_code`、`sec_code`、`trade_code` 和无过滤请求，验证返回代码是否真的等于目标证券；未知参数被 SDK 转发不等于服务端过滤生效。该探针只写证据报告，不写回测输入，也不解除 Route B Gate。
+
 固定路线 B 样本可用 `python3 -m research.instrument_sample_audit --announcements <sample parquet>` 汇总 10 条换码样本的公告标题证据。该命令只做证据统计，不构造经济证券 ID，也不会解除股票回测数据门。
 
 路线 B 的集中准入检查可用 `python3 -m research.route_b_gate`。它只读取身份、CN43 和 CN44 的审计报告；当前应返回 `blocked`。`python3 -m research.price_factor_backtest` 在 Gate 通过前会在读取交易面板前失败关闭，避免旧 CN40 结果被误当成新证据。

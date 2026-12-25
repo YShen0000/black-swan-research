@@ -1817,6 +1817,28 @@
       "decision": "AKShare supplies an announcement index with date-only timestamps and dynamic HTML URLs, not independently verifiable publication time or a stable document revision chain. Keep Route B blocked.",
       "next_action": "Use official exchange/CNINFO document evidence only if it provides content hash, publication time and a reproducible historical visibility rule; otherwise stop source expansion.",
       "stop_condition": "Do not convert date-only announcement timestamps, HTTP response time or dynamic page URLs into available_at or holder entitlement."
+    },
+    {
+      "id": "CN106",
+      "branch": "factor",
+      "status": "blocked",
+      "performance_keys": [],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN106"],
+      "plan_file": "research/CN106-plan.md",
+      "result_file": "research/CN106.md",
+      "depends_on": ["CN101", "CN104", "CN105"],
+      "data_snapshot": "FTShare report_announcement_list fixed 20260714/600000 contract probe",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-25",
+      "evaluation_window": "single report_announcement_list date/filter contract probe; no stock return backtest",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["audit-only"],
+      "primary_baseline": "route_b_gate fail-closed contract",
+      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "decision": "stock_code returned zero rows while sec_code, trade_code and no-code returned the same 2129-record result with no target code in the first page; the service-side security filter contract is not verified. Keep Route B blocked.",
+      "next_action": "Treat report_announcement_list as evidence-only; seek an independently verifiable official announcement source and do not expand source scope until the filter, publication time and document revision contract are proven.",
+      "stop_condition": "Do not use forwarded unknown parameters, announcement_time, created_at, processed_at or probe time as available_at, holder entitlement, settlement or sellability."
     }
   ]
 }

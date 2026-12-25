@@ -35,3 +35,7 @@
 - `stock_dividends_effective` 能给出登记日、除权日和上市日，但这些是公司/登记层事件，不能推出个人账户的到账股数、到账日或可卖日。
 
 因此探针报告固定输出 `available_at_rows=0`、`holder_entitlement_rows=0` 和 `admission=false`。这次补证没有解除 Route B Gate，也没有把当前 FTShare 线上数据混入冻结回测。
+
+## 2026-12-25 `report_announcement_list` 契约探针
+
+CN106 固定查询 `20260714` / `600000` 的第一页 20 条记录：`stock_code` 返回 0 条；`sec_code`、`trade_code` 和无过滤都返回总数 2,129 的同一批记录，首页没有目标代码。结论是证券过滤契约未验证，不能把 SDK 接受的未知参数当成服务端过滤；该接口继续只作为证据层，Route B 保持 `blocked`。

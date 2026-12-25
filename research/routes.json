@@ -1203,5 +1203,14 @@
     "finding": "AKShare 返回公告标题、整日日期和 URL，但没有可验证的时分秒、原始 PDF 或修订链；URL 返回动态 HTML 壳，不能生成历史 available_at。",
     "source": "research/CN104.md",
     "methods": ["固定证券/窗口", "字段精度检查", "HTTP 只读检查", "Content-Type/响应头", "不推断 available_at", "不运行收益回测"]
+  },
+  {
+    "id": "CN106",
+    "family": "多因子与因子库",
+    "title": "FTShare report_announcement_list 证券过滤契约探针",
+    "verdict": "过滤契约未验证，继续阻塞",
+    "finding": "stock_code 返回 0 条，sec_code、trade_code 和无过滤返回同一批 2,129 条结果且首 20 条没有目标证券；SDK 转发未知参数不等于服务端过滤生效。",
+    "source": "research/CN106.md",
+    "methods": ["固定日期/证券", "四种参数变体", "返回代码集合校验", "日期范围校验", "不推断 available_at", "不运行收益回测"]
   }
 ]
