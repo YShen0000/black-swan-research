@@ -168,3 +168,9 @@ class DashboardMarkupTest(unittest.TestCase):
                                                             tzinfo=forward_status.forward.ZONE))
         self.assertEqual(report['next_action'], 'wait')
         self.assertEqual(report['estimated_window'], '2026-12-31 16:00 Asia/Shanghai')
+
+    def test_forward_preflight_api_is_wired(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn("self.path == '/api/forward-preflight'", studio)
+        self.assertIn("api('/api/forward-preflight')", html)

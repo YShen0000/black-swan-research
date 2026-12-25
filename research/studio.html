@@ -1193,14 +1193,18 @@
         const token = epoch
         try {
           const data = await api('/api/forward-status')
+          let preflight
+          try { preflight = await api('/api/forward-preflight') }
+          catch (error) { preflight = {status: 'unknown', reason: '未完成 FTShare 交易日历核验'} }
           if (token !== epoch || !root.isConnected) return
           const recorded = new Set(data.recorded.map(item => item.month))
           const monthCells = data.months.map(month => `<span class="tag ${recorded.has(month) ? '保留' : data.missing.includes(month) ? '否决' : 'watch'}">${month}</span>`).join(' ')
           tagRoot.textContent = `${data.recorded_count}/${data.months.length}`
           tagRoot.className = `tag ${data.complete ? '保留' : 'watch'}`
+          const preflightLabel = {ready: '可封存', wait: '等待窗口', already_sealed: '本月已封存', blocked: '阻塞', unknown: '未核验'}[preflight.status] || preflight.status
           root.innerHTML = `<progress max="${data.months.length}" value="${data.recorded_count}" aria-label="已封存月数"></progress>
             <div class="row spread"><b>${data.recorded_count}/${data.months.length} 个月已封存</b><small>${data.next_action === 'seal' ? '预计本月可封存，仍需 FTShare 确认最后交易日' : data.next_action === 'wait' ? `等待预计窗口 ${esc(data.estimated_window || '月末 16:00 后')}` : '仅可复核，不能补录'}</small></div>
-            <div class="row legend">${monthCells}</div><small>${esc(data.note)}</small>`
+            <div class="row legend">${monthCells}</div><small>封存前置检查：${esc(preflightLabel)} · ${esc(preflight.reason || '')}</small><small>${esc(data.note)}</small>`
         } catch (reason) {
           if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>前瞻档案不可用</b> · ${esc(reason.message)}<br>请运行 <code>python3 -m research.forward status</code>。</div>`
         }

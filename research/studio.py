@@ -15,7 +15,7 @@ import pandas as pd
 
 from . import (attribution, candidate_attribution, candidate_execution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
-               limit_gaps, paper_etf, performance, free_source_audit, route_b_official_extract, route_b_source_audit, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status,
+               limit_gaps, paper_etf, performance, free_source_audit, route_b_official_extract, route_b_source_audit, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status, forward_preflight,
                cn92,
                cn76_holdout)
 from .forward import checksum
@@ -526,6 +526,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(forward_status.status_payload())
             except (OSError, KeyError, ValueError, TypeError):
                 return self.send({'error': '前瞻档案不可用，请运行 python3 -m research.forward status。'}, code=409)
+        if self.path == '/api/forward-preflight':
+            try:
+                return self.send(forward_preflight.check())
+            except (OSError, KeyError, ValueError, TypeError):
+                return self.send({'error': 'CN14 preflight 不可用，请检查 FTShare 交易日历。'}, code=409)
         if self.path == '/api/exposure-audit':
             try:
                 table = exposure_audit.build()
