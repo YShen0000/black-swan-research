@@ -1185,5 +1185,14 @@
     "finding": "旧/新代码覆盖不对称，000022.SZ 与 001872.SZ 返回完全相同的历史价格序列；600849.SH 与 601313.SH 旧代码无行而新代码有行。BaoStock 可补字段，但不能证明经济证券连续性。",
     "source": "research/CN103.md",
     "methods": ["固定身份样本", "短窗口只读查询", "零行保留", "旧/新序列对比", "不自动合并代码", "不运行收益回测"]
+  },
+  {
+    "id": "CN104",
+    "family": "多因子与因子库",
+    "title": "AKShare 公告索引与正文可见性探针",
+    "verdict": "仅有日期和动态页面，继续阻塞",
+    "finding": "AKShare 返回公告标题、整日日期和 URL，但没有可验证的时分秒、原始 PDF 或修订链；URL 返回动态 HTML 壳，不能生成历史 available_at。",
+    "source": "research/CN104.md",
+    "methods": ["固定证券/窗口", "字段精度检查", "HTTP 只读检查", "Content-Type/响应头", "不推断 available_at", "不运行收益回测"]
   }
 ]
