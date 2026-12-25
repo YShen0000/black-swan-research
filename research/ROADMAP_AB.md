@@ -8,6 +8,7 @@
 - 重新运行 `python3 -m research.route_b_gate`：Route B 仍为 `allowed=false`；固定身份样本 `verified=0/10`，`136,432` 条身份事件缺少 `available_at`，CN43/CN44 仍未通过。
 - FTShare catalog 只读复核仍显示：`market_events` 从 `2021-02-25` 开始，`fundamental_events` 点时期间从 `2026-10-12` 开始，`security_status_events` 只有 `2026-07-14`；免费补证文件只能交叉核验，不能证明历史可见时间、持有人权益或经济证券连续性。
 - Dashboard 当前实际加载 `75` 个实验、`135` 个路线节点和 `9` 个分支；这些数量以 `/api/state` 当前返回为准，历史日期段中的旧数量不回写。
+- 最新 FTShare 只读纸面预演曾因 Arrow 数值/字符串列未归一化而失败；现已在 `index_volume` 公共计算入口修复并加入回归测试。`VP/1 万元`与`S/10 万元`预演均成功，分别返回全现金和 `50% 510300.SH + 50% 现金`，均未下单。
 - 决定不扩展新的股票模型或参数搜索；A 线保持冻结等待真实窗口，B 线继续只做证据闭环。
 
 ## 2026-12-25 继续推进记录

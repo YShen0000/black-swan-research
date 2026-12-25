@@ -75,6 +75,22 @@ class IndexVolumeTest(unittest.TestCase):
             paper_index.weights(wide, calendar[-1], "NT"),
         )
 
+    def test_history_accepts_arrow_numeric_columns(self):
+        calendar = pd.date_range("2020-01-01", periods=3, freq="D").strftime("%Y%m%d")
+        values = pd.DataFrame({
+            symbol: pd.Series([100.0, 101.0, 102.0], index=calendar,
+                              dtype="float64[pyarrow]")
+            for symbol in index_volume.BROAD_ETFS
+        })
+        index_volume.check_history(values)
+
+    def test_event_table_accepts_arrow_string_turnover(self):
+        calendar, panel = self._panel()
+        panel["turnover"] = panel["turnover"].astype("string[pyarrow]")
+        panel.loc[(calendar[-1], "510300.SH"), "turnover"] = "2500"
+        panel.loc[(calendar[-1], "510500.SH"), "turnover"] = "2500"
+        self.assertTrue(index_volume.event_table(panel, calendar).loc[calendar[-1], "event"])
+
 
 if __name__ == "__main__":
     unittest.main()

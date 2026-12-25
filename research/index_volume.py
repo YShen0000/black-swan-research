@@ -45,7 +45,10 @@ def _wide(panel: pd.DataFrame, field: str) -> pd.DataFrame:
 
 
 def check_history(values: pd.DataFrame) -> None:
-    invalid = ~np.isfinite(values) | values.le(0)
+    numeric = values.apply(pd.to_numeric, errors="coerce").astype(float)
+    array = numeric.to_numpy()
+    invalid = pd.DataFrame(~np.isfinite(array) | (array <= 0),
+                           index=values.index, columns=values.columns)
     if HALT_DAY in values.index and pd.isna(values.at[HALT_DAY, HALTED_ETF]):
         invalid.at[HALT_DAY, HALTED_ETF] = False
     if values.empty or invalid.any().any() or not values.index.is_unique or not values.index.is_monotonic_increasing:
@@ -60,6 +63,7 @@ def event_table(panel: pd.DataFrame, calendar: list[str]) -> pd.DataFrame:
 def event_table_wide(turnover: pd.DataFrame, calendar: list[str]) -> pd.DataFrame:
     """Build the same event table from one turnover column per ETF."""
     turnover = turnover.reindex(index=calendar, columns=BROAD_ETFS)
+    turnover = turnover.apply(pd.to_numeric, errors="coerce").astype(float)
     check_history(turnover)
     prior_median = turnover.shift(1).rolling(LOOKBACK, min_periods=LOOKBACK).median()
     ratio = turnover / prior_median
@@ -94,10 +98,10 @@ def plan_wide(frame: pd.DataFrame, calendar: list[str]) -> dict[str, dict[str, f
     price_columns = [f"close_{symbol}" for symbol in BROAD_ETFS]
     turnover_columns = [f"turnover_{symbol}" for symbol in BROAD_ETFS]
     valid = frame[price_columns + turnover_columns].reindex(calendar)
-    prices = valid[price_columns].copy()
+    prices = valid[price_columns].apply(pd.to_numeric, errors="coerce").astype(float)
     prices.columns = BROAD_ETFS
     check_history(prices)
-    turnover = valid[turnover_columns].copy()
+    turnover = valid[turnover_columns].apply(pd.to_numeric, errors="coerce").astype(float)
     turnover.columns = BROAD_ETFS
     events = event_table_wide(turnover, list(valid.index))
     calendar = list(prices.index)
