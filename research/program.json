@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "as_of": "2026-12-25",
+  "as_of": "2026-12-26",
   "objective": "在 A 股股票、ETF 与现金的约束下，建立可复现、可解释、可前瞻验证的低回撤长期策略系统。",
   "operating_rules": [
     "先过数据与执行 Gate，再评价收益和风险。",
@@ -63,7 +63,7 @@
     }
   ],
   "milestones": [
-    {"id": "M0", "name": "基建可复现", "status": "complete", "evidence": ["262 tests", "studio API", "program registry"]},
+    {"id": "M0", "name": "基建可复现", "status": "complete", "evidence": ["264 tests", "studio API", "program registry"]},
     {"id": "M1", "name": "路线 A 历史候选与归因", "status": "complete", "evidence": ["CN82", "CN83", "CN84", "CN92", "CN99"]},
     {"id": "M2", "name": "路线 A 真实前瞻", "status": "active", "evidence": ["CN14", "route-a-status"], "next_action": "等待并封存真实月末信号，不补录漏月"},
     {"id": "M3", "name": "路线 B 数据准入", "status": "blocked", "evidence": ["CN85", "CN100", "CN105", "CN106"], "next_action": "补 available_at、身份连续性和持有人权益证据"},
@@ -81,6 +81,7 @@
     {"date": "2026-12-25", "change": "完成 CN106：固定日期/证券下比较 report_announcement_list 的 stock_code、sec_code、trade_code 和无过滤请求；未知参数返回与无过滤相同的 2,129 条结果，首 20 条没有目标证券。", "decision": "公告接口的证券过滤契约未验证；仅保留证据层，Route B Global Gate 继续关闭，不把公告时间或接口元数据写成 available_at。"},
     {"date": "2026-12-25", "change": "修复 CN14 forward_preflight 在 16:00 前把当前日期误报为预计封存日的问题；现在与 forward_status 共用月末工作日计算。", "decision": "当前仍只返回 wait，不写入前瞻档案；非月末日期不会再被展示成候选封存窗口。"},
     {"date": "2026-12-25", "change": "重新运行 Route B Global Gate：固定十组身份样本 verified=0/10，identity 事件缺 available_at=136,432，CN43 仍有未解释事件，CN44 仍 blocked 且 rejected_sales=7,464。", "decision": "阻塞原因仍是证据缺口而不是模型表现；继续禁止股票收益、Barra、优化器、ML 和 Swan Beta 增量回测。"},
-    {"date": "2026-12-25", "change": "统一复盘 Route A 已冻结候选：百万档 CN82=5.95%/19.60%（年化/最大回撤）、CN83=5.47%/12.59%、CN84=5.72%/14.58%；10 万和 1 万档的排序方向一致但受整手和现金影响。", "decision": "CN83 是低回撤组件而非健康收益策略，CN82 是收益/风险对照，CN84 是固定组合对照；CN14 继续按事前锁定的 V 主观察和 L/R/H 对照做真实前瞻，不从历史曲线挑最优规则。"}
+    {"date": "2026-12-25", "change": "统一复盘 Route A 已冻结候选：百万档 CN82=5.95%/19.60%（年化/最大回撤）、CN83=5.47%/12.59%、CN84=5.72%/14.58%；10 万和 1 万档的排序方向一致但受整手和现金影响。", "decision": "CN83 是低回撤组件而非健康收益策略，CN82 是收益/风险对照，CN84 是固定组合对照；CN14 继续按事前锁定的 V 主观察和 L/R/H 对照做真实前瞻，不从历史曲线挑最优规则。"},
+    {"date": "2026-12-26", "change": "重新运行 CN14 preflight、Route B Global Gate、FTShare catalog 覆盖审计和免费补证审计；Dashboard 当前实际加载 75 个实验、135 个路线节点、9 个分支。", "decision": "CN14 仍为 wait，预计窗口为 2026-12-31 16:00 Asia/Shanghai，不补录未来收益；Route B 仍 blocked，catalog 的历史覆盖、available_at、经济证券连续性和持有人权益证据仍不足；不放行股票收益、Barra、优化器、ML 或 Swan Beta 回测。"}
   ]
 }

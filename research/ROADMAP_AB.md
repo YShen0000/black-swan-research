@@ -2,6 +2,14 @@
 
 2026-12-18｜这是当前 A 股研究平台的工作路线，不是 Git 分支，也不是承诺上线的两个策略。
 
+## 2026-12-26 当前状态复核
+
+- 重新运行 `python3 -m research.forward_preflight`：CN14 仍为 `wait`，预计封存窗口为 `2026-12-31 16:00 Asia/Shanghai`；没有写入信号、未来收益或订单。
+- 重新运行 `python3 -m research.route_b_gate`：Route B 仍为 `allowed=false`；固定身份样本 `verified=0/10`，`136,432` 条身份事件缺少 `available_at`，CN43/CN44 仍未通过。
+- FTShare catalog 只读复核仍显示：`market_events` 从 `2021-02-25` 开始，`fundamental_events` 点时期间从 `2026-10-12` 开始，`security_status_events` 只有 `2026-07-14`；免费补证文件只能交叉核验，不能证明历史可见时间、持有人权益或经济证券连续性。
+- Dashboard 当前实际加载 `75` 个实验、`135` 个路线节点和 `9` 个分支；这些数量以 `/api/state` 当前返回为准，历史日期段中的旧数量不回写。
+- 决定不扩展新的股票模型或参数搜索；A 线保持冻结等待真实窗口，B 线继续只做证据闭环。
+
 ## 2026-12-25 继续推进记录
 
 - CN105 对 BaoStock 做固定代码/窗口只读探针：7 个代码中 5 个返回 303 个交易日日线，4 个有复权因子记录；`query_all_stock` 返回 3,759–4,247 条混合证券记录，其中包含指数。旧/新代码覆盖不对称，不能证明 `available_at`、持有人权益或经济证券连续性；结果已登记，Route B 仍 `blocked`，不运行股票收益回测。
