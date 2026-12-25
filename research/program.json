@@ -190,6 +190,18 @@
       "decision": "borrow_tests",
       "role": "事件账本、T+1/整手、资金守恒和 look-ahead 防线的测试参考",
       "boundary": "不引入 C++ 撮合核心；本项目保持 FTShare + Python 参考撮合，避免双执行引擎漂移"
+    },
+    {
+      "id": "A-share-backtester",
+      "decision": "borrow_reporting",
+      "role": "目标权重、实际成交、费用、公司行为和拒单原因的审计产物参考",
+      "boundary": "不接入 AKShare 行情，不继承其数据覆盖或证券身份假设，不作为 Route B 准入证据"
+    },
+    {
+      "id": "ai-investment-backtest-lab",
+      "decision": "borrow_tests",
+      "role": "下一交易日执行、样本外窗口和失败策略归档的测试清单参考",
+      "boundary": "不接入其数据或模型，不把 AI 预测结果当作信号，不替代固定规则实验"
     }
   ],
   "review_log": [
@@ -357,6 +369,16 @@
       "date": "2026-12-25",
       "change": "新增 `REVIEW_2026-12-25.md` 当前校验附录；重新运行全量测试为 307 项主测试和 9 个子测试，并复核 program、organization、catalog、sources、health 与 Git 同步状态。",
       "decision": "旧复盘中的 306/301 项测试数字保留为历史记录；工作台当前权威校验数字更新为 307/9，不改写实验结论、不生成信号、不改变 Route A 或 Route B Gate。"
+    },
+    {
+      "date": "2026-12-25",
+      "change": "将 `A-share-backtester` 和 `ai-investment-backtest-lab` 纳入外部组件审查台账，登记可借用的报告分层、下一交易日和样本外测试边界。",
+      "decision": "只借用可验证的工程测试模式，不引入第二套数据或撮合引擎，不把外部项目的行情、身份映射或 AI 结果作为正式策略证据。"
+    },
+    {
+      "date": "2026-12-25",
+      "change": "对照 `CN42` 的订单账本和汇总产物，确认目标数量、实际成交、价格、费用、拒单、涨跌停来源、资金预留和时序不变性检查已经覆盖外部组件建议的执行审计字段。",
+      "decision": "不复制第二套撮合器；将外部项目作为测试清单和报告结构参考，Route B 的历史数据准入缺口保持不变。"
     }
   ]
 }
