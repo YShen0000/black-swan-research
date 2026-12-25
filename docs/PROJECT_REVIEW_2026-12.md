@@ -472,4 +472,4 @@ CN106 对固定日期 `20260714` 和证券 `600000` 比较四种请求：官方�
 - `VP` 只称为成交额共振代理，不称为国家队信号；目标按收盘后计算、下一交易日执行，不能解释为盘中 T+0。
 - 本轮没有新增收益样本、没有写入未来收益或订单、没有改变 CN14 前瞻状态，也没有解除 Route B Global Gate。
 
-验证结果：定向测试 `27/27`，全量测试 `269/269`，`research.program` 和 `research.registry` 均通过；重建性能缓存后 Dashboard 实测 `/api/paper-index-targets` 返回 `15` 组目标，且 `read_only=true`、`broker_order_submitted=false`。
+验证结果：定向测试 `28/28`，全量测试 `270/270`，`research.program` 和 `research.registry` 均通过；重建性能缓存后 Dashboard 实测 `/api/paper-index-targets` 返回 `15` 组目标，且 `read_only=true`、`broker_order_submitted=false`。
