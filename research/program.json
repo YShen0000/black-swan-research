@@ -419,6 +419,11 @@
       "date": "2026-12-26",
       "change": "新增 `research.paper_account` 本机纸面账户账本、幂等校验和 Dashboard `/api/paper-account` 卡片，补齐从目标生成到人工持仓快照的操作链。",
       "decision": "仅保存人工确认的本地快照；同日重复记录只校验、篡改记录失败，账本不进入 Git，不连接券商、不提交订单、不改变任何回测或前瞻 Gate。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "登记 CN108：对 FTShare market_announcements 与 stock_announcements 做固定证券/历史窗口的只读契约复核，并将结果接入 Route B 工作台索引。",
+      "decision": "market_announcements 只有日期精度；stock_announcements 对 2021-12 请求返回 2026 年记录，窗口契约未验证。结果只作为负面证据，不生成 available_at、不导入 canonical 数据、不解除 Route B Gate。"
     }
   ]
 }

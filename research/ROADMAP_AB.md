@@ -11,7 +11,7 @@
 - 重新运行 `python3 -m research.route_b_gate`：Route B 仍为 `allowed=false`；固定身份样本 `verified=0/10`，`136,432` 条身份事件缺少 `available_at`，CN43/CN44 仍未通过。
 - FTShare catalog 只读复核仍显示：`market_events` 从 `2021-02-25` 开始，`fundamental_events` 点时期间从 `2026-10-12` 开始，`security_status_events` 只有 `2026-07-14`；免费补证文件只能交叉核验，不能证明历史可见时间、持有人权益或经济证券连续性。
 - Route B schema inventory 已纳入审计：当前 catalog 共 34 张表，候选时点字段只有 `fundamental_events.available_at` 和 `market_events.effective_at`；schema 指纹为 `2c72551b48466ef49fc69d6bb7b509660620e53e59ba1de77036213ac2c94347`。这证明扫描范围完整，但不把字段语义扩大为公告可见时间或账户权益。
-- Dashboard 当前实际加载 `76` 个实验、`136` 个路线节点和 `9` 个分支；这些数量以 `/api/state` 当前返回为准，历史日期段中的旧数量不回写。
+- Dashboard 当前实际加载 `77` 个实验、`137` 个路线节点和 `9` 个分支；这些数量以 `/api/state` 当前返回为准，历史日期段中的旧数量不回写。
 - 最新 FTShare 只读纸面预演曾因 Arrow 数值/字符串列未归一化而失败；现已在 `index_volume` 公共计算入口修复并加入回归测试。`VP/1 万元`与`S/10 万元`预演均成功，分别返回全现金和 `50% 510300.SH + 50% 现金`，均未下单。
 - 修复源码后已重建性能缓存：9 个情景文件通过指纹校验，Dashboard `/api/performance-status` 返回 `ready=true`，当前有 19 个实验组、53 条策略账户逐日曲线；这是派生缓存恢复，不是新增收益样本。
 - CN64 重跑后与 `INDEX_T.md` 完全一致：VP v3 的 210 个共振日和三档基础结果未改变；确认类型修复没有引入策略变化，停止继续搜索成交额阈值、共振数量或冷却期。
@@ -23,6 +23,7 @@
 - `route_b_corporate_action_matrix` 重新生成的输入哈希保持一致：15 个大事件中 14 个有公司行为事实线索、7 个匹配配股计划，但 `independent_explanations=0`；这仍不能同时证明策略可见时间、持有人权益和经济证券连续性。
 - `route_b_rights_evidence` 仍为 `available_at_rows=0`、`allocation_shares_rows=0`；公告发布日期、登记日、实施日和股本变动均不直接转换成策略可见时间或个人账户到账/可卖证据。
 - 决定：本轮外部免费数据只补充证据台账，不进入 canonical 快照、不改写价格/持仓、不解除 Route B Gate，也不运行股票收益、Barra、MVO、HRP/HERC、ML 或 Swan Beta 回测。
+- CN108 固定只读复核发现：请求 `600518.SH` 的 2021-12 公告窗口时，FTShare `stock_announcements` 返回 2026-01-05 至 2026-12-19 的 77 行记录；`market_announcements` 仅有日期精度。该接口不能直接作为历史 `available_at`，Route B 继续封锁。
 
 ## 2026-12-26 三档纸面目标 smoke test
 
@@ -39,7 +40,7 @@
 ## 2026-12-26 运行态验收
 
 - 只读运行检查通过：`organization=ready`、`health=ready`、性能缓存 `9/9` 文件有效；修复 ST 清仓语义后全套测试为 `311 passed`。
-- 首页 `/api/state` 实际返回 `76` 个实验、`136` 个路线节点、`9` 个分支；策略表现页返回 `19` 个实验组和 `53` 条账户曲线，并按每条曲线绑定的 benchmark 做同起点比较。
+- 首页 `/api/state` 实际返回 `77` 个实验、`137` 个路线节点、`9` 个分支；策略表现页返回 `19` 个实验组和 `53` 条账户曲线，并按每条曲线绑定的 benchmark 做同起点比较。
 - `forward_preflight` 仍为 `wait`，没有写入信号、未来收益或订单；下一合法窗口仍是 `2026-12-31 16:00 Asia/Shanghai`。
 - `route_b_gate` 仍为 `allowed=false`，共 `8` 个阻塞原因；不运行股票收益、Barra、MVO、HRP/HERC、ML 或 Swan β 的正式收益回测。
 - 免费交叉源审计为 `partial`，当前 `2` 个文件可读，但 `route_b_admission=false`；外部文件只做证据交叉核验，不替代 FTShare 的点时、身份和持有人权益链。

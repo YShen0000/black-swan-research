@@ -1,0 +1,42 @@
+{
+  "version": "route-b-ftshare-contract-v1",
+  "scope": "read-only FTShare evidence contract; no research data import",
+  "symbol": "600518.SH",
+  "requested_window": {
+    "start": "20211201",
+    "end": "20211231"
+  },
+  "market_announcements": {
+    "rows": 23,
+    "announcement_time_rows": 23,
+    "timestamp_precision": "date_only",
+    "observed_min": "2021-12-02",
+    "observed_max": "2021-12-31",
+    "requested_start": "2021-12-01",
+    "requested_end": "2021-12-31",
+    "window_respected": true
+  },
+  "stock_announcements": {
+    "rows": 77,
+    "announcement_time_rows": 77,
+    "timestamp_precision": "datetime_or_mixed",
+    "observed_min": "2026-01-05",
+    "observed_max": "2026-12-19",
+    "requested_start": "2021-12-01",
+    "requested_end": "2021-12-31",
+    "window_respected": false
+  },
+  "body": {
+    "attempted": false,
+    "status": "not_attempted"
+  },
+  "available_at_rows": 0,
+  "holder_entitlement_rows": 0,
+  "admission": false,
+  "decision": "blocked: FTShare announcement fields do not independently prove a point-in-time available_at or holder entitlement",
+  "rules": [
+    "date-only announcement_time is not an intraday publication timestamp",
+    "an endpoint response outside the requested window is not admitted without server-side range validation",
+    "issuer-level record/ex-date/listing-date fields are not personal account allocation evidence"
+  ]
+}

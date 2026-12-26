@@ -1867,6 +1867,28 @@
       "decision": "stock_code returned zero rows while sec_code, trade_code and no-code returned the same 2129-record result with no target code in the first page; the service-side security filter contract is not verified. Keep Route B blocked.",
       "next_action": "Treat report_announcement_list as evidence-only; seek an independently verifiable official announcement source and do not expand source scope until the filter, publication time and document revision contract are proven.",
       "stop_condition": "Do not use forwarded unknown parameters, announcement_time, created_at, processed_at or probe time as available_at, holder entitlement, settlement or sellability."
+    },
+    {
+      "id": "CN108",
+      "branch": "factor",
+      "status": "blocked",
+      "performance_keys": [],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN108"],
+      "plan_file": "research/CN108-plan.md",
+      "result_file": "research/CN108.md",
+      "depends_on": ["CN101", "CN106", "CN107"],
+      "data_snapshot": "FTShare read-only announcement contract probe for 600518.SH, requested 2021-12-01 through 2021-12-31",
+      "source_commit": "bb79105",
+      "development_end": "2026-12-26",
+      "evaluation_window": "announcement contract audit only; no stock return backtest",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["audit-only"],
+      "primary_baseline": "route_b_gate fail-closed contract",
+      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "decision": "FTShare market_announcements respected the requested window but exposed date-only timestamps; stock_announcements returned 2026 records for a 2021 request, so the service-side time/filter contract is not safe for historical available_at. Keep Route B blocked.",
+      "next_action": "Keep the result as evidence-only. Require a reproducible server-side filter, historical publication visibility and holder-rights/identity evidence before any stock return research.",
+      "stop_condition": "Do not use SDK request parameters, announcement_time, response time, record date, ex-date or listing date as available_at, entitlement, settlement or sellability; do not import this probe into canonical data."
     }
   ]
 }
