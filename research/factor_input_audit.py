@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import catalog, factor_gate, sources, stock_panel
+from . import catalog, factor_evaluation_contract, factor_gate, sources, stock_panel
 from .freeze import ROOT, digest
 
 
@@ -62,6 +62,7 @@ def audit(*, snapshot: str = SNAPSHOT, factor_root: Path | None = None) -> tuple
     registry = json.loads(registry_path.read_text(encoding="utf8"))
     timing_policies = _load_timing_contract(TIMING_CONTRACT, registry_path, registry)
     source_health = sources.inspect(factor_repo=factor_root)
+    evaluation_contract = factor_evaluation_contract.audit()
     rows = []
     for item in registry:
         classified = factor_gate.classify(item)
@@ -111,6 +112,7 @@ def audit(*, snapshot: str = SNAPSHOT, factor_root: Path | None = None) -> tuple
         "timing_contract_complete": int(detail.timing_contract_ready.sum()),
         "timing_contract_missing": int((~detail.timing_contract_ready).sum()),
         "timing_contract_source": str(TIMING_CONTRACT) if timing_policies else None,
+        "evaluation_contract": evaluation_contract,
         "classification_counts": detail.classification.value_counts().to_dict(),
         "point_in_time_pool": pit,
         "decision_cutoff": temporal,

@@ -1955,6 +1955,28 @@
       "decision": "The main repository now provides an explicit, registry-hash-bound timing contract for all 34 factors. This is methodology evidence only; it does not prove historical available_at or admit Route B performance research.",
       "next_action": "Require the same explicit contract for every new factor and keep the independent available_at, identity, corporate-action and holder-rights gates closed until proven.",
       "stop_condition": "Do not treat the timing overlay, registry presence, warmup or raw price dependencies as proof of historical information availability or point-in-time eligibility."
+    },
+    {
+      "id": "CN112",
+      "branch": "factor",
+      "status": "audited",
+      "performance_keys": [],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN112"],
+      "plan_file": "research/CN112-plan.md",
+      "result_file": "research/CN112.md",
+      "depends_on": ["CN110", "CN111"],
+      "data_snapshot": "Frozen CN01 stock panel 20261215; pre-registered evaluation contract",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-26",
+      "evaluation_window": "fixed evaluation contract; no stock return backtest",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "factor evaluation contract v1",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": false, "capital": true, "robustness": false},
+      "decision": "The fixed evaluation contract is structurally valid and rejects missing windows, wrong capital tiers and empty crisis definitions. It standardizes future comparisons but does not admit Route B performance research.",
+      "next_action": "Reuse this contract after the Route B Global Gate passes; continue independent available_at, identity, corporate-action and holder-rights evidence work.",
+      "stop_condition": "Do not run or report stock factor performance while the Route B Global Gate is blocked; do not alter the contract after seeing crisis or COVID results."
     }
   ]
 }

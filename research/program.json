@@ -69,7 +69,8 @@
         "CN106",
         "CN107",
         "CN108",
-        "CN109"
+    "CN109",
+    "CN112"
       ],
       "decision": "价格/交易输入层已由 CN59 做独立审计，但 available_at、经济证券连续性、公司行为和持有人权益没有闭环；不运行股票收益、Barra、优化器、ML 或 Swan β 回测。",
       "next_action": "保留价格/交易输入审计结果，继续补固定样本的 available_at、身份连续性和持有人权益证据；Global Gate 通过前不生成股票收益结论。"
@@ -108,7 +109,7 @@
       "name": "基建可复现",
       "status": "complete",
       "evidence": [
-        "302 tests + 9 subtests",
+        "324 tests",
         "studio API",
         "program registry"
       ]
@@ -146,7 +147,8 @@
         "CN106",
         "CN107",
         "CN108",
-        "CN109"
+    "CN109",
+    "CN112"
       ],
       "next_action": "补 available_at、身份连续性和持有人权益证据"
     },

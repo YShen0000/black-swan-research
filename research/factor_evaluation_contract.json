@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "contract_kind": "pre_registered_evaluation_not_results",
+  "route": "factor",
+  "data_start": "20180131",
+  "data_end": "20261215",
+  "capital_profiles": [10000, 100000, 1000000],
+  "cost_scenarios": ["base", "stress", "delay"],
+  "windows": {
+    "full": {"start": "20180131", "end": "20261215", "exclude": []},
+    "early": {"start": "20180131", "end": "20211231", "exclude": []},
+    "late": {"start": "20220101", "end": "20261215", "exclude": []},
+    "ex_covid": {"start": "20180131", "end": "20261215", "exclude": [["20200219", "20200630"]]},
+    "holdout": {"start": "20230101", "end": "20261215", "exclude": []}
+  },
+  "crisis_windows": {
+    "2018_selloff": ["20180124", "20190102"],
+    "2020_covid": ["20200113", "20200323"],
+    "2021_2022_bear": ["20210210", "20221031"],
+    "2023_2024_bear": ["20230130", "20240202"],
+    "2024_2025_pullback": ["20241008", "20250407"]
+  },
+  "rules": [
+    "freeze_rules_before_reading_results",
+    "never_tune_on_covid_or_any_single_crisis",
+    "report_full_early_late_ex_covid_holdout_and_each_crisis",
+    "keep_capital_and_cost_scenarios_separate",
+    "future_returns_are_evaluation_labels_only"
+  ]
+}

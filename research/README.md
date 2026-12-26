@@ -8,6 +8,8 @@
 
 从仓库根目录运行 `python3 -m research.studio`，打开 [本机工作台](http://127.0.0.1:8876/)。仅监听本机；关闭服务后可以用同一命令恢复。首页第一屏的「策略研究台 · 净值与同期 benchmark」直接展示所有已接入逐日曲线、各策略实际绑定的 benchmark、年化、最大回撤和相对收益；不同 benchmark 会分开画线，不把不同起点的基准混成一条线。下方「策略档案」再汇总每个已登记实验的状态、复盘结论、逐日曲线覆盖和绑定 benchmark；「A 线年度稳健性 · CN92」显示固定配对、逐年剔除和危机窗口的 Gate 结果。总控台的「组织一致性」来自 `python3 -m research.organization`，会交叉核验 `program / branches / routes / experiments / strategy_catalog`，原始 JSON 可从 `/api/organization` 查看。点击有曲线的实验编号可进入单策略净值/基准对比，点击无曲线的实验编号可回到研究路线。性能页默认显示 `1 万 / 正常费用`，可切换三档资金、双倍费用和延迟一天，并导出逐日净值 CSV。`/api/data` 可只读检查当前 FTShare 快照的文件、哈希、覆盖日期和 manifest；`/api/sources` 可检查相邻 `strat-factorResearch` 的 FTShare 文件、因子注册表和质量报告；命令行等价检查是 `python3 -m research.catalog` 与 `python3 -m research.sources`。旧 `output/index.html` 的「研究实验室」也通往该入口。历史复盘页和前瞻档案仍可独立查看。**这不是实盘系统**：不需要账户、密钥或券商权限，不自动更新数据，不写前瞻档案。
 `python3 -m research.health` 可一次查看控制面、冻结快照、来源、性能缓存、Route A 前瞻、Route B Global Gate、Route B 实际样本分层证据审计、免费交叉源和因子输入审计；该命令只读，不生成信号、不记录未来收益、不提交订单。首页「数据检查」同步显示同一摘要，完整 JSON 由 `/api/health` 提供。
+
+Route B 的固定评价范围由 `research.factor_evaluation_contract.json` 定义，可用 `python3 -m research.factor_evaluation_contract` 校验。CN112 只固定资金档、成本情景、子区间和危机窗口；Global Gate 通过前不会运行股票收益或模型性能回测。
 外部项目接入边界和当前采用/拒绝决定见 `EXTERNAL_COMPONENTS.md`；外部项目只能提供架构或测试参考，不能替代 FTShare canonical 数据。
 Route A 当前固定候选的选择规则和比较表见 `ROUTE_A_SELECTION.md`：CN83 只作为前瞻候选，CN82 是控制组，CN84 是组合诊断。CN14 保留为已锁定的 V/L/R/H 历史对照；CN83 使用独立的 `CN83-FWD1` 封存协议，不改写 CN14。
 

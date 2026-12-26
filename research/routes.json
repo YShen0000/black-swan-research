@@ -1257,5 +1257,14 @@
     "finding": "外部注册表没有直接携带 signal_timing、execution_timing、label_policy，但主仓库以注册表 SHA-256 绑定的显式映射覆盖全部 34 个因子。该映射是研究方法契约，不是 available_at 证据。",
     "source": "research/CN111.md",
     "methods": ["factor registry metadata audit", "signal/execution/label policy check", "缺字段拒绝默认补值", "CN110 日期合约复用", "不运行收益回测"]
+  },
+  {
+    "id": "CN112",
+    "family": "多因子与因子库",
+    "title": "预注册因子评估合同",
+    "verdict": "评价范围已固定，Route B 继续阻塞",
+    "finding": "固定 20180131–20261215、三档资金、base/stress/delay、full/early/late/ex_covid/holdout 和五个危机窗口；程序拒绝缺少窗口、错误资金档或空危机表。该合同只固定比较方法，不产生收益结论。",
+    "source": "research/CN112.md",
+    "methods": ["pre-registered evaluation contract", "资金档与成本情景隔离", "危机窗口固定", "malformed contract fail-closed", "不运行收益回测"]
   }
 ]

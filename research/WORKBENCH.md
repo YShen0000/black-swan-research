@@ -4,7 +4,7 @@
 
 最新校验附录：[`REVIEW_2026-12-25.md`](REVIEW_2026-12-25.md)；阶段复盘：[`REVIEW_2026-12-26.md`](REVIEW_2026-12-26.md)。校验附录记录当前代码和工作台状态，阶段复盘记录研究结论；两者都不替代各个实验的原始复盘。Route A 当前候选选择见[`ROUTE_A_SELECTION.md`](ROUTE_A_SELECTION.md)。
 
-当前控制面快照：`9` 个分支、`140` 个路线节点、`80` 个实验；最近登记 `CN111`，已同步到 Dashboard、健康检查和 GitHub `main`。
+当前控制面快照：`9` 个分支、`141` 个路线节点、`81` 个实验；最近登记 `CN112`，已同步到 Dashboard、健康检查和 GitHub `main`。
 
 ## 当前状态
 
@@ -124,6 +124,7 @@ python3 -m research.paper_account show
 - A 股股票按整手撮合，排除北交所和 ST，允许空仓，不使用两融、杠杆或期权；
 - 资金量决定实际可成交席位，理论持仓数量不是硬编码目标；
 - Route B Gate 未通过前，任何股票因子或 Swan β 结果都只能作为研究草稿，不能当作策略表现；
+- CN112 固定了后续股票研究的资金档、成本情景、子区间和危机窗口；合同本身不等于因子有效，也不放行 Route B；
 - 外部项目只能提供可替换的研究组件或架构参考，不能替代 FTShare canonical 数据和本地执行账本；采用/拒绝边界见 [`EXTERNAL_COMPONENTS.md`](EXTERNAL_COMPONENTS.md)。
 
 ## 研究记录位置

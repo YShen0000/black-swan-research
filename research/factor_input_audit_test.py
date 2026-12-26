@@ -33,6 +33,7 @@ class FactorInputAuditTest(unittest.TestCase):
         original_sources = factor_input_audit.sources.inspect
         original_digest = factor_input_audit.digest
         original_timing_contract = factor_input_audit.TIMING_CONTRACT
+        original_evaluation_audit = factor_input_audit.factor_evaluation_contract.audit
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "factorlab").mkdir()
@@ -53,6 +54,7 @@ class FactorInputAuditTest(unittest.TestCase):
             factor_input_audit.sources.inspect = lambda **kwargs: {"status": "ok", "sample_quality_status": "passed"}
             factor_input_audit.digest = lambda path: "hash"
             factor_input_audit.TIMING_CONTRACT = root / "missing-factor-timing-contract.json"
+            factor_input_audit.factor_evaluation_contract.audit = lambda: {"ready": True, "version": "test"}
             try:
                 summary, detail = factor_input_audit.audit(factor_root=root)
             finally:
@@ -63,6 +65,7 @@ class FactorInputAuditTest(unittest.TestCase):
                 factor_input_audit.sources.inspect = original_sources
                 factor_input_audit.digest = original_digest
                 factor_input_audit.TIMING_CONTRACT = original_timing_contract
+                factor_input_audit.factor_evaluation_contract.audit = original_evaluation_audit
             self.assertEqual(summary["factors"], 3)
             self.assertTrue(detail.loc[detail.id == "B", "corporate_action_deps"].iloc[0])
             self.assertTrue(detail.loc[detail.id == "C", "forbidden_future_deps"].iloc[0])
