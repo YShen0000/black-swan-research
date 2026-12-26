@@ -146,6 +146,14 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn("'/api/health'", studio)
         self.assertIn('health=self.server.health', studio)
 
+    def test_home_exposes_snapshot_inventory(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn('state.snapshots || []', html)
+        self.assertIn('正式可用', html)
+        self.assertIn("self.path == '/api/snapshots'", studio)
+        self.assertIn('snapshots=self.server.snapshots', studio)
+
     def test_home_links_route_a_candidate_selection_report(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')

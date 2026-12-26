@@ -22,7 +22,7 @@ from . import (attribution, candidate_attribution, candidate_execution, catalog,
                cn92, organization, program, route_b_gate, identity_evidence_matrix, health,
                route_b_corporate_action_matrix,
                route_b_ftshare_coverage,
-               cn76_holdout)
+               cn76_holdout, paper_snapshot)
 from .forward import checksum
 from .freeze import ROOT, digest
 
@@ -610,12 +610,15 @@ class Handler(BaseHTTPRequestHandler):
                                   route_a_status=route_a_status(),
                                   cn92=self.server.cn92,
                                   candidate_observation=self.server.candidate_observation, models=lab.MODELS,
+                                  snapshots=self.server.snapshots,
                                   jobs=records('job'), notes=records('note'), version=VERSION,
                                   end=lab.validation.DEVELOPMENT_END))
         if self.path == '/api/catalog':
             return self.send(self.server.strategy_catalog)
         if self.path == '/api/data':
             return self.send(catalog.inspect())
+        if self.path == '/api/snapshots':
+            return self.send({'snapshots': self.server.snapshots, 'read_only': True})
         if self.path == '/api/sources':
             return self.send(sources.inspect())
         if self.path == '/api/budget-sensitivity':
@@ -852,6 +855,7 @@ def main():
         server.route_b_free_sources = free_source_audit.audit()
         server.route_b_gate = route_b_gate.evaluate()
         server.health = health.audit()
+        server.snapshots = paper_snapshot.inventory()
         try:
             server.factor_input_audit = json.loads(
                 (factor_input_audit.OUTPUT / 'summary.json').read_bytes()

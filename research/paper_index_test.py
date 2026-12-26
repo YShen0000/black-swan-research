@@ -66,7 +66,7 @@ class PaperIndexTest(unittest.TestCase):
             self.assertEqual(result.set_index("symbol").loc[index_track.INDEX, "change"], -100)
 
     def test_missing_frozen_snapshot_has_actionable_error(self):
-        with self.assertRaisesRegex(ValueError, "Frozen snapshot 19000101 is missing"):
+        with self.assertRaisesRegex(ValueError, "Frozen snapshot 19000101 is not a complete formal snapshot"):
             paper_index.build_preview("19000101", 10000, "B", frozen=True)
 
 

@@ -1,8 +1,10 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from . import paper_etf
+from . import paper_snapshot
 
 
 class PaperEtfTest(unittest.TestCase):
@@ -32,8 +34,29 @@ class PaperEtfTest(unittest.TestCase):
         self.assertIn("symbol", table)
 
     def test_missing_frozen_snapshot_has_actionable_error(self):
-        with self.assertRaisesRegex(ValueError, "Frozen snapshot 19000101 is missing"):
+        with self.assertRaisesRegex(ValueError, "Frozen snapshot 19000101 is not a complete formal snapshot"):
             paper_etf.build_preview("19000101", 10000, "P0", frozen=True)
+
+    def test_snapshot_inventory_separates_incomplete_directory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder) / 'cache'
+            complete = cache / '20260102'
+            incomplete = cache / '20260103'
+            complete.mkdir(parents=True)
+            incomplete.mkdir(parents=True)
+            (complete / 'cn01.parquet').write_bytes(b'panel')
+            for name in paper_snapshot.REQUIRED_FILES:
+                if name == 'cn01.parquet':
+                    continue
+                (complete / name).write_text('{}', encoding='utf8')
+            (complete / 'cn01.json').write_text(
+                json.dumps({'end': '20260102', 'sha256': paper_snapshot._digest(complete / 'cn01.parquet')}),
+                encoding='utf8')
+            (incomplete / 'cn01.json').write_text('{}', encoding='utf8')
+            rows = paper_snapshot.inventory(Path(folder))
+            self.assertEqual([row['snapshot'] for row in rows if row['accepted']], ['20260102'])
+            self.assertEqual(rows[1]['snapshot'], '20260102')
+            self.assertEqual(rows[0]['status'], 'incomplete')
 
 
 if __name__ == "__main__":
