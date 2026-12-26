@@ -50,4 +50,6 @@ class FactorInputAuditTest(unittest.TestCase):
             self.assertEqual(summary["factors"], 3)
             self.assertTrue(detail.loc[detail.id == "B", "corporate_action_deps"].iloc[0])
             self.assertTrue(detail.loc[detail.id == "C", "forbidden_future_deps"].iloc[0])
+            self.assertEqual(summary["timing_contract_complete"], 0)
+            self.assertFalse(detail.timing_contract_ready.any())
             self.assertFalse(detail.return_backtest_admitted.any())

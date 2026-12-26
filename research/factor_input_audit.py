@@ -47,6 +47,7 @@ def audit(*, snapshot: str = SNAPSHOT, factor_root: Path | None = None) -> tuple
     rows = []
     for item in registry:
         classified = factor_gate.classify(item)
+        metadata = factor_gate.metadata_contract(item)
         deps = set(classified["deps"])
         forbidden = sorted(deps & FORWARD_FIELDS)
         corporate = sorted(deps & CORPORATE_ACTION_FIELDS)
@@ -69,6 +70,7 @@ def audit(*, snapshot: str = SNAPSHOT, factor_root: Path | None = None) -> tuple
             "corporate_action_deps": corporate,
             "forbidden_future_deps": forbidden,
             "decision_cutoff_ok": temporal["ok"],
+            **metadata,
             "input_ready": not reasons and source_health["status"] == "ok",
             "return_backtest_admitted": False,
             "decision": "blocked: Route B global gate remains closed",
@@ -88,6 +90,8 @@ def audit(*, snapshot: str = SNAPSHOT, factor_root: Path | None = None) -> tuple
         "input_ready": int(detail.input_ready.sum()),
         "corporate_action_dependent": int(detail.corporate_action_deps.map(bool).sum()),
         "future_field_dependent": int(detail.forbidden_future_deps.map(bool).sum()),
+        "timing_contract_complete": int(detail.timing_contract_ready.sum()),
+        "timing_contract_missing": int((~detail.timing_contract_ready).sum()),
         "classification_counts": detail.classification.value_counts().to_dict(),
         "point_in_time_pool": pit,
         "decision_cutoff": temporal,

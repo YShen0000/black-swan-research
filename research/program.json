@@ -453,6 +453,11 @@
       "date": "2026-12-26",
       "change": "登记 CN110：在 `research.factor_gate` 增加 `decision_cutoff_contract`，并将冻结股票面板的特征日、信号日、执行日和未来标签边界纳入因子输入审计。",
       "decision": "定向测试和真实冻结面板均通过日期边界检查：无效日期与未来特征行均为 0；这只是输入时序证据，不证明历史公告可见性、经济证券连续性或账户权益，Route B 继续 blocked。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "登记 CN111：为因子注册表增加 signal_timing、execution_timing、label_policy 元数据合约审计。",
+      "decision": "当前 34 个因子均缺少完整三字段声明，报告为 timing_contract_complete=0/34；不填默认值、不运行性能回测，要求后续因子先补齐时点契约。"
     }
   ]
 }

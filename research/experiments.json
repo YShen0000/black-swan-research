@@ -1933,6 +1933,28 @@
       "decision": "The reusable cutoff contract passes its unit tests and the frozen panel has zero invalid-date and future-feature rows. This is an input-boundary result only; keep Route B blocked.",
       "next_action": "Use the contract in every future factor decision builder, while continuing the independent available_at, identity, corporate-action and holder-rights evidence work.",
       "stop_condition": "Do not treat a clean panel date boundary as proof of historical information availability; do not run stock performance research until the Route B global gate passes."
+    },
+    {
+      "id": "CN111",
+      "branch": "factor",
+      "status": "audited",
+      "performance_keys": [],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN111"],
+      "plan_file": "research/CN111-plan.md",
+      "result_file": "research/CN111.md",
+      "depends_on": ["CN110"],
+      "data_snapshot": "factor_registry.json from strat-factorResearch",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-26",
+      "evaluation_window": "factor metadata timing contract audit; no stock return backtest",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["audit-only"],
+      "primary_baseline": "factor input audit v1 + decision-cutoff-v1",
+      "acceptance_gate": {"data": true, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "decision": "All 34 registered factors lack a complete explicit signal, execution and label policy. Keep the gap visible; do not infer defaults or admit Route B performance research.",
+      "next_action": "Require explicit timing metadata for every new factor and backfill the existing registry before any factor comparison is considered reproducible.",
+      "stop_condition": "Do not treat registry presence, warmup or raw price dependencies as proof of historical information availability or point-in-time eligibility."
     }
   ]
 }

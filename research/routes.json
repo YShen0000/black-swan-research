@@ -1248,5 +1248,14 @@
     "finding": "新增程序化合约：特征日期不得晚于决策日，执行日必须晚于信号日，未来标签不得复用为特征。冻结面板检查为 0 个无效日期、0 个未来特征行；该结果不证明公告可见性、证券连续性或账户权益。",
     "source": "research/CN110.md",
     "methods": ["decision_cutoff_contract", "同日/未来特征单元测试", "未来标签重用拒绝", "冻结面板时点审计", "不运行收益回测"]
+  },
+  {
+    "id": "CN111",
+    "family": "多因子与因子库",
+    "title": "因子元数据时点合约",
+    "verdict": "现有注册表缺少时点声明，继续阻塞",
+    "finding": "34 个登记因子均没有完整的 signal_timing、execution_timing、label_policy 三字段。新增审计只报告缺口、不填默认值、不运行股票收益回测；Route B Gate 保持关闭。",
+    "source": "research/CN111.md",
+    "methods": ["factor registry metadata audit", "signal/execution/label policy check", "缺字段拒绝默认补值", "CN110 日期合约复用", "不运行收益回测"]
   }
 ]

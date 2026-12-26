@@ -65,3 +65,16 @@ class FactorGateTest(unittest.TestCase):
         )
         self.assertFalse(result['ok'])
         self.assertEqual(result['feature_label_overlap'], ['target'])
+
+    def test_metadata_contract_requires_explicit_timing_policy(self):
+        result = factor_gate.metadata_contract({'id': 'X', 'signal_timing': 'signal close'})
+        self.assertFalse(result['timing_contract_ready'])
+        self.assertEqual(result['timing_metadata_missing'], ['execution_timing', 'label_policy'])
+
+    def test_metadata_contract_accepts_complete_timing_policy(self):
+        result = factor_gate.metadata_contract({
+            'signal_timing': 'signal_day_close',
+            'execution_timing': 'next_trading_day',
+            'label_policy': 'evaluation_only',
+        })
+        self.assertTrue(result['timing_contract_ready'])

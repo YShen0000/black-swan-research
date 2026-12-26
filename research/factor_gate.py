@@ -13,6 +13,7 @@ from .freeze import ROOT, digest
 FACTOR_ROOT = Path(__file__).resolve().parents[2] / 'strat-factorResearch'
 RAW = {'open', 'high', 'low', 'close', 'volume', 'turnover', 'st', 'adj_factor', 'split', 'dividend', 'suspended'}
 SNAPSHOT = '20261215'
+TIMING_FIELDS = ('signal_timing', 'execution_timing', 'label_policy')
 
 
 def decision_cutoff_contract(
@@ -62,6 +63,20 @@ def decision_cutoff_contract(
         'execution_day_after_signal': execution_ok,
         'ok': bool(not invalid_date_rows and not future_feature_rows and not overlap and execution_ok),
         'rule': 'features <= decision day; execution > decision day; future labels are evaluation-only',
+    }
+
+
+def metadata_contract(row: dict) -> dict:
+    """Check whether a factor declares its signal/execution/label policy."""
+    missing = [field for field in TIMING_FIELDS if field not in row or not str(row[field]).strip()]
+    return {
+        'timing_metadata_missing': missing,
+        'timing_contract_ready': not missing,
+        'timing_rule': {
+            'signal_timing': row.get('signal_timing'),
+            'execution_timing': row.get('execution_timing'),
+            'label_policy': row.get('label_policy'),
+        },
     }
 
 
