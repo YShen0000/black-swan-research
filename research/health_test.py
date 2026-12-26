@@ -14,6 +14,9 @@ class HealthTest(unittest.TestCase):
         self.assertIn("route_a_forward", report["checks"])
         self.assertIn("route_b_gate", report["checks"])
         self.assertIn("route_b_scoped_audit", report["checks"])
+        self.assertIn("route_b_ftshare_contract", report["checks"])
+        self.assertFalse(report["checks"]["route_b_ftshare_contract"]["contract_passed"])
+        self.assertFalse(report["checks"]["route_b_ftshare_contract"]["admission"])
         self.assertIn("factor_input_audit", report["checks"])
 
     def test_route_b_gate_is_explicit_not_hidden_by_overall_health(self):

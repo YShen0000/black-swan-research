@@ -70,6 +70,36 @@ def _route_b_scoped_summary() -> dict:
     }
 
 
+def _route_b_ftshare_contract_summary() -> dict:
+    path = ROOT / "route_b_ftshare_contract" / "600518_202112.json"
+    if not path.is_file():
+        return {"status": "missing", "path": str(path)}
+    try:
+        report = json.loads(path.read_text(encoding="utf8"))
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
+        return {"status": "invalid", "path": str(path), "error": f"{type(error).__name__}: {error}"}
+    required = {"market_announcements", "stock_announcements", "available_at_rows",
+                "holder_entitlement_rows", "admission", "decision"}
+    missing = sorted(required - set(report))
+    if missing:
+        return {"status": "invalid", "path": str(path), "error": f"missing fields: {missing}"}
+    market = report["market_announcements"]
+    stock = report["stock_announcements"]
+    return {
+        "status": "ok",
+        "path": str(path),
+        "market_window_respected": bool(market.get("window_respected")),
+        "market_timestamp_precision": market.get("timestamp_precision"),
+        "stock_window_respected": bool(stock.get("window_respected")),
+        "stock_observed_range": [stock.get("observed_min"), stock.get("observed_max")],
+        "available_at_rows": int(report["available_at_rows"]),
+        "holder_entitlement_rows": int(report["holder_entitlement_rows"]),
+        "contract_passed": bool(market.get("window_respected")) and bool(stock.get("window_respected")),
+        "admission": bool(report["admission"]),
+        "decision": report["decision"],
+    }
+
+
 def audit() -> dict:
     """Return a compact, machine-readable view of the current workbench state."""
     organization_check, organization_report = _check("organization", organization.audit)
@@ -79,11 +109,15 @@ def audit() -> dict:
     forward_check, forward_report = _check("route_a_forward", forward_status.status_payload)
     candidate_forward_check, candidate_forward_report = _check("route_a_candidate_forward", forward_cn83.status)
     scoped_route_b_check, scoped_route_b_report = _check("route_b_scoped_audit", _route_b_scoped_summary)
+    ftshare_contract_check, ftshare_contract_report = _check(
+        "route_b_ftshare_contract", _route_b_ftshare_contract_summary
+    )
     gate_check, gate_report = _check("route_b_gate", route_b_gate.evaluate)
     free_check, free_report = _check("free_sources", free_source_audit.audit)
 
     operational = [organization_check, catalog_check, sources_check, performance_check, forward_check,
-                   candidate_forward_check, scoped_route_b_check, gate_check, free_check]
+                   candidate_forward_check, scoped_route_b_check, ftshare_contract_check,
+                   gate_check, free_check]
     status = "ready" if all(item["status"] == "ok" for item in operational) else "degraded"
 
     checks = {
@@ -139,6 +173,18 @@ def audit() -> dict:
             "gap_counts": (scoped_route_b_report or {}).get("gap_counts", {}),
             "decision": (scoped_route_b_report or {}).get("decision"),
             "return_backtest_admitted": (scoped_route_b_report or {}).get("return_backtest_admitted", False),
+        },
+        "route_b_ftshare_contract": {
+            **ftshare_contract_check,
+            "market_window_respected": (ftshare_contract_report or {}).get("market_window_respected"),
+            "market_timestamp_precision": (ftshare_contract_report or {}).get("market_timestamp_precision"),
+            "stock_window_respected": (ftshare_contract_report or {}).get("stock_window_respected"),
+            "stock_observed_range": (ftshare_contract_report or {}).get("stock_observed_range"),
+            "available_at_rows": (ftshare_contract_report or {}).get("available_at_rows", 0),
+            "holder_entitlement_rows": (ftshare_contract_report or {}).get("holder_entitlement_rows", 0),
+            "contract_passed": (ftshare_contract_report or {}).get("contract_passed", False),
+            "admission": (ftshare_contract_report or {}).get("admission", False),
+            "decision": (ftshare_contract_report or {}).get("decision"),
         },
         "free_sources": {
             **free_check,

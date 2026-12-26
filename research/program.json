@@ -424,6 +424,11 @@
       "date": "2026-12-26",
       "change": "登记 CN108：对 FTShare market_announcements 与 stock_announcements 做固定证券/历史窗口的只读契约复核，并将结果接入 Route B 工作台索引。",
       "decision": "market_announcements 只有日期精度；stock_announcements 对 2021-12 请求返回 2026 年记录，窗口契约未验证。结果只作为负面证据，不生成 available_at、不导入 canonical 数据、不解除 Route B Gate。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "将 CN108 FTShare 公告契约结果接入 `research.health` 与 Dashboard `/api/health`，显示实际返回范围、时间精度和准入状态。",
+      "decision": "健康检查保持只读；`contract_check=ok` 仅表示证据文件结构有效，`stock_window_respected=false` 与 `admission=false` 仍明确可见，不把健康状态误解为 Route B 通过。"
     }
   ]
 }
