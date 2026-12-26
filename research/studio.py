@@ -137,6 +137,8 @@ def paper_targets():
                 'source': report['source'],
                 'weights': {str(symbol): float(weight) for symbol, weight in report['weights'].items()},
                 'cash_weight': float(max(0., 1. - sum(report['weights'].values()))),
+                'reason_code': report.get('reason_code'),
+                'reason': report.get('reason'),
                 'rows': rows,
             })
     return {'snapshot': snapshot, 'read_only': True, 'broker_order_submitted': False,
@@ -170,6 +172,9 @@ def paper_index_targets():
                 'source': report['source'],
                 'weights': {str(symbol): float(weight) for symbol, weight in report['weights'].items()},
                 'cash_weight': float(max(0., 1. - sum(report['weights'].values()))),
+                'reason_code': report.get('reason_code'),
+                'reason': report.get('reason'),
+                'policy_rule': report.get('policy_rule'),
                 'rows': rows,
             })
     return {

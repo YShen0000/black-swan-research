@@ -31,6 +31,7 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertEqual(len(report['targets']), 6)
         self.assertEqual({row['capital'] for row in report['targets']}, {10000, 100000, 1000000})
         self.assertEqual({row['policy'] for row in report['targets']}, {'P0', 'P3'})
+        self.assertTrue(all(row['reason_code'] and row['reason'] for row in report['targets']))
 
     def test_home_renders_paper_target_card_and_api_fallback(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
@@ -48,6 +49,7 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertEqual({row['capital'] for row in report['targets']}, {10000, 100000, 1000000})
         self.assertEqual({row['policy'] for row in report['targets']}, {'B', 'T', 'CT', 'S', 'VP'})
         self.assertIn('volume_proxy_boundary', report)
+        self.assertTrue(all(row['reason_code'] and row['reason'] and row['policy_rule'] for row in report['targets']))
 
     def test_paper_target_builders_reuse_frozen_snapshot_results(self):
         paper_targets.cache_clear()

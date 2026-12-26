@@ -82,6 +82,19 @@ def p3_weights(current: dict[str, bool] | None, previous: dict[str, bool] | None
     return dict(weights)
 
 
+def _explanation(policy, state, previous, eligibility, weights):
+    eligible = [row["symbol"] for row in eligibility if row["asof"]]
+    if not eligible:
+        return "no_eligible_etf", "没有产品同时满足历史覆盖、流动性、整手资金和数据完整性要求。"
+    if state is None:
+        return "market_state_unavailable", "无法形成基准市场状态，暂不生成目标仓位。"
+    if weights:
+        return "target_generated", f"已生成 {policy} 目标；可交易候选 {len(eligible)} 只。"
+    if policy == "P3" and state.get("below_market") and previous and previous.get("below_market"):
+        return "p3_cash_after_two_below_market_months", "P3 连续两个月确认基准弱于市场均值，股票型 ETF 退出，保留现金。"
+    return "no_rotation_target", "轮动条件未产生可持有目标，保持现金。"
+
+
 def target(data: pd.DataFrame, signal: str, capital: int, policy: str) -> tuple[dict[str, float], dict]:
     frame = data.unstack().sort_index()
     rows, current, weights = pool_clock.decision(frame, signal, capital)
@@ -106,6 +119,7 @@ def build_preview(asof: str, capital: int, policy: str, *, frozen: bool = False,
     signal = execution_days[0]
     close = data.close.unstack().loc[signal]
     weights, detail = target(data, signal, capital, policy)
+    reason_code, reason = _explanation(policy, detail["state"], detail["previous"], detail["eligibility"], weights)
     if holdings:
         cash, positions = paper.account(holdings)
     else:
@@ -125,6 +139,8 @@ def build_preview(asof: str, capital: int, policy: str, *, frozen: bool = False,
         "state": detail["state"],
         "previous_state": detail["previous"],
         "eligible": detail["eligibility"],
+        "reason_code": reason_code,
+        "reason": reason,
         "read_only": True,
         "broker_order_submitted": False,
         "note": "Preview uses signal-close prices; live execution still requires a human to review the next-session order and account constraints.",

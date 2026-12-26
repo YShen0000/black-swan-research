@@ -28,6 +28,27 @@ def _policy_name(policy: str) -> str:
     return "VP" if policy == "NT" else policy
 
 
+POLICY_RULES = {
+    "B": "始终持有宽基基准，不使用择时信号。",
+    "T": "用长期趋势均线决定是否持有宽基。",
+    "CT": "保留核心宽基仓位，并用趋势信号调整战术仓位。",
+    "S": "先确认压力区，再用回撤后的短期反弹规则开启战术仓位。",
+    "VP": "用多个宽基 ETF 同时放量作为透明成交额共振代理，不等同于观测到国家队买入。",
+}
+
+
+def _explanation(policy: str, target: dict[str, float]) -> tuple[str, str]:
+    if target:
+        return "target_generated", f"已按{POLICY_RULES[policy]}"
+    reasons = {
+        "T": "趋势条件未确认，保持现金。",
+        "CT": "核心趋势条件未触发，保持现金。",
+        "S": "压力区后的支持规则未触发，保持现金。",
+        "VP": "成交额共振代理未触发，保持现金；这不是国家队持仓证据。",
+    }
+    return f"{policy.lower()}_condition_inactive", reasons[policy]
+
+
 def inputs(asof: str, *, frozen: bool = False) -> tuple[pd.DataFrame, list[str], str]:
     """Load history through ``asof`` and use the prior session as signal."""
     today = datetime.now(ZoneInfo("Asia/Shanghai"))
@@ -106,6 +127,7 @@ def build_preview(asof: str, capital: int, policy: str, *, frozen: bool = False,
     data, sessions, source = inputs(asof, frozen=frozen)
     signal, execution = sessions
     target = weights(data, signal, policy, execution=execution)
+    reason_code, reason = _explanation(policy, target)
     if holdings:
         cash, positions = paper.account(holdings)
     else:
@@ -129,6 +151,9 @@ def build_preview(asof: str, capital: int, policy: str, *, frozen: bool = False,
         "execution": execution,
         "source": source,
         "weights": target,
+        "reason_code": reason_code,
+        "reason": reason,
+        "policy_rule": POLICY_RULES[policy],
         "read_only": True,
         "broker_order_submitted": False,
         "events_ignored": False,

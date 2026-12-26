@@ -1204,7 +1204,7 @@
             root.innerHTML = `<div class="row spread"><select id="paperCapital" aria-label="纸面目标资金档">
                 ${[10000, 100000, 1000000].map(value => `<option value="${value}" ${value === paperCapital ? 'selected' : ''}>${money(value)} 元</option>`).join('')}
               </select><div class="row">${['P0','P3'].map(policy => `<button class="chip ${policy === paperPolicy ? 'active' : ''}" data-paper-policy="${policy}" aria-pressed="${policy === paperPolicy}">${policy}</button>`).join('')}</div></div>
-              <div class="hint">信号日 ${esc(item.signal)} · 下一执行日 ${esc(item.execution)} · ${esc(item.source)}</div>
+              <div class="hint">信号日 ${esc(item.signal)} · 下一执行日 ${esc(item.execution)} · ${esc(item.source)}<br>${esc(item.reason || '')}</div>
               <div class="scroll summary"><table><thead><tr><th>标的</th><th>目标</th><th>整手数量</th><th>成交后权重</th><th>费用</th><th>状态</th></tr></thead><tbody>
                 ${item.rows.map(row => `<tr><td>${esc(row.symbol)}</td><td>${pct(row.weight)}</td><td>${money(row.qty)}</td><td>${pct(row.rounded_weight)}</td><td>${money(row.cost)}</td><td>${tag(row.status)}</td></tr>`).join('')}
               </tbody></table></div>
@@ -1233,7 +1233,7 @@
             root.innerHTML = `<div class="row spread"><select id="paperIndexCapital" aria-label="指数纸面目标资金档">
                 ${[10000, 100000, 1000000].map(value => `<option value="${value}" ${value === paperIndexCapital ? 'selected' : ''}>${money(value)} 元</option>`).join('')}
               </select><div class="row">${['B','T','CT','S','VP'].map(policy => `<button class="chip ${policy === paperIndexPolicy ? 'active' : ''}" data-index-paper-policy="${policy}" aria-pressed="${policy === paperIndexPolicy}">${policy}</button>`).join('')}</div></div>
-              <div class="hint">${esc(labels[item.policy] || item.policy)} · 信号日 ${esc(item.signal)} · 下一执行日 ${esc(item.execution)} · ${esc(item.source)}</div>
+              <div class="hint">${esc(labels[item.policy] || item.policy)} · 信号日 ${esc(item.signal)} · 下一执行日 ${esc(item.execution)} · ${esc(item.source)}<br>${esc(item.reason || item.policy_rule || '')}</div>
               <div class="scroll summary"><table><thead><tr><th>标的</th><th>目标</th><th>整手数量</th><th>成交后权重</th><th>费用</th><th>状态</th></tr></thead><tbody>
                 ${item.rows.map(row => `<tr><td>${esc(row.symbol)}</td><td>${pct(row.weight)}</td><td>${money(row.qty)}</td><td>${pct(row.rounded_weight)}</td><td>${money(row.cost)}</td><td>${tag(row.status)}</td></tr>`).join('')}
               </tbody></table></div>
