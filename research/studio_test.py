@@ -93,6 +93,14 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn("/api/performance/${capital}/${scenario}", html)
         self.assertIn("self.path == '/api/performance-status'", studio)
 
+    def test_home_renders_local_paper_account(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn('id="paperAccount"', html)
+        self.assertIn("api('/api/paper-account')", html)
+        self.assertIn("self.path == '/api/paper-account'", studio)
+        self.assertIn('paper_account=paper_account.summary()', studio)
+
     def test_home_renders_route_status_cards(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')

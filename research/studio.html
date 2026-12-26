@@ -820,6 +820,8 @@
             <div id="paperTargets" aria-live="polite"><div class="hint">正在读取冻结快照目标…</div></div>`)}
           ${panel(`<div class="row spread"><h2>宽基指数纸面目标</h2><span class="tag watch">只读 · T+1</span></div>
             <div id="paperIndexTargets" aria-live="polite"><div class="hint">正在读取宽基指数冻结目标…</div></div>`)}
+          ${panel(`<div class="row spread"><h2>本机纸面账户</h2><span class="tag watch">只读</span></div>
+            <div id="paperAccount" aria-live="polite"><div class="hint">正在读取本机纸面账户…</div></div>`)}
           ${panel(`<div class="row spread"><h2>A 线暴露拆解</h2><span class="tag watch">诊断</span></div>
             <div id="exposureAudit" aria-live="polite"><div class="hint">正在读取实际非现金暴露与现金贡献…</div></div>`)}
           ${panel(`<div class="row spread"><h2>前瞻观察</h2><span id="forwardStatusTag" class="tag watch">CN14</span></div>
@@ -840,6 +842,7 @@
         factorInputAuditView()
         paperTargetsView()
         paperIndexTargetsView()
+        paperAccountView()
         exposureAuditView()
         forwardStatusView()
         function programControlView() {
@@ -1240,6 +1243,24 @@
           render()
         } catch (reason) {
           if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>指数纸面目标不可用</b> · ${esc(reason.message)}<br>请先核对冻结快照和 research.paper_index 输入。</div>`
+        }
+      }
+      async function paperAccountView() {
+        const root = $('paperAccount')
+        const token = epoch
+        try {
+          const data = await api('/api/paper-account')
+          if (token !== epoch || !root.isConnected) return
+          if (data.status === 'empty') {
+            root.innerHTML = '<div class="hint">尚未记录纸面账户。用 <code>python3 -m research.paper_account record --day YYYYMMDD --holdings /path/to/holdings.csv</code> 追加人工确认快照。</div>'
+            return
+          }
+          const latest = data.latest || {}
+          root.innerHTML = `<div class="metrics compact"><div><small>记录</small><b>${money(data.records)}</b></div><div><small>最新净值</small><b>${money(data.latest_nav)}</b></div><div><small>现金</small><b>${money(data.latest_cash)}</b></div><div><small>最大回撤</small><b>${pct(data.max_drawdown)}</b></div></div>
+            <div class="hint">最新日期 ${esc(data.end || '—')} · 持仓 ${money((latest.positions || []).length)} 个 · ${esc(latest.note || '无备注')}</div>
+            <small>本地人工确认账本 · 不连接券商 · 不提交订单 · ${esc(data.path || '')}</small>`
+        } catch (reason) {
+          if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>纸面账户不可用</b> · ${esc(reason.message)}</div>`
         }
       }
       async function exposureAuditView() {

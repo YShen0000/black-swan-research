@@ -44,6 +44,8 @@ CN44 大事件、固定十组身份样本和现有 FTShare/free 数据的统一�
 
 **纸面执行**：在完成月末信号并确认数据窗口后，可用 `python3 -m research.paper_etf --asof YYYYMMDD --capital 10000 --policy P3 --frozen` 生成只读目标和整手撮合预览；`--capital` 可换为 `100000` 或 `1000000`。输出写入 `research/output/`，不会提交订单，也不会替代人工检查。1 万元若当前可执行池无法买入一手，结果显示为现金，而不是强行凑仓。
 
+**本机纸面账户**：人工确认实际成交或收盘持仓后，可用 `python3 -m research.paper_account record --day YYYYMMDD --holdings /path/to/holdings.csv` 追加本地快照。CSV 必须有 `symbol,qty,price` 三列并包含 `CASH` 行，例如 `CASH,5000,1`；账本写入被 `.gitignore` 忽略的 `research/output/paper_account.jsonl`，同一天重复记录只校验不覆盖，修改既有记录会失败。Dashboard 首页的「本机纸面账户」只显示最新净值、现金和账本回撤，不连接券商、不提交订单。
+
 首页的「A 线纸面目标」卡片会从同一冻结开发快照读取三档资金的 P0/P3 目标，可切换资金档和规则，查看信号日、下一执行日、整手数量、成交后权重、费用和预计现金。它是只读的、不会连接券商或提交订单；目标不可用时显示错误，不用旧结果冒充当前信号。
 
 CN14 的封存前置检查可用 `python3 -m research.forward_preflight`。CN83 候选的封存前置检查可用 `python3 -m research.forward_cn83_preflight`。两者只在上海时间 16:00 后、且 FTShare 确认当天为本月最后交易日时返回 `ready`；其他日期返回 `wait`，不会写入前瞻档案。只有 CN83 preflight 返回 `ready` 后才运行 `python3 -m research.forward_cn83 seal`。

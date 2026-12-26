@@ -22,7 +22,7 @@ from . import (attribution, candidate_attribution, candidate_execution, catalog,
                cn92, organization, program, route_b_gate, identity_evidence_matrix, health,
                route_b_corporate_action_matrix,
                route_b_ftshare_coverage,
-               cn76_holdout, paper_snapshot)
+               cn76_holdout, paper_snapshot, paper_account)
 from .forward import checksum
 from .freeze import ROOT, digest
 
@@ -610,6 +610,7 @@ class Handler(BaseHTTPRequestHandler):
                                   route_a_status=route_a_status(),
                                   cn92=self.server.cn92,
                                   candidate_observation=self.server.candidate_observation, models=lab.MODELS,
+                                  paper_account=paper_account.summary(),
                                   snapshots=self.server.snapshots,
                                   jobs=records('job'), notes=records('note'), version=VERSION,
                                   end=lab.validation.DEVELOPMENT_END))
@@ -654,6 +655,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(paper_index_targets())
             except (OSError, ImportError, KeyError, ValueError, TypeError):
                 return self.send({'error': '冻结快照宽基指数纸面目标不可用，请检查 research.paper_index 输入。'}, code=409)
+        if self.path == '/api/paper-account':
+            try:
+                return self.send(paper_account.summary())
+            except (OSError, KeyError, ValueError, TypeError, json.JSONDecodeError):
+                return self.send({'error': '本机纸面账户账本不可用，请检查 paper_account.jsonl。'}, code=409)
         if self.path == '/api/forward-status':
             try:
                 return self.send(forward_status.status_payload())

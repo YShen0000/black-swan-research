@@ -106,9 +106,14 @@ python3 -m research.paper_index --asof 20261215 --capital 10000 --policy VP --fr
 # 4. 若已有持仓，用 symbol,qty 和 CASH 记录复核换仓
 python3 -m research.paper_index --asof 20261215 --capital 10000 --policy VP \
   --holdings /path/to/local_holdings.csv --frozen
+
+# 5. 人工确认收盘持仓后，追加本机纸面账户快照
+python3 -m research.paper_account record --day 20261215 \
+  --holdings /path/to/local_holdings_with_price.csv
+python3 -m research.paper_account show
 ```
 
-目标输出必须人工检查信号日、下一执行日、整手数量、预计费用和现金比例。小资金出现全现金或部分现金是合法结果，不得用小数份额、融资或不在策略池中的产品强行填满仓位。个人持仓文件只放本机忽略目录，不提交到公共仓库。
+目标输出必须人工检查信号日、下一执行日、整手数量、预计费用和现金比例；账户 CSV 需要额外提供 `price` 列，才能记录人工确认时的估值。小资金出现全现金或部分现金是合法结果，不得用小数份额、融资或不在策略池中的产品强行填满仓位。个人持仓文件和纸面账本只放本机忽略目录，不提交到公共仓库。
 
 ## 研究边界
 
