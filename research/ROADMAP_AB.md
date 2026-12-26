@@ -4,6 +4,9 @@
 
 ## 2026-12-26 当前状态复核
 
+- 修复并登记一个执行层根因：原执行器把 ST 标的的卖出和新买入一并拒绝，导致已有仓位变 ST 后无法退出，并把后续持仓拖入复权异常。现规则为“ST 禁止新买入、允许已有持仓清仓”；`research.held_actions_test` 回归通过。
+- CN42 在修复后重新运行全部三档资金、基础/双成本/延迟一天情景，`adjustment_gaps=0`。这只说明执行器不再掩盖该事件，不解除全市场公司行为审计；CN43 仍报告 15 条大异常，Route B 仍保持关闭。
+
 - 重新运行 `python3 -m research.forward_preflight`：CN14 仍为 `wait`，预计封存窗口为 `2026-12-31 16:00 Asia/Shanghai`；没有写入信号、未来收益或订单。
 - 重新运行 `python3 -m research.route_b_gate`：Route B 仍为 `allowed=false`；固定身份样本 `verified=0/10`，`136,432` 条身份事件缺少 `available_at`，CN43/CN44 仍未通过。
 - FTShare catalog 只读复核仍显示：`market_events` 从 `2021-02-25` 开始，`fundamental_events` 点时期间从 `2026-10-12` 开始，`security_status_events` 只有 `2026-07-14`；免费补证文件只能交叉核验，不能证明历史可见时间、持有人权益或经济证券连续性。

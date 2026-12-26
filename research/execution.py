@@ -129,7 +129,7 @@ def simulate(capital, plan, days, bars, flags, multiplier=1, delay=1, *, limits=
                 submitted, ceiling, reservation = reserve_buy(day, symbol, requested, reference, upper,
                                                                buying_power, multiplier)
                 buying_power -= reservation
-            if symbol[:6] in flags[day]:
+            if symbol[:6] in flags[day] and not selling:
                 reason = 'st'
             elif not bar or bar.suspended:
                 reason = 'no_open'

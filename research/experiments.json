@@ -77,7 +77,7 @@
       "result_file": "research/CN29.md",
       "depends_on": [],
       "data_snapshot": "Historical A-share research snapshot used by CN29",
-      "source_commit": "1ceb064",
+      "source_commit": "working-tree",
       "development_end": "2026-12-15",
       "evaluation_window": "CN29 registered historical window",
       "capital_profiles": [
@@ -581,7 +581,7 @@
         "capital": true,
         "robustness": false
       },
-      "decision": "The three fixed comparisons and stress scenarios reconcile at all capital levels. ETF-only is the stable research baseline; stock-only and mixed remain blocked by high drawdown, passive cash from lots, incomplete stock limit history, and one corporate-action consistency exception.",
+      "decision": "The three fixed comparisons and stress scenarios reconcile at all capital levels. ETF-only is the stable research baseline; stock-only and mixed remain blocked by high drawdown, passive cash from lots, incomplete stock limit history, and unresolved general corporate-action evidence. The CN42-selected holding gap disappeared after fixing ST liquidation semantics.",
       "next_action": "Repair or isolate stock corporate-action and exact-limit coverage before testing trend, factor, or multi-strategy fusion; keep ETF-only as the capital-adaptive control.",
       "stop_condition": "Do not alter pools, seat rules, ratios or costs after seeing results; stop if the mixed increment cannot be separated from cash or execution artifacts."
     },
@@ -599,7 +599,7 @@
         "CN41"
       ],
       "data_snapshot": "20261215 frozen FTShare stock panel",
-      "source_commit": "0fb950c",
+      "source_commit": "working-tree",
       "development_end": "2026-12-16",
       "evaluation_window": "all frozen stock corporate-action rows; CN42 order cross-check",
       "capital_profiles": [
@@ -618,8 +618,8 @@
         "capital": true,
         "robustness": true
       },
-      "decision": "The audit is reproducible, but 15 large events remain unresolved; 600518 is both a large gap and a calendar-gap event. Do not upgrade stock execution.",
-      "next_action": "Verify the FTShare corporate-action field semantics and independently reconcile the affected events before changing the freeze logic.",
+      "decision": "The audit is reproducible, but 15 large events remain unresolved. The 600518 CN42 holding-state gap was caused by ST liquidation semantics and is removed; do not treat that as independent corporate-action evidence or upgrade stock execution.",
+      "next_action": "Verify FTShare corporate-action field semantics and independently reconcile the remaining affected events before changing freeze logic.",
       "stop_condition": "Do not overwrite adjustment factors, divide event fields by an assumed unit, or backfill returns without an independently verified event source."
     },
     {
