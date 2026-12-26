@@ -89,6 +89,27 @@ python3 -m research.forward_preflight
 - `forward_preflight` 只检查真实 CN14 是否到达合法封存窗口，不补录未来收益。
 - `forward_cn83_preflight` 只检查 CN83 候选是否到达合法封存窗口；`forward_cn83` 只保存 CN83 月末目标，不记录未来收益。
 
+## 纸面操作顺序
+
+这条路径用于个人账户的只读纸面准备，不连接券商、不提交订单；实际成交仍需人工确认。
+
+```bash
+# 1. 先检查控制面、快照和 Gate
+python3 -m research.health
+
+# 2. ETF 路线：按资金档生成整手目标
+python3 -m research.paper_etf --asof 20261215 --capital 10000 --policy P3 --frozen
+
+# 3. 宽基路线：生成下一交易日的宽基目标
+python3 -m research.paper_index --asof 20261215 --capital 10000 --policy VP --frozen
+
+# 4. 若已有持仓，用 symbol,qty 和 CASH 记录复核换仓
+python3 -m research.paper_index --asof 20261215 --capital 10000 --policy VP \
+  --holdings /path/to/local_holdings.csv --frozen
+```
+
+目标输出必须人工检查信号日、下一执行日、整手数量、预计费用和现金比例。小资金出现全现金或部分现金是合法结果，不得用小数份额、融资或不在策略池中的产品强行填满仓位。个人持仓文件只放本机忽略目录，不提交到公共仓库。
+
 ## 研究边界
 
 - 历史回放、纸面目标和真实前瞻收益严格分开；
