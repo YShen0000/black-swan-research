@@ -465,6 +465,11 @@
       "date": "2026-12-26",
       "change": "把冻结快照的数据时钟接入 catalog、health 和 Dashboard 首页，显式显示快照截止日、运行日期与滞后天数。",
       "decision": "当前快照为 20261215，运行日期为 20261226，相差 11 天；标记为 frozen/stale 只表示不会静默追新，不代表文件损坏或改变任何 Route A/B 准入结论。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "只读运行 CN14 与 CN83-FWD1 的前瞻 preflight，验证封存窗口前不会提前生成目标或未来收益。",
+      "decision": "两条协议均返回 wait：当前日期尚未被 FTShare 标记为交易日；future_returns_recorded=false、broker_order_submitted=false，保持等待 2026-12-31 合法窗口。"
     }
   ]
 }
