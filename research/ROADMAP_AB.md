@@ -4,6 +4,12 @@
 
 ## 2026-12-26 当前状态复核
 
+### CN109 权益字段契约补证
+
+- CN109 固定请求 `600518.SH / 2021-12-15`，只读检查 FTShare `stock_share` 和 `stock_share_chg`。
+- `stock_share` 只返回公司层股本快照；`stock_share_chg` 只返回公开股东增减持记录。两者都没有个人账户、到账、结算、可卖或 `available_at` 字段。
+- 结论：公司层股本变化和公开股东交易不能修复策略账户的历史持仓账本。CN109 已接入 `routes.json`、`experiments.json`、`program.json` 和健康检查，Route B 继续 `blocked`，不运行股票收益、Barra、MVO、HRP/HERC、ML 或 Swan Beta 回测。
+
 - 修复并登记一个执行层根因：原执行器把 ST 标的的卖出和新买入一并拒绝，导致已有仓位变 ST 后无法退出，并把后续持仓拖入复权异常。现规则为“ST 禁止新买入、允许已有持仓清仓”；`research.held_actions_test` 回归通过。
 - CN42 在修复后重新运行全部三档资金、基础/双成本/延迟一天情景，`adjustment_gaps=0`。这只说明执行器不再掩盖该事件，不解除全市场公司行为审计；CN43 仍报告 15 条大异常，Route B 仍保持关闭。
 

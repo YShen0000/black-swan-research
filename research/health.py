@@ -100,6 +100,35 @@ def _route_b_ftshare_contract_summary() -> dict:
     }
 
 
+def _route_b_holder_contract_summary() -> dict:
+    path = ROOT / "route_b_holder_contract" / "600518_202112.json"
+    if not path.is_file():
+        return {"status": "missing", "path": str(path)}
+    try:
+        report = json.loads(path.read_text(encoding="utf8"))
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
+        return {"status": "invalid", "path": str(path), "error": f"{type(error).__name__}: {error}"}
+    required = {"stock_share", "stock_share_chg", "holder_entitlement_fields", "admission", "decision"}
+    missing = sorted(required - set(report))
+    if missing:
+        return {"status": "invalid", "path": str(path), "error": f"missing fields: {missing}"}
+    changes = report["stock_share_chg"]
+    shares = report["stock_share"]
+    entitlement_fields = list(report["holder_entitlement_fields"])
+    return {
+        "status": "ok",
+        "path": str(path),
+        "holder_rows": int(changes.get("total_items") or changes.get("rows_returned") or 0),
+        "holder_columns": changes.get("columns", []),
+        "company_snapshot_rows": int(shares.get("total_items") or shares.get("rows_returned") or 0),
+        "company_snapshot_columns": shares.get("columns", []),
+        "holder_entitlement_fields": entitlement_fields,
+        "holder_entitlement_proven": bool(entitlement_fields),
+        "admission": bool(report["admission"]),
+        "decision": report["decision"],
+    }
+
+
 def audit() -> dict:
     """Return a compact, machine-readable view of the current workbench state."""
     organization_check, organization_report = _check("organization", organization.audit)
@@ -112,11 +141,15 @@ def audit() -> dict:
     ftshare_contract_check, ftshare_contract_report = _check(
         "route_b_ftshare_contract", _route_b_ftshare_contract_summary
     )
+    holder_contract_check, holder_contract_report = _check(
+        "route_b_holder_contract", _route_b_holder_contract_summary
+    )
     gate_check, gate_report = _check("route_b_gate", route_b_gate.evaluate)
     free_check, free_report = _check("free_sources", free_source_audit.audit)
 
     operational = [organization_check, catalog_check, sources_check, performance_check, forward_check,
                    candidate_forward_check, scoped_route_b_check, ftshare_contract_check,
+                   holder_contract_check,
                    gate_check, free_check]
     status = "ready" if all(item["status"] == "ok" for item in operational) else "degraded"
 
@@ -185,6 +218,17 @@ def audit() -> dict:
             "contract_passed": (ftshare_contract_report or {}).get("contract_passed", False),
             "admission": (ftshare_contract_report or {}).get("admission", False),
             "decision": (ftshare_contract_report or {}).get("decision"),
+        },
+        "route_b_holder_contract": {
+            **holder_contract_check,
+            "holder_rows": (holder_contract_report or {}).get("holder_rows", 0),
+            "holder_columns": (holder_contract_report or {}).get("holder_columns", []),
+            "company_snapshot_rows": (holder_contract_report or {}).get("company_snapshot_rows", 0),
+            "company_snapshot_columns": (holder_contract_report or {}).get("company_snapshot_columns", []),
+            "holder_entitlement_fields": (holder_contract_report or {}).get("holder_entitlement_fields", []),
+            "holder_entitlement_proven": (holder_contract_report or {}).get("holder_entitlement_proven", False),
+            "admission": (holder_contract_report or {}).get("admission", False),
+            "decision": (holder_contract_report or {}).get("decision"),
         },
         "free_sources": {
             **free_check,

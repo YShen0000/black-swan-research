@@ -67,7 +67,9 @@
         "CN104",
         "CN105",
         "CN106",
-        "CN107"
+        "CN107",
+        "CN108",
+        "CN109"
       ],
       "decision": "价格/交易输入层已由 CN59 做独立审计，但 available_at、经济证券连续性、公司行为和持有人权益没有闭环；不运行股票收益、Barra、优化器、ML 或 Swan β 回测。",
       "next_action": "保留价格/交易输入审计结果，继续补固定样本的 available_at、身份连续性和持有人权益证据；Global Gate 通过前不生成股票收益结论。"
@@ -142,7 +144,9 @@
         "CN100",
         "CN105",
         "CN106",
-        "CN107"
+        "CN107",
+        "CN108",
+        "CN109"
       ],
       "next_action": "补 available_at、身份连续性和持有人权益证据"
     },
@@ -429,6 +433,11 @@
       "date": "2026-12-26",
       "change": "将 CN108 FTShare 公告契约结果接入 `research.health` 与 Dashboard `/api/health`，显示实际返回范围、时间精度和准入状态。",
       "decision": "健康检查保持只读；`contract_check=ok` 仅表示证据文件结构有效，`stock_window_respected=false` 与 `admission=false` 仍明确可见，不把健康状态误解为 Route B 通过。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "登记 CN109：对 FTShare `stock_share` 与 `stock_share_chg` 做固定证券/日期的只读字段契约探针，并将公司层快照与公开股东记录接入 Route B 健康检查。",
+      "decision": "两类接口都没有个人账户、到账、结算、可卖或 `available_at` 字段；结果只作为负面证据，不导入 canonical 数据、不生成股票收益曲线、不解除 Route B Gate。"
     }
   ]
 }

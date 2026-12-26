@@ -1,0 +1,66 @@
+{
+  "version": "route-b-ftshare-holder-contract-v1",
+  "symbol": "600518.SH",
+  "requested_date": "20211215",
+  "read_only": true,
+  "broker_order_submitted": false,
+  "stock_share_chg": {
+    "code": 200,
+    "message": "success",
+    "rows_returned": 20,
+    "total_items": 83,
+    "total_pages": 5,
+    "columns": [
+      "announcement_date",
+      "change_end_date",
+      "change_quantity",
+      "change_start_date",
+      "holder_name",
+      "latest_price",
+      "post_change_quantity",
+      "post_change_total_capital_ratio",
+      "pre_change_quantity",
+      "pre_change_total_capital_ratio",
+      "price_change_rate",
+      "progress_description",
+      "shareholding_change_info",
+      "stock_name",
+      "trade_code",
+      "transaction_amount",
+      "transaction_price",
+      "transfer_method"
+    ]
+  },
+  "stock_share": {
+    "code": 200,
+    "message": "success",
+    "rows_returned": 1,
+    "total_items": 1,
+    "total_pages": 1,
+    "columns": [
+      "ashare_circ_limit_num",
+      "ashare_circ_num",
+      "ashare_circ_unlimit_num",
+      "bshare_circ_num",
+      "bshare_num",
+      "bshare_uncirc_num",
+      "end_date",
+      "hshare_num",
+      "osshare_num",
+      "publish_date",
+      "share_circ_num",
+      "stock_code",
+      "stock_name",
+      "totshare_num"
+    ]
+  },
+  "holder_entitlement_fields": [],
+  "company_snapshot_fields": [
+    "ashare_circ_num",
+    "end_date",
+    "publish_date",
+    "totshare_num"
+  ],
+  "admission": false,
+  "decision": "stock_share is an issuer-level share-capital snapshot and stock_share_chg is a public holder transaction record. Neither provides personal allocation, credit, settlement, sellable or available_at fields; keep Route B blocked."
+}

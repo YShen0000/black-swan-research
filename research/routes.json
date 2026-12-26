@@ -1230,5 +1230,14 @@
     "finding": "固定请求 600518.SH 的 2021-12 窗口时，market_announcements 返回 23 行且仅有日期精度；stock_announcements 返回 2026-01-05 至 2026-12-19 的 77 行，未遵守请求窗口。available_at 与持有人权益仍未证明。",
     "source": "research/CN108.md",
     "methods": ["固定证券/窗口", "双入口对照", "实际日期范围校验", "时间精度检查", "不推断 available_at", "不运行收益回测"]
+  },
+  {
+    "id": "CN109",
+    "family": "多因子与因子库",
+    "title": "FTShare 公司股本与公开股东变更字段契约",
+    "verdict": "公司/公开股东记录不能证明个人权益，继续阻塞",
+    "finding": "固定请求 600518.SH、2021-12-15：stock_share 返回公司股本快照；stock_share_chg 返回公开股东增减持记录。两者均没有账户、到账、结算、可卖或 available_at 字段，不能修复个人持仓账本或进入股票回测。",
+    "source": "research/CN109.md",
+    "methods": ["固定证券/日期", "stock_share 与 stock_share_chg 对照", "字段分类", "公司层与账户层分离", "不推断 holder entitlement", "不运行收益回测"]
   }
 ]
