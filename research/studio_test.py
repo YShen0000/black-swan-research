@@ -90,6 +90,8 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('id="routeStrategyArchive"', html)
         self.assertIn('const renderHomeCurves', html)
         self.assertIn('公告字段 / 权益措辞', html)
+        self.assertIn('评估合同：', html)
+        self.assertIn('Route B 性能准入', html)
         self.assertIn("/api/performance/${capital}/${scenario}", html)
         self.assertIn("self.path == '/api/performance-status'", studio)
 

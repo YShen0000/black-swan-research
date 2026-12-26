@@ -21,6 +21,10 @@ class HealthTest(unittest.TestCase):
         self.assertFalse(report["checks"]["route_b_holder_contract"]["holder_entitlement_proven"])
         self.assertFalse(report["checks"]["route_b_holder_contract"]["admission"])
         self.assertIn("factor_input_audit", report["checks"])
+        contract = report["checks"]["factor_input_audit"]["evaluation_contract"]
+        self.assertTrue(contract["ready"])
+        self.assertEqual(contract["capital_profiles"], [10000, 100000, 1000000])
+        self.assertEqual(contract["windows"], ["early", "ex_covid", "full", "holdout", "late"])
 
     def test_route_b_gate_is_explicit_not_hidden_by_overall_health(self):
         report = audit()

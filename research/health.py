@@ -36,6 +36,7 @@ def _factor_summary() -> dict:
         report = json.loads(path.read_text(encoding="utf8"))
     except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
         return {"status": "invalid", "path": str(path), "error": f"{type(error).__name__}: {error}"}
+    contract = report.get("evaluation_contract") or {}
     return {
         "status": "ready",
         "path": str(path),
@@ -43,6 +44,14 @@ def _factor_summary() -> dict:
         "factors": report.get("factors"),
         "input_ready": report.get("input_ready"),
         "return_backtest_admitted": report.get("return_backtest_admitted", False),
+        "evaluation_contract": {
+            "ready": bool(contract.get("ready", False)),
+            "version": contract.get("version"),
+            "capital_profiles": contract.get("capital_profiles", []),
+            "cost_scenarios": contract.get("cost_scenarios", []),
+            "windows": sorted((contract.get("windows") or {}).keys()),
+            "crisis_windows": sorted((contract.get("crisis_windows") or {}).keys()),
+        },
     }
 
 
