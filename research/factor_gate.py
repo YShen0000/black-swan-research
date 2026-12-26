@@ -15,6 +15,56 @@ RAW = {'open', 'high', 'low', 'close', 'volume', 'turnover', 'st', 'adj_factor',
 SNAPSHOT = '20261215'
 
 
+def decision_cutoff_contract(
+    rows: pd.DataFrame,
+    decision_day: str,
+    *,
+    feature_columns: list[str],
+    label_columns: list[str] | None = None,
+    day_column: str = 'day',
+    execution_day: str | None = None,
+) -> dict:
+    """Validate the time boundary for one factor decision.
+
+    Feature rows must be dated on or before the signal decision.  A later
+    execution day is required when execution timing is supplied.  Future
+    labels are allowed only as evaluation outputs and may not overlap with the
+    feature columns.
+    """
+    label_columns = list(label_columns or [])
+    feature_columns = list(feature_columns)
+    missing = sorted((set(feature_columns) | set(label_columns)) - set(rows.columns))
+    if day_column not in rows.columns:
+        missing.append(day_column)
+    if missing:
+        raise ValueError(f'Missing temporal contract columns: {sorted(set(missing))}')
+
+    decision = pd.Timestamp(decision_day)
+    dates = pd.to_datetime(rows[day_column], errors='coerce')
+    invalid_date_rows = int(dates.isna().sum())
+    future_feature_rows = int((dates > decision).sum())
+    overlap = sorted(set(feature_columns) & set(label_columns))
+    execution_ok = True
+    if execution_day is not None:
+        execution_ok = pd.Timestamp(execution_day) > decision
+
+    return {
+        'version': 'decision-cutoff-v1',
+        'decision_day': decision.strftime('%Y-%m-%d'),
+        'execution_day': execution_day,
+        'feature_columns': feature_columns,
+        'label_columns': label_columns,
+        'feature_latest_day': dates.max().strftime('%Y-%m-%d') if dates.notna().any() else None,
+        'invalid_date_rows': invalid_date_rows,
+        'future_feature_rows': future_feature_rows,
+        'future_labels_allowed': bool(label_columns),
+        'feature_label_overlap': overlap,
+        'execution_day_after_signal': execution_ok,
+        'ok': bool(not invalid_date_rows and not future_feature_rows and not overlap and execution_ok),
+        'rule': 'features <= decision day; execution > decision day; future labels are evaluation-only',
+    }
+
+
 def classify(row):
     deps = set(row.get('deps', []))
     status = str(row.get('status', ''))

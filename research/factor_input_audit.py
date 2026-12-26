@@ -35,6 +35,12 @@ def audit(*, snapshot: str = SNAPSHOT, factor_root: Path | None = None) -> tuple
     panel, manifest = stock_panel.load(snapshot)
     days = sorted(panel.index.get_level_values("day").unique().tolist())
     pit = factor_gate.point_in_time(manifest, panel)
+    panel_rows = panel.reset_index()
+    temporal = factor_gate.decision_cutoff_contract(
+        panel_rows,
+        days[-1] if days else snapshot,
+        feature_columns=[column for column in factor_gate.RAW if column in panel_rows.columns],
+    )
     registry_path = factor_root / "factorlab" / "factor_registry.json"
     registry = json.loads(registry_path.read_text(encoding="utf8"))
     source_health = sources.inspect(factor_repo=factor_root)
@@ -62,6 +68,7 @@ def audit(*, snapshot: str = SNAPSHOT, factor_root: Path | None = None) -> tuple
             "earliest_signal_day": _first_signal_day(days, classified["warmup"]),
             "corporate_action_deps": corporate,
             "forbidden_future_deps": forbidden,
+            "decision_cutoff_ok": temporal["ok"],
             "input_ready": not reasons and source_health["status"] == "ok",
             "return_backtest_admitted": False,
             "decision": "blocked: Route B global gate remains closed",
@@ -83,6 +90,7 @@ def audit(*, snapshot: str = SNAPSHOT, factor_root: Path | None = None) -> tuple
         "future_field_dependent": int(detail.forbidden_future_deps.map(bool).sum()),
         "classification_counts": detail.classification.value_counts().to_dict(),
         "point_in_time_pool": pit,
+        "decision_cutoff": temporal,
         "source_status": source_health["status"],
         "source_quality": source_health.get("sample_quality_status"),
         "snapshot_files": {
@@ -90,7 +98,7 @@ def audit(*, snapshot: str = SNAPSHOT, factor_root: Path | None = None) -> tuple
             "cn01.json": health["files"]["cn01.json"].get("sha256"),
             "factor_registry.json": digest(registry_path),
         },
-        "future_data_rule": "Signals are generated after the signal-day close and executed no earlier than the next trading day; future returns are labels only and are not factor inputs.",
+        "future_data_rule": "Features must be dated no later than the decision day; signals are generated after the signal-day close and executed no earlier than the next trading day; future returns are evaluation labels only and are not factor inputs.",
         "decision": "blocked: input audit is informative only; Route B return, Barra, optimizer, ML and Swan Beta performance tests remain disallowed until the global data gate passes",
     }
     return summary, detail

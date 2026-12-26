@@ -1239,5 +1239,14 @@
     "finding": "固定请求 600518.SH、2021-12-15：stock_share 返回公司股本快照；stock_share_chg 返回公开股东增减持记录。两者均没有账户、到账、结算、可卖或 available_at 字段，不能修复个人持仓账本或进入股票回测。",
     "source": "research/CN109.md",
     "methods": ["固定证券/日期", "stock_share 与 stock_share_chg 对照", "字段分类", "公司层与账户层分离", "不推断 holder entitlement", "不运行收益回测"]
+  },
+  {
+    "id": "CN110",
+    "family": "多因子与因子库",
+    "title": "因子决策时点合约加固",
+    "verdict": "输入时序检查通过，但 Route B 继续阻塞",
+    "finding": "新增程序化合约：特征日期不得晚于决策日，执行日必须晚于信号日，未来标签不得复用为特征。冻结面板检查为 0 个无效日期、0 个未来特征行；该结果不证明公告可见性、证券连续性或账户权益。",
+    "source": "research/CN110.md",
+    "methods": ["decision_cutoff_contract", "同日/未来特征单元测试", "未来标签重用拒绝", "冻结面板时点审计", "不运行收益回测"]
   }
 ]
