@@ -884,6 +884,9 @@ def main():
             server.candidate_observation = json.loads((ROOT/'candidate_observation.json').read_bytes())
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             server.candidate_observation = {'status': 'missing', 'note': '候选前瞻快照尚未生成'}
+        reviews = sorted(HERE.glob('REVIEW_*.md'))
+        if not reviews:
+            raise ValueError('No review document found')
         server.docs = {'/protocol': HERE/'PROTOCOL.md', '/learning': HERE/'CN22-plan.md',
                        '/architecture': HERE/'ARCHITECTURE.md',
                        '/platform-comparison': HERE/'PLATFORM_COMPARISON.md',
@@ -900,7 +903,7 @@ def main():
                        '/research-playbook': HERE/'RESEARCH_PLAYBOOK.md',
                        '/workbench': HERE/'WORKBENCH.md',
                        '/route-a-selection': HERE/'ROUTE_A_SELECTION.md',
-                       '/review/latest': HERE/'REVIEW_2026-12-25.md',
+                       '/review/latest': reviews[-1],
                        '/program': HERE/'PROGRAM.md',
                        '/plans/CN51-sensitivity': HERE/'CN51-sensitivity-plan.md',
                        '/paper-etf': HERE/'PAPER_ETF.md', '/paper-index': HERE/'PAPER_INDEX.md',

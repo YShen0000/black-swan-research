@@ -93,6 +93,11 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn("/api/performance/${capital}/${scenario}", html)
         self.assertIn("self.path == '/api/performance-status'", studio)
 
+    def test_latest_review_route_is_not_pinned_to_an_old_date(self):
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn("reviews = sorted(HERE.glob('REVIEW_*.md'))", studio)
+        self.assertIn("'/review/latest': reviews[-1]", studio)
+
     def test_home_renders_local_paper_account(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
@@ -209,7 +214,8 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('最新校验附录', workbench)
         self.assertIn('阶段复盘', workbench)
         self.assertIn('href="/review/latest"', html)
-        self.assertIn("'/review/latest': HERE/'REVIEW_2026-12-25.md'", studio)
+        self.assertIn("reviews = sorted(HERE.glob('REVIEW_*.md'))", studio)
+        self.assertIn("'/review/latest': reviews[-1]", studio)
         self.assertIn('Route A', review.read_text(encoding='utf8'))
         self.assertIn('Route B', review.read_text(encoding='utf8'))
 
