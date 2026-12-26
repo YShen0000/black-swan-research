@@ -21,6 +21,12 @@
 - `route_b_rights_evidence` 仍为 `available_at_rows=0`、`allocation_shares_rows=0`；公告发布日期、登记日、实施日和股本变动均不直接转换成策略可见时间或个人账户到账/可卖证据。
 - 决定：本轮外部免费数据只补充证据台账，不进入 canonical 快照、不改写价格/持仓、不解除 Route B Gate，也不运行股票收益、Barra、MVO、HRP/HERC、ML 或 Swan Beta 回测。
 
+## 2026-12-26 三档纸面目标 smoke test
+
+- 以冻结快照 `20261215` 对 `1 万 / 10 万 / 100 万` 元分别运行 ETF `P0/P3` 和宽基 `B/T/CT/S/VP` 目标构造；所有组合均返回只读报告，`broker_order_submitted=false`，且执行日严格晚于信号日。
+- 低资金和保守规则出现全现金或部分现金是执行约束的真实结果：例如 `1 万元 + ETF P3`、`1 万元 + 宽基 T/VP` 在该快照下没有可满足整手与规则的目标；这不是把现金偷偷替换成不合规的小数份额。
+- 决定：保留资金适配差异，后续 Dashboard 继续同时显示目标权重、整手数量和现金比例；不因为某一资金档全现金而回头调参或改变固定规则。
+
 ## 2026-12-26 运行态验收
 
 - 只读运行检查通过：`organization=ready`、`health=ready`、性能缓存 `9/9` 文件有效；全套测试为 `306 passed, 9 subtests passed`。

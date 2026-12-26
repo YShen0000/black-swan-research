@@ -409,6 +409,11 @@
       "date": "2026-12-26",
       "change": "重新运行免费交叉源、公司行为矩阵和权益证据审计；确认 rights issue、share change 与 BaoStock 日线缓存可读，但没有新增点时或账户权益证据。",
       "decision": "将本轮结果记录为证据层复核：`available_at_rows=0`、`allocation_shares_rows=0`、15 个大事件 `independent_explanations=0`；不纳入 canonical 数据、不解除 Route B Gate、不运行股票收益回测。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "对冻结快照 `20261215` 运行三档资金的 ETF 与宽基纸面目标 smoke test，覆盖 ETF `P0/P3` 和宽基 `B/T/CT/S/VP`。",
+      "decision": "所有目标均保持只读且不提交订单；万元账户在部分规则下全现金或部分现金，确认整手、最低可执行金额和现金兜底在工作台中生效，不为小资金强行生成不合规份额。"
     }
   ]
 }
