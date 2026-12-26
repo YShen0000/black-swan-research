@@ -172,6 +172,7 @@ def audit() -> dict:
             **catalog_check,
             "snapshot": (catalog_report or {}).get("snapshot"),
             "audit_status": (catalog_report or {}).get("status"),
+            "freshness": (catalog_report or {}).get("freshness", {}),
         },
         "sources": {
             **sources_check,

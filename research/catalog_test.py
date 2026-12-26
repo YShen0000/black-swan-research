@@ -23,6 +23,9 @@ class CatalogTest(unittest.TestCase):
             result = catalog.inspect("20261215", root=root, expected={})
             self.assertEqual(result["status"], "ok")
             self.assertEqual(result["manifest"]["calendar_days"], 2)
+            self.assertEqual(result["freshness"]["mode"], "frozen")
+            self.assertEqual(result["freshness"]["snapshot_end"], "20261215")
+            self.assertIn("lag_days", result["freshness"])
 
     def test_hash_and_manifest_errors_are_explicit(self):
         with tempfile.TemporaryDirectory() as temp:

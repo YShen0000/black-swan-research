@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from datetime import date
 from pathlib import Path
 
 from . import lab
@@ -75,6 +76,12 @@ def inspect(snapshot: str | None = None, *, root: Path = ROOT,
             errors.append(f"invalid recent_halts.json: {error}")
 
     calendar = manifest.get("calendar", []) if manifest else []
+    snapshot_end = manifest.get("end") or (calendar[-1] if calendar else snapshot)
+    try:
+        lag_days = max(0, (date.today() - date.fromisoformat(str(snapshot_end))).days)
+        as_of = date.today().strftime("%Y%m%d")
+    except (TypeError, ValueError):
+        lag_days, as_of = None, date.today().strftime("%Y%m%d")
     inactive = {year: sorted(inactive_codes(pool['asof']).intersection(pool['stocks']))
                 for year, pool in manifest.get('pools', {}).items() if pool.get('asof') and pool.get('stocks')}
     if any(inactive.values()) and snapshot != lab.validation.DEVELOPMENT_END:
@@ -85,6 +92,14 @@ def inspect(snapshot: str | None = None, *, root: Path = ROOT,
         "status": "ok" if not errors else "invalid",
         "errors": errors,
         "inactive_pool_codes": {year: codes for year, codes in inactive.items() if codes},
+        "freshness": {
+            "mode": "frozen",
+            "snapshot_end": str(snapshot_end),
+            "as_of": as_of,
+            "lag_days": lag_days,
+            "stale": bool(lag_days is not None and lag_days > 0),
+            "note": "研究回测使用只读冻结快照；不会静默下载或补录最新行情。",
+        },
         "files": files,
         "manifest": {
             "end": manifest.get("end"),

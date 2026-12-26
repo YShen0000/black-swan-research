@@ -13,6 +13,11 @@ class HealthTest(unittest.TestCase):
         self.assertFalse(report["broker_order_submitted"])
         self.assertIn("route_a_forward", report["checks"])
         self.assertIn("route_b_gate", report["checks"])
+        freshness = report["checks"]["catalog"]["freshness"]
+        self.assertEqual(freshness["mode"], "frozen")
+        self.assertIn("snapshot_end", freshness)
+        self.assertIn("as_of", freshness)
+        self.assertIn("lag_days", freshness)
         self.assertIn("route_b_scoped_audit", report["checks"])
         self.assertIn("route_b_ftshare_contract", report["checks"])
         self.assertFalse(report["checks"]["route_b_ftshare_contract"]["contract_passed"])

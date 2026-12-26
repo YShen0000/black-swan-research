@@ -1588,6 +1588,10 @@
         const badge = status => status === 'ok' ? '<span class="tag done">文件正常</span>' : `<span class="tag risk">${status ? '需检查' : '未核验'}</span>`
         const issues = [...(data.errors || []), ...(source.missing || []), ...(source.invalid || [])]
         const retired = Object.entries(data.inactive_pool_codes || {}).map(([year,codes]) => `${year} 年：${codes.join('、')}`)
+        const freshness = data.freshness || {}
+        const freshnessText = freshness.snapshot_end
+          ? `快照截止 ${esc(freshness.snapshot_end)} · 当前日期 ${esc(freshness.as_of || '—')} · 相差 ${esc(freshness.lag_days ?? '—')} 天 · ${esc(freshness.mode === 'frozen' ? '只读冻结，不自动更新' : '需检查')}`
+          : '快照新鲜度未生成'
         const acceptedSnapshots = snapshots.filter(item => item.accepted).map(item => item.snapshot)
         const incompleteSnapshots = snapshots.filter(item => !item.accepted)
         const systemChecks = Object.values(system.checks || {}).map(item => `${esc(item.name || '—')}: ${esc(item.status || item.audit_status || '—')}`).join(' · ')
@@ -1596,6 +1600,7 @@
           ${(system.next_actions || []).length ? `<small><b>下一动作：</b>${system.next_actions.map(item => esc(item)).join(' · ')}</small>` : ''}
           <hr><div class="row spread"><b>FTShare 冻结快照</b>${badge(data.status)}</div>
           <small>${manifest ? `${esc(manifest.stocks ?? '—')} 个股票代码 · ${esc(manifest.etfs?.length ?? '—')} 只 ETF · ${esc(manifest.calendar_days ?? '—')} 个交易日` : '覆盖范围未确认'}</small>
+          <small>${freshnessText}</small>
           <small>正式可用：${esc(acceptedSnapshots.join('、') || '无')} · 中间/不完整：${incompleteSnapshots.length ? incompleteSnapshots.map(item => `${item.snapshot}（缺 ${item.missing.length} 项）`).join('、') : '无'} · <a href="/api/snapshots" target="_blank">查看快照清单 ↗</a></small>
           ${retired.length ? `<p class="hint"><b class="risk">旧股票池含失效代码</b> · ${esc(retired.join('；'))}<br>CN40、CN65 撤出选型。<a href="/docs/CN67" target="_blank">身份核查 ↗</a> · <a href="/docs/CN68" target="_blank">更正回放 ↗</a></p>` : ''}
           <hr><div class="row spread"><b>因子数据源</b>${badge(source.status)}</div><small>因子登记 ${esc(source.factor_registry_items ?? '—')} 项</small>

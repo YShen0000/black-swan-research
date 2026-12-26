@@ -460,6 +460,11 @@
       "date": "2026-12-26",
       "change": "登记 CN111：为因子注册表增加 signal_timing、execution_timing、label_policy 元数据合约审计。",
       "decision": "主仓库新增绑定外部注册表 SHA-256 的逐因子显式契约，报告为 timing_contract_complete=34/34；这只是方法时点证据，不等于 available_at，不运行性能回测。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "把冻结快照的数据时钟接入 catalog、health 和 Dashboard 首页，显式显示快照截止日、运行日期与滞后天数。",
+      "decision": "当前快照为 20261215，运行日期为 20261226，相差 11 天；标记为 frozen/stale 只表示不会静默追新，不代表文件损坏或改变任何 Route A/B 准入结论。"
     }
   ]
 }
