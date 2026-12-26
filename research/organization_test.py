@@ -1,4 +1,6 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from . import organization
 
@@ -11,7 +13,18 @@ class OrganizationAuditTest(unittest.TestCase):
         self.assertEqual(report["counts"]["branches"], 9)
         self.assertEqual(report["counts"]["routes"], 141)
         self.assertEqual(report["counts"]["experiments"], 81)
+        self.assertTrue(report["checks"]["documentation"]["passed"])
         self.assertTrue(all(check["passed"] for check in report["checks"].values()))
+
+    def test_documentation_check_detects_stale_counts(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("PROGRAM.md", "WORKBENCH.md", "ROADMAP_AB.md"):
+                (root / name).write_text("`1` 个分支、`2` 个路线节点、`3` 个实验", encoding="utf8")
+            errors = organization._documentation_errors(
+                root, {"branches": 9, "routes": 141, "experiments": 81}
+            )
+        self.assertEqual(len(errors), 3)
 
 
 if __name__ == "__main__":

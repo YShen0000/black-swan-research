@@ -18,6 +18,23 @@ def _check(errors: list[str]) -> dict:
     return {"passed": not errors, "errors": errors}
 
 
+def _documentation_errors(root: Path, counts: dict[str, int]) -> list[str]:
+    errors = []
+    for name in ("PROGRAM.md", "WORKBENCH.md", "ROADMAP_AB.md"):
+        path = root / name
+        try:
+            text = path.read_text(encoding="utf8")
+        except OSError as error:
+            errors.append(f"{name} cannot be read: {error}")
+            continue
+        missing = [f"`{counts[key]}` 个{label}" for key, label in (
+            ("branches", "分支"), ("routes", "路线节点"), ("experiments", "实验")
+        ) if f"`{counts[key]}` 个{label}" not in text]
+        if missing:
+            errors.append(f"{name} does not contain current control-plane counts: {', '.join(missing)}")
+    return errors
+
+
 def audit(root: Path = HERE) -> dict:
     root = Path(root)
     try:
@@ -70,15 +87,20 @@ def audit(root: Path = HERE) -> dict:
         cross_errors.append(f"experiments reference unknown routes: {unknown_refs}")
     checks["cross_references"] = _check(cross_errors)
 
+    counts = {
+        "branches": len(branches),
+        "routes": len(routes),
+        "experiments": len(experiments),
+    }
+    checks["documentation"] = _check(_documentation_errors(root, counts))
+
     errors = [error for check in checks.values() for error in check["errors"]]
     return {
         "version": "organization-audit-v1",
         "status": "ready" if not errors else "blocked",
         "read_only": True,
         "counts": {
-            "branches": len(branches),
-            "routes": len(routes),
-            "experiments": len(experiments),
+            **counts,
             "catalog_branches": len(catalog_data.get("branches", [])),
             "experiment_statuses": dict(sorted(Counter(row.get("status") for row in experiments).items())),
         },
