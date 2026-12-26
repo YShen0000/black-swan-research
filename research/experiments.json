@@ -599,7 +599,7 @@
         "CN41"
       ],
       "data_snapshot": "20261215 frozen FTShare stock panel",
-      "source_commit": "a74e678",
+      "source_commit": "working-tree",
       "development_end": "2026-12-16",
       "evaluation_window": "all frozen stock corporate-action rows; CN42 order cross-check",
       "capital_profiles": [
@@ -1901,7 +1901,7 @@
       "result_file": "research/CN109.md",
       "depends_on": ["CN94", "CN108"],
       "data_snapshot": "FTShare read-only stock_share and stock_share_chg probe for 600518.SH on 2021-12-15",
-      "source_commit": "working-tree",
+      "source_commit": "a74e678",
       "development_end": "2026-12-26",
       "evaluation_window": "single company-share and public-holder contract probe; no stock return backtest",
       "capital_profiles": ["10000", "100000", "1000000"],
