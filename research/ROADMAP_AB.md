@@ -38,7 +38,7 @@
 
 ## 2026-12-26 运行态验收
 
-- 只读运行检查通过：`organization=ready`、`health=ready`、性能缓存 `9/9` 文件有效；全套测试为 `306 passed, 9 subtests passed`。
+- 只读运行检查通过：`organization=ready`、`health=ready`、性能缓存 `9/9` 文件有效；修复 ST 清仓语义后全套测试为 `311 passed`。
 - 首页 `/api/state` 实际返回 `76` 个实验、`136` 个路线节点、`9` 个分支；策略表现页返回 `19` 个实验组和 `53` 条账户曲线，并按每条曲线绑定的 benchmark 做同起点比较。
 - `forward_preflight` 仍为 `wait`，没有写入信号、未来收益或订单；下一合法窗口仍是 `2026-12-31 16:00 Asia/Shanghai`。
 - `route_b_gate` 仍为 `allowed=false`，共 `8` 个阻塞原因；不运行股票收益、Barra、MVO、HRP/HERC、ML 或 Swan β 的正式收益回测。
