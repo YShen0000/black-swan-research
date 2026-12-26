@@ -13,7 +13,7 @@
       "result_file": "research/CN107.md",
       "depends_on": ["CN101", "CN103", "CN106"],
       "data_snapshot": "本机 FTShare catalog market.sqlite3 and fixed 10-pair identity sample",
-      "source_commit": "working-tree",
+      "source_commit": "e40d3a5",
       "development_end": "2026-12-25",
       "evaluation_window": "read-only catalog coverage probe; no stock return backtest",
       "capital_profiles": ["10000", "100000", "1000000"],
@@ -77,7 +77,7 @@
       "result_file": "research/CN29.md",
       "depends_on": [],
       "data_snapshot": "Historical A-share research snapshot used by CN29",
-      "source_commit": "working-tree",
+      "source_commit": "e40d3a5",
       "development_end": "2026-12-15",
       "evaluation_window": "CN29 registered historical window",
       "capital_profiles": [
