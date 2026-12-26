@@ -14,6 +14,13 @@
 - CN64 重跑后与 `INDEX_T.md` 完全一致：VP v3 的 210 个共振日和三档基础结果未改变；确认类型修复没有引入策略变化，停止继续搜索成交额阈值、共振数量或冷却期。
 - 决定不扩展新的股票模型或参数搜索；A 线保持冻结等待真实窗口，B 线继续只做证据闭环。
 
+## 2026-12-26 免费交叉源复核
+
+- 重新运行 `python3 -m research.free_source_audit`：`rights_issue.parquet`（984 行）、`share_change.parquet`（166,813 行）和 BaoStock 日线缓存（220 个代码、1,393,983 行）均可读，字段质量检查未发现日期重复、乱序、非法交易状态、非正收盘价或负成交量。
+- `route_b_corporate_action_matrix` 重新生成的输入哈希保持一致：15 个大事件中 14 个有公司行为事实线索、7 个匹配配股计划，但 `independent_explanations=0`；这仍不能同时证明策略可见时间、持有人权益和经济证券连续性。
+- `route_b_rights_evidence` 仍为 `available_at_rows=0`、`allocation_shares_rows=0`；公告发布日期、登记日、实施日和股本变动均不直接转换成策略可见时间或个人账户到账/可卖证据。
+- 决定：本轮外部免费数据只补充证据台账，不进入 canonical 快照、不改写价格/持仓、不解除 Route B Gate，也不运行股票收益、Barra、MVO、HRP/HERC、ML 或 Swan Beta 回测。
+
 ## 2026-12-26 运行态验收
 
 - 只读运行检查通过：`organization=ready`、`health=ready`、性能缓存 `9/9` 文件有效；全套测试为 `306 passed, 9 subtests passed`。

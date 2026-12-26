@@ -404,6 +404,11 @@
       "date": "2026-12-26",
       "change": "新增 `research.paper_snapshot.inventory` 与 `/api/snapshots`，把正式完整快照和不完整缓存目录分开；首页数据检查显示可用日期、缺失文件数量，并保留中间产物证据。",
       "decision": "只读核验确认 `20261215` 是唯一正式完整快照，`20261223` 缺少 4 个正式文件，因此不准入纸面工具；策略曲线仍只使用已校验的正式快照和已生成的性能缓存。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "重新运行免费交叉源、公司行为矩阵和权益证据审计；确认 rights issue、share change 与 BaoStock 日线缓存可读，但没有新增点时或账户权益证据。",
+      "decision": "将本轮结果记录为证据层复核：`available_at_rows=0`、`allocation_shares_rows=0`、15 个大事件 `independent_explanations=0`；不纳入 canonical 数据、不解除 Route B Gate、不运行股票收益回测。"
     }
   ]
 }
