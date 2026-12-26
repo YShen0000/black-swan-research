@@ -470,6 +470,11 @@
       "date": "2026-12-26",
       "change": "只读运行 CN14 与 CN83-FWD1 的前瞻 preflight，验证封存窗口前不会提前生成目标或未来收益。",
       "decision": "两条协议均返回 wait：当前日期尚未被 FTShare 标记为交易日；future_returns_recorded=false、broker_order_submitted=false，保持等待 2026-12-31 合法窗口。"
+    },
+    {
+      "date": "2026-12-26",
+      "change": "登记 CN113：远程只读核验 a-stock-quark 的证券主表、ST/退市、涨跌停和点时股本参考表。",
+      "decision": "该源可能补充公司层点时证据，但本机尚无已哈希镜像，且不能证明策略端可见性、经济证券连续性或个人持有人权益；作为候选源保留，Route B 继续 blocked。"
     }
   ]
 }

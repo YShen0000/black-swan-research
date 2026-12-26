@@ -53,3 +53,9 @@ GitHub 项目 [a-stock-quark](https://github.com/insogao/a-stock-quark) 提供�
 ## 2026-12-25 `report_announcement_list` 契约探针
 
 CN106 固定查询 `20260714` / `600000` 的第一页 20 条记录：`stock_code` 返回 0 条；`sec_code`、`trade_code` 和无过滤都返回总数 2,129 的同一批记录，首页没有目标代码。结论是证券过滤契约未验证，不能把 SDK 接受的未知参数当成服务端过滤；该接口继续只作为证据层，Route B 保持 `blocked`。
+
+## 2026-12-26 `a-stock-quark` 远程只读核验
+
+公开数据说明显示，`a-stock-quark` 的参考层包括含退市证券主表、ST 区间、涨跌停价、交易日历、每日股本/市值和股本变更事件；`share_capital.parquet` 明确列出 `ann_date`、`available_date` 与 `change_date`。这使它成为当前最有价值的外部候选源，详细记录见 [`CN113.md`](CN113.md)。
+
+当前仍不接入回测：本机没有已登记参考表的本地镜像，远程网页说明没有提供本项目可验证的文件哈希、策略端历史可见性或个人持有人权益。文件出现后只能先进入 `free_source_audit` 和固定样本证据矩阵，不能直接解除 Route B Gate。
