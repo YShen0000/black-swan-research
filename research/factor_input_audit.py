@@ -17,6 +17,7 @@ from .freeze import ROOT, digest
 
 SNAPSHOT = factor_gate.SNAPSHOT
 OUTPUT = ROOT / "factor_input_audit"
+TIMING_CONTRACT = Path(__file__).with_name("factor_timing_contract.json")
 CORPORATE_ACTION_FIELDS = {"adj_factor", "split", "dividend"}
 FORWARD_FIELDS = {"next_return", "forward_return", "future_close", "label", "target"}
 
@@ -25,6 +26,22 @@ def _first_signal_day(days: list[str], warmup: int) -> str | None:
     if not days:
         return None
     return days[min(max(int(warmup), 0), len(days) - 1)]
+
+
+def _load_timing_contract(path: Path, registry_path: Path, registry: list[dict]) -> dict[str, dict]:
+    if not path.is_file():
+        return {}
+    contract = json.loads(path.read_text(encoding="utf8"))
+    if contract.get("source_registry_sha256") != digest(registry_path):
+        raise ValueError("Factor timing contract source registry fingerprint mismatch")
+    rows = contract.get("factors")
+    if not isinstance(rows, list):
+        raise ValueError("Factor timing contract factors must be a list")
+    policies = {row.get("id"): row for row in rows if isinstance(row, dict)}
+    ids = {row.get("id") for row in registry}
+    if set(policies) != ids:
+        raise ValueError("Factor timing contract does not cover exactly the factor registry")
+    return policies
 
 
 def audit(*, snapshot: str = SNAPSHOT, factor_root: Path | None = None) -> tuple[dict, pd.DataFrame]:
@@ -43,11 +60,12 @@ def audit(*, snapshot: str = SNAPSHOT, factor_root: Path | None = None) -> tuple
     )
     registry_path = factor_root / "factorlab" / "factor_registry.json"
     registry = json.loads(registry_path.read_text(encoding="utf8"))
+    timing_policies = _load_timing_contract(TIMING_CONTRACT, registry_path, registry)
     source_health = sources.inspect(factor_repo=factor_root)
     rows = []
     for item in registry:
         classified = factor_gate.classify(item)
-        metadata = factor_gate.metadata_contract(item)
+        metadata = factor_gate.metadata_contract(item, timing_policies.get(item.get("id")))
         deps = set(classified["deps"])
         forbidden = sorted(deps & FORWARD_FIELDS)
         corporate = sorted(deps & CORPORATE_ACTION_FIELDS)
@@ -92,6 +110,7 @@ def audit(*, snapshot: str = SNAPSHOT, factor_root: Path | None = None) -> tuple
         "future_field_dependent": int(detail.forbidden_future_deps.map(bool).sum()),
         "timing_contract_complete": int(detail.timing_contract_ready.sum()),
         "timing_contract_missing": int((~detail.timing_contract_ready).sum()),
+        "timing_contract_source": str(TIMING_CONTRACT) if timing_policies else None,
         "classification_counts": detail.classification.value_counts().to_dict(),
         "point_in_time_pool": pit,
         "decision_cutoff": temporal,
@@ -101,6 +120,7 @@ def audit(*, snapshot: str = SNAPSHOT, factor_root: Path | None = None) -> tuple
             "cn01.parquet": health["files"]["cn01.parquet"].get("sha256"),
             "cn01.json": health["files"]["cn01.json"].get("sha256"),
             "factor_registry.json": digest(registry_path),
+            "factor_timing_contract.json": digest(TIMING_CONTRACT) if timing_policies else None,
         },
         "future_data_rule": "Features must be dated no later than the decision day; signals are generated after the signal-day close and executed no earlier than the next trading day; future returns are evaluation labels only and are not factor inputs.",
         "decision": "blocked: input audit is informative only; Route B return, Barra, optimizer, ML and Swan Beta performance tests remain disallowed until the global data gate passes",

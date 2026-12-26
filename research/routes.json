@@ -1253,8 +1253,8 @@
     "id": "CN111",
     "family": "多因子与因子库",
     "title": "因子元数据时点合约",
-    "verdict": "现有注册表缺少时点声明，继续阻塞",
-    "finding": "34 个登记因子均没有完整的 signal_timing、execution_timing、label_policy 三字段。新增审计只报告缺口、不填默认值、不运行股票收益回测；Route B Gate 保持关闭。",
+    "verdict": "方法时点契约已补齐，数据准入继续阻塞",
+    "finding": "外部注册表没有直接携带 signal_timing、execution_timing、label_policy，但主仓库以注册表 SHA-256 绑定的显式映射覆盖全部 34 个因子。该映射是研究方法契约，不是 available_at 证据。",
     "source": "research/CN111.md",
     "methods": ["factor registry metadata audit", "signal/execution/label policy check", "缺字段拒绝默认补值", "CN110 日期合约复用", "不运行收益回测"]
   }

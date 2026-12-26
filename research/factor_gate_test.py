@@ -78,3 +78,14 @@ class FactorGateTest(unittest.TestCase):
             'label_policy': 'evaluation_only',
         })
         self.assertTrue(result['timing_contract_ready'])
+
+    def test_metadata_contract_accepts_explicit_overlay(self):
+        result = factor_gate.metadata_contract(
+            {'id': 'X'},
+            {
+                'signal_timing': 'signal_day_close',
+                'execution_timing': 'next_trading_day',
+                'label_policy': 'evaluation_only',
+            },
+        )
+        self.assertTrue(result['timing_contract_ready'])

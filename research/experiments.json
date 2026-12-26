@@ -1951,10 +1951,10 @@
       "capital_profiles": ["10000", "100000", "1000000"],
       "cost_scenarios": ["audit-only"],
       "primary_baseline": "factor input audit v1 + decision-cutoff-v1",
-      "acceptance_gate": {"data": true, "temporal": false, "execution": false, "capital": false, "robustness": false},
-      "decision": "All 34 registered factors lack a complete explicit signal, execution and label policy. Keep the gap visible; do not infer defaults or admit Route B performance research.",
-      "next_action": "Require explicit timing metadata for every new factor and backfill the existing registry before any factor comparison is considered reproducible.",
-      "stop_condition": "Do not treat registry presence, warmup or raw price dependencies as proof of historical information availability or point-in-time eligibility."
+      "acceptance_gate": {"data": true, "temporal": true, "execution": false, "capital": false, "robustness": false},
+      "decision": "The main repository now provides an explicit, registry-hash-bound timing contract for all 34 factors. This is methodology evidence only; it does not prove historical available_at or admit Route B performance research.",
+      "next_action": "Require the same explicit contract for every new factor and keep the independent available_at, identity, corporate-action and holder-rights gates closed until proven.",
+      "stop_condition": "Do not treat the timing overlay, registry presence, warmup or raw price dependencies as proof of historical information availability or point-in-time eligibility."
     }
   ]
 }

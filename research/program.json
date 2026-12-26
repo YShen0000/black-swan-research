@@ -457,7 +457,7 @@
     {
       "date": "2026-12-26",
       "change": "登记 CN111：为因子注册表增加 signal_timing、execution_timing、label_policy 元数据合约审计。",
-      "decision": "当前 34 个因子均缺少完整三字段声明，报告为 timing_contract_complete=0/34；不填默认值、不运行性能回测，要求后续因子先补齐时点契约。"
+      "decision": "主仓库新增绑定外部注册表 SHA-256 的逐因子显式契约，报告为 timing_contract_complete=34/34；这只是方法时点证据，不等于 available_at，不运行性能回测。"
     }
   ]
 }

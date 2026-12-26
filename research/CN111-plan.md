@@ -18,7 +18,8 @@
 ## 验收 Gate
 
 - 完整声明的登记项通过。
-- 缺少任一时点字段的登记项被标记为 `timing_contract_ready=false`。
+- 缺少任一时点字段的登记项被标记为 `timing_contract_ready=false`；显式映射必须覆盖全部登记 ID。
+- 映射必须绑定外部注册表 SHA-256，注册表变化时自动失败。
 - 现有 Route B Gate 不被绕过。
 
 ## 停止条件

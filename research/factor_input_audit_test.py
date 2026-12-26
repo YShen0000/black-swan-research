@@ -12,6 +12,19 @@ class FactorInputAuditTest(unittest.TestCase):
         self.assertEqual(factor_input_audit._first_signal_day(["20200101", "20200102", "20200103"], 1), "20200102")
         self.assertEqual(factor_input_audit._first_signal_day([], 20), None)
 
+    def test_timing_contract_rejects_registry_fingerprint_drift(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            registry_path = root / "factor_registry.json"
+            contract_path = root / "factor_timing_contract.json"
+            registry_path.write_text("[]", encoding="utf8")
+            contract_path.write_text(
+                '{"source_registry_sha256":"wrong","factors":[]}',
+                encoding="utf8",
+            )
+            with self.assertRaises(ValueError):
+                factor_input_audit._load_timing_contract(contract_path, registry_path, [])
+
     def test_audit_marks_future_and_corporate_action_dependencies(self):
         original = factor_input_audit.factor_gate.FACTOR_ROOT
         original_pit = factor_input_audit.factor_gate.point_in_time
@@ -19,6 +32,7 @@ class FactorInputAuditTest(unittest.TestCase):
         original_load = factor_input_audit.stock_panel.load
         original_sources = factor_input_audit.sources.inspect
         original_digest = factor_input_audit.digest
+        original_timing_contract = factor_input_audit.TIMING_CONTRACT
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "factorlab").mkdir()
@@ -38,6 +52,7 @@ class FactorInputAuditTest(unittest.TestCase):
             )
             factor_input_audit.sources.inspect = lambda **kwargs: {"status": "ok", "sample_quality_status": "passed"}
             factor_input_audit.digest = lambda path: "hash"
+            factor_input_audit.TIMING_CONTRACT = root / "missing-factor-timing-contract.json"
             try:
                 summary, detail = factor_input_audit.audit(factor_root=root)
             finally:
@@ -47,6 +62,7 @@ class FactorInputAuditTest(unittest.TestCase):
                 factor_input_audit.stock_panel.load = original_load
                 factor_input_audit.sources.inspect = original_sources
                 factor_input_audit.digest = original_digest
+                factor_input_audit.TIMING_CONTRACT = original_timing_contract
             self.assertEqual(summary["factors"], 3)
             self.assertTrue(detail.loc[detail.id == "B", "corporate_action_deps"].iloc[0])
             self.assertTrue(detail.loc[detail.id == "C", "forbidden_future_deps"].iloc[0])

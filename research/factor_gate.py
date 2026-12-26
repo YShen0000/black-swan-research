@@ -66,16 +66,19 @@ def decision_cutoff_contract(
     }
 
 
-def metadata_contract(row: dict) -> dict:
+def metadata_contract(row: dict, declared: dict | None = None) -> dict:
     """Check whether a factor declares its signal/execution/label policy."""
-    missing = [field for field in TIMING_FIELDS if field not in row or not str(row[field]).strip()]
+    effective = dict(row)
+    if declared:
+        effective.update(declared)
+    missing = [field for field in TIMING_FIELDS if field not in effective or not str(effective[field]).strip()]
     return {
         'timing_metadata_missing': missing,
         'timing_contract_ready': not missing,
         'timing_rule': {
-            'signal_timing': row.get('signal_timing'),
-            'execution_timing': row.get('execution_timing'),
-            'label_policy': row.get('label_policy'),
+            'signal_timing': effective.get('signal_timing'),
+            'execution_timing': effective.get('execution_timing'),
+            'label_policy': effective.get('label_policy'),
         },
     }
 
