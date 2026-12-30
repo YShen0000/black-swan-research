@@ -2016,7 +2016,7 @@
       "result_file": "research/CN116.md",
       "depends_on": ["CN100", "CN107", "CN108"],
       "data_snapshot": "FTShare external evidence directory audited on 2026-12-30; fixed ten-pair Route-B sample",
-      "source_commit": "1ddc537",
+      "source_commit": "b086a4e",
       "development_end": "2026-12-30",
       "evaluation_window": "six evidence tables and ten fixed identity pairs; no stock return backtest",
       "capital_profiles": ["10000", "100000", "1000000"],
