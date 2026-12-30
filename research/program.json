@@ -516,6 +516,11 @@
       "date": "2026-12-31",
       "change": "修正 `WORKBENCH.md` 的当前复盘入口和最近登记指针，避免导航停留在 2026-12-26 / CN112。",
       "decision": "工作台单一入口现在指向 `REVIEW_2026-12-31.md`，并明确 CN114 为最近登记；历史复盘仍保留为历史链接，不改变任何研究结论。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "修复 FTShare ETF 覆盖审计及测试中的 SQLite 连接生命周期问题。",
+      "decision": "`sqlite3.Connection` 改用显式 `closing(...)` 关闭；ResourceWarning 严格模式下 334 个测试通过，未改变数据、策略、Gate 或执行状态。"
     }
   ]
 }

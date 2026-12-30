@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 
@@ -50,7 +51,7 @@ def audit(db: Path = DEFAULT_DB, symbols=DEFAULT_SYMBOLS, asof: str | None = Non
     if not requested:
         raise ValueError("at least one ETF symbol is required")
     uri = f"file:{db}?mode=ro"
-    with sqlite3.connect(uri, uri=True) as connection:
+    with closing(sqlite3.connect(uri, uri=True)) as connection:
         table = connection.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name='tencent_bars'"
         ).fetchone()

@@ -1,6 +1,7 @@
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 from .ftshare_etf_coverage import audit, db_symbol
@@ -14,7 +15,7 @@ class FTShareEtfCoverageTest(unittest.TestCase):
     def test_reports_partial_coverage_without_mutating_database(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "market.sqlite3"
-            with sqlite3.connect(path) as connection:
+            with closing(sqlite3.connect(path)) as connection:
                 connection.execute("CREATE TABLE tencent_bars (trade_date TEXT, symbol TEXT)")
                 connection.executemany(
                     "INSERT INTO tencent_bars VALUES (?, ?)",
@@ -26,7 +27,7 @@ class FTShareEtfCoverageTest(unittest.TestCase):
             self.assertEqual(report["status"], "partial")
             self.assertEqual(report["missing_at_asof"], ["511010.SH"])
             self.assertTrue(report["read_only"])
-            with sqlite3.connect(path) as connection:
+            with closing(sqlite3.connect(path)) as connection:
                 self.assertEqual(connection.execute("SELECT COUNT(*) FROM tencent_bars").fetchone()[0], 3)
 
 
