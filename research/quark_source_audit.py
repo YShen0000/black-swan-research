@@ -151,6 +151,18 @@ def audit(*, quark_root: Path | str | None = None, at: str | None = None) -> dic
 
 
 if __name__ == "__main__":
+    import argparse
     import json
 
-    print(json.dumps(audit(), ensure_ascii=False, indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--root",
+        type=Path,
+        help="local a-stock-quark mirror root; does not download or modify files",
+    )
+    parser.add_argument(
+        "--at",
+        help="timezone-aware audit timestamp recorded in the report",
+    )
+    args = parser.parse_args()
+    print(json.dumps(audit(quark_root=args.root, at=args.at), ensure_ascii=False, indent=2))

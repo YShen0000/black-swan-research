@@ -536,6 +536,11 @@
       "date": "2026-12-31",
       "change": "修复 `paper_index` 实时 FTShare 路径的字符串价格类型错误，并记录匿名 endpoint 访问频率限制。",
       "decision": "在 `weights()` 边界数值化 `price` 并对非法值 fail-closed；`B/T` 实时纸面预演通过，后续避免逐策略重复请求，不把 HTTP 429 当作策略结果。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "为 `research.quark_source_audit` 增加显式 `--root` 与 `--at` 参数，并把调用方式写入 CN113 和工作台日常复核顺序。",
+      "decision": "外部 a-stock-quark 镜像现在可以被指定目录、指定审计时间地重复核验；命令仍只读，不下载、不合并、不生成股票收益，也不单独解除 Route B Gate。"
     }
   ]
 }
