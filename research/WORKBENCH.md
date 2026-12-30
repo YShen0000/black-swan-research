@@ -61,7 +61,7 @@ python3 -m research.studio
 - 53 条策略曲线、对应 benchmark 和逐日 CSV 导出；
 - 只有通过数据和执行边界的 ETF/指数历史候选进入正式净值页。
 
-协作分工见 [`SUBAGENTS.md`](SUBAGENTS.md)：Heisenberg 固定负责数据与 Route B，Dirac 固定负责 Route A、执行和工作台。新任务优先复用既有角色，不重复创建临时代理。
+协作分工见 [`SUBAGENTS.md`](SUBAGENTS.md)：Heisenberg 固定负责数据与 Route B，Dirac 固定负责 Route A/执行/工作台，Tesla 负责研究方法与策略设计，Planck 负责验证、过拟合和研究治理。新任务按任务类型组队，优先复用既有角色，不重复创建临时代理。
 
 纸面目标卡片现在同时显示目标和原因：
 
