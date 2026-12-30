@@ -805,6 +805,7 @@
           <section id="performance" class="panel" aria-label="策略表现"><div class="hint">正在读取策略净值与同期基准…</div></section>
           <section id="candidateObservation" class="panel" aria-label="候选前瞻快照"><div class="hint">正在读取候选前瞻快照…</div></section>
           <section id="candidateExecution" class="panel" aria-label="候选执行审计"><div class="hint">正在读取下一交易日执行审计…</div></section>
+          <section id="eventTrigger" class="panel" aria-label="事件触发与执行账本"><div class="hint">正在读取事件触发状态…</div></section>
           <section id="candidateAttribution" class="panel" aria-label="候选策略归因"><div class="hint">正在读取候选策略归因…</div></section>
           <section id="officialEvidence" class="panel" aria-label="Route B 公告正文证据"><div class="hint">正在读取公告正文证据…</div></section>
           <section id="factorInputAudit" class="panel" aria-label="Route B 股票因子输入审计"><div class="hint">正在读取股票因子输入审计…</div></section>
@@ -837,6 +838,7 @@
         performanceView()
         candidateObservationView()
         candidateExecutionView()
+        eventTriggerView()
         candidateAttributionView()
         officialEvidenceView()
         factorInputAuditView()
@@ -1100,6 +1102,17 @@
           } catch (reason) {
             root.innerHTML = `<div class="hint"><b>候选执行审计不可用</b> · ${esc(reason.message)}<br>运行 <code>python3 -m research.candidate_execution</code> 生成审计。</div>`
           }
+        }
+        function eventTriggerView() {
+          const root = $('eventTrigger')
+          const event = (state.route_a_status || {}).event_trigger || {}
+          const candidate = event.candidate_execution || {}
+          const index = event.public_index_events || {}
+          const status = index.status === 'missing' ? '未接入' : index.status === 'unvalidated' ? '待验证' : index.status === 'validated' ? '已验证' : '未生成'
+          root.innerHTML = `<div class="row spread"><div><h2>事件触发与执行账本</h2><small>只读控制面，不把价格代理或事后事件当成可交易信号</small></div>${tag('审计')}</div>
+            <div class="route-grid"><article class="route-card"><div class="route-kpi">${esc(candidate.signal || '—')} → ${esc(candidate.planned_execution || '—')}</div><small>候选执行：${candidate.ledger_consistent ? '账本一致' : '待核对'} · ${Number(candidate.ledger_entries || 0)} 条</small><small>事件状态只记录冻结目标与下一交易日执行可行性，不记录未来收益、不提交订单。</small></article>
+              <article class="route-card"><div class="route-kpi">${status}</div><small>公开宽基/国家队事件源</small><small>${esc(index.note || '未生成')}</small><small>点时规则：${esc(index.visibility_rule || 'published_at <= signal_at')}</small></article></div>
+            <small>必需字段：${esc((index.required_fields || []).join(' · '))} · 模板 ${esc(index.template || 'research/index_events_template.csv')}</small>`
         }
         async function candidateAttributionView() {
           const root = $('candidateAttribution')

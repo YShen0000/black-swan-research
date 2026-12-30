@@ -209,6 +209,9 @@ def route_a_status():
     except (OSError, ValueError, TypeError, json.JSONDecodeError):
         observation = {'status': 'missing'}
     candidate = candidate_execution.latest()
+    index_event_files = [ROOT/'index_events.csv', ROOT/'index_events.parquet',
+                         HERE/'index_events.csv', HERE/'index_events.parquet']
+    index_event_path = next((path for path in index_event_files if path.is_file()), None)
     ledger_path = ROOT/'candidate_execution_ledger.jsonl'
     ledger = []
     ledger_error = None
@@ -288,6 +291,30 @@ def route_a_status():
             'future_returns_recorded': candidate.get('future_returns_recorded', False),
             'future_data_check': candidate.get('future_data_check'),
             'ledger_error': ledger_error,
+        },
+        'event_trigger': {
+            'status': 'audit_only',
+            'candidate_execution': {
+                'signal': candidate.get('signal'),
+                'planned_execution': candidate.get('planned_execution'),
+                'ledger_entries': len(ledger),
+                'ledger_consistent': ledger_consistent,
+                'read_only': True,
+                'future_returns_recorded': False,
+                'broker_order_submitted': False,
+            },
+            'public_index_events': {
+                'status': 'unvalidated' if index_event_path else 'missing',
+                'file': index_event_path.name if index_event_path else None,
+                'template': 'research/index_events_template.csv',
+                'required_fields': [
+                    'event_id', 'published_at', 'effective_at', 'instrument',
+                    'action', 'amount', 'source', 'source_ref',
+                ],
+                'visibility_rule': 'published_at <= signal_at',
+                'note': ('已发现事件文件但尚未通过点时验证；不进入回测。' if index_event_path else
+                         '没有可审计的公开宽基/国家队事件表；模板不是历史数据，不生成事件信号。'),
+            },
         },
         'observation': {
             'status': observation.get('status', 'ready'),

@@ -506,6 +506,11 @@
       "date": "2026-12-31",
       "change": "修复 Dashboard 首页因 Route B 评价合同的 `windows` 字典被直接调用 `.join()` 而无法初始化的问题，并增加前端回归断言。",
       "decision": "展示层现在同时兼容窗口字典和窗口数组；全量测试、organization、health、CodeGraph sync 和浏览器实际渲染均通过。该修复只影响工作台可观察性，不改变策略规则、净值、Route A/B Gate、未来收益或订单状态。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "把 Route A 的候选执行账本和公开宽基/国家队事件数据 Gate 接入首页「事件触发与执行账本」卡片。",
+      "decision": "复用已有 `route_a_status`，显示 `20261130 → 20261201` 的 1 条一致账本；公开事件表仍为 missing，点时规则固定为 `published_at <= signal_at`，模板不生成信号。工作台重启后浏览器实测通过，不改变收益、前瞻或订单状态。"
     }
   ]
 }

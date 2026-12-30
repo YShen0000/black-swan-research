@@ -137,6 +137,9 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertEqual(report['paper']['target_groups'], 6)
         self.assertEqual(report['candidate']['ledger_entries'], 1)
         self.assertTrue(report['candidate']['ledger_consistent'])
+        self.assertEqual(report['event_trigger']['status'], 'audit_only')
+        self.assertEqual(report['event_trigger']['public_index_events']['status'], 'missing')
+        self.assertFalse(report['event_trigger']['candidate_execution']['future_returns_recorded'])
 
     def test_route_a_status_endpoint_and_home_card_are_wired(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
@@ -144,6 +147,8 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn("self.path == '/api/route-a-status'", studio)
         self.assertIn('state.route_a_status', html)
         self.assertIn('ledger_consistent', studio)
+        self.assertIn('id="eventTrigger"', html)
+        self.assertIn('事件触发与执行账本', html)
 
     def test_home_renders_route_b_schema_audit_summary(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
