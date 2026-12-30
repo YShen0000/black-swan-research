@@ -54,6 +54,12 @@ class PaperIndexTest(unittest.TestCase):
         self.assertEqual(paper_index.weights(data, dates[-1], "T", execution="20250203"),
                          {index_track.INDEX: 1.0})
 
+    def test_trend_normalizes_string_prices_from_ftshare_endpoint(self):
+        dates = pd.bdate_range(end="2025-01-31", periods=260).strftime("%Y%m%d")
+        data = pd.DataFrame({"price": [str(value) for value in range(1, 261)]}, index=dates)
+        self.assertEqual(paper_index.weights(data, dates[-1], "T"),
+                         {index_track.INDEX: 1.0})
+
     def test_cash_target_prices_exiting_holdings_at_signal(self):
         dates = pd.bdate_range(end="2025-01-31", periods=260).strftime("%Y%m%d")
         data = pd.DataFrame({"price": 4., "close_510300.SH": 4.}, index=dates)

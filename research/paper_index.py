@@ -95,6 +95,11 @@ def weights(data: pd.DataFrame, signal: str, policy: str,
     if policy == "B":
         return {INDEX: 1.0}
     data = data.loc[:signal]
+    data = data.copy()
+    if policy != "VP":
+        data["price"] = pd.to_numeric(data["price"], errors="coerce")
+        if data["price"].isna().any():
+            raise ValueError("Index price history is not numeric")
     calendar = list(data.index)
     legacy = data.copy()
     if "price" not in legacy:
