@@ -92,8 +92,12 @@ def check(at: datetime | None = None, calendar: list[str] | None = None) -> dict
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
-    print(json.dumps(check(), ensure_ascii=False, indent=2))
+    parser.add_argument('--at', help='只读演练时间，必须带时区，例如 2026-12-31T16:30:00+08:00')
+    args = parser.parse_args()
+    stamp = datetime.fromisoformat(args.at).astimezone(forward.ZONE) if args.at else None
+    if stamp is not None and stamp.tzinfo is None:
+        parser.error('--at 必须包含时区偏移')
+    print(json.dumps(check(stamp), ensure_ascii=False, indent=2))
 
 
 if __name__ == '__main__':

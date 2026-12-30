@@ -111,8 +111,8 @@ python3 -m research.forward_preflight
 - `route_b_ftshare_coverage` 只读核对固定 10 对旧/新代码在本机 catalog 的行覆盖，不把行情行升级为身份或 `available_at` 证据；
 - `quark_source_audit --root ... --at ...` 只读核对本地 a-stock-quark 镜像的三张参考表；它不下载、不合并，也不单独解除 Route B Gate；
 - `performance` 只重建已登记、已冻结的派生净值，不会产生新的信号；
-- `forward_preflight` 只检查真实 CN14 是否到达合法封存窗口，不补录未来收益。
-- `forward_cn83_preflight` 只检查 CN83 候选是否到达合法封存窗口；`forward_cn83` 只保存 CN83 月末目标，不记录未来收益。
+- `forward_preflight` 只检查真实 CN14 是否到达合法封存窗口，不补录未来收益；窗口前可用带时区的 `--at` 做只读演练。
+- `forward_cn83_preflight` 只检查 CN83 候选是否到达合法封存窗口；`forward_cn83` 只保存 CN83 月末目标，不记录未来收益。`--at` 只改变演练时钟，不改变真实封存日志。
 
 ## 纸面操作顺序
 

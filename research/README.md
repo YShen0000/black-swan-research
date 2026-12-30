@@ -52,7 +52,7 @@ CN44 大事件、固定十组身份样本和现有 FTShare/free 数据的统一�
 
 首页的「A 线纸面目标」卡片会从同一冻结开发快照读取三档资金的 P0/P3 目标，可切换资金档和规则，查看信号日、下一执行日、整手数量、成交后权重、费用和预计现金。它是只读的、不会连接券商或提交订单；目标不可用时显示错误，不用旧结果冒充当前信号。
 
-CN14 的封存前置检查可用 `python3 -m research.forward_preflight`。CN83 候选的封存前置检查可用 `python3 -m research.forward_cn83_preflight`。两者只在上海时间 16:00 后、且 FTShare 确认当天为本月最后交易日时返回 `ready`；其他日期返回 `wait`，不会写入前瞻档案。只有 CN83 preflight 返回 `ready` 后才运行 `python3 -m research.forward_cn83 seal`。
+CN14 的封存前置检查可用 `python3 -m research.forward_preflight`。CN83 候选的封存前置检查可用 `python3 -m research.forward_cn83_preflight`。两者只在上海时间 16:00 后、且 FTShare 确认当天为本月最后交易日时返回 `ready`；其他日期返回 `wait`，不会写入前瞻档案。窗口前可以用带时区的 `--at` 做只读演练，例如 `python3 -m research.forward_cn83_preflight --at 2026-12-31T16:30:00+08:00`；演练不会改变真实时钟或日志。只有 CN83 preflight 返回 `ready` 后才运行 `python3 -m research.forward_cn83 seal`。
 
 首页的「候选执行审计」卡片会对 CN82/CN83 的冻结候选目标做一次严格的下一交易日开盘回放，记录目标股数、可执行股数、停牌/涨停/现金原因和被动现金。它只用于检查信号日与执行日是否隔离，不记录后续收益，也不代表真实成交或提交订单；审计文件按信号日保存，已有文件发生变化时拒绝覆盖。
 
