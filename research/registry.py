@@ -43,10 +43,46 @@ REQUIRED = {
     "stop_condition",
 }
 CAPITALS = {"10000", "100000", "1000000"}
+PROMOTION_STATUSES = {"candidate", "forward_locked", "paper", "live_eligible", "live"}
 
 
 def load(path: Path = REGISTRY) -> dict:
     return json.loads(path.read_text(encoding="utf8"))
+
+
+def provenance_audit(registry: dict, *, root: Path = HERE) -> dict:
+    """Fail closed when a promotable experiment lacks reproducible evidence."""
+    rows = []
+    for record in registry.get("experiments", []):
+        if not isinstance(record, dict) or record.get("status") not in PROMOTION_STATUSES:
+            continue
+        identifier = record.get("id", "<missing>")
+        errors = []
+        source_commit = record.get("source_commit")
+        if not isinstance(source_commit, str) or source_commit == "working-tree":
+            errors.append("source_commit is not pinned")
+        elif not re.fullmatch(r"[0-9a-f]{7,40}", source_commit):
+            errors.append("source_commit is not a commit hash")
+        gate = record.get("acceptance_gate", {})
+        if isinstance(gate, dict) and gate.get("temporal") is True:
+            evidence = record.get("causal_evidence")
+            if (not isinstance(evidence, dict) or evidence.get("status") != "verified"
+                    or not isinstance(evidence.get("test"), str) or not evidence["test"].strip()
+                    or not isinstance(evidence.get("artifact_sha256"), str)
+                    or not re.fullmatch(r"[0-9a-f]{64}", evidence["artifact_sha256"])):
+                errors.append("temporal=true lacks verified causal_evidence and artifact hash")
+        rows.append({"id": identifier, "status": record.get("status"), "errors": errors,
+                     "promotion_allowed": not errors})
+    blocked = [row for row in rows if not row["promotion_allowed"]]
+    return {
+        "version": "registry-provenance-v1",
+        "status": "ready" if not blocked else "blocked",
+        "promotion_allowed": not blocked,
+        "checked": len(rows),
+        "blocked": len(blocked),
+        "rows": rows,
+        "note": "只阻止未固定源码或未证明因果性的实验晋级，不改变历史实验状态。",
+    }
 
 
 def _check_file(root: Path, value: str | None, field: str, experiment: str, errors: list[str]) -> None:

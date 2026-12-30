@@ -1,0 +1,4293 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-30",
+  "description": "Research roadmap metadata. Detailed route nodes and experiment records are derived from routes.json and experiments.json.",
+  "source_files": [
+    "roadmap.json",
+    "branches.json",
+    "routes.json",
+    "experiments.json"
+  ],
+  "counts": {
+    "branches": 9,
+    "routes": 143,
+    "experiments": 83,
+    "experiment_statuses": {
+      "audited": 40,
+      "blocked": 21,
+      "candidate": 5,
+      "exploration": 3,
+      "forward_locked": 1,
+      "rejected": 13
+    }
+  },
+  "status_definitions": {
+    "active": "当前仍在推进",
+    "baseline": "固定参照，不代表已通过实盘准入",
+    "forward_observation": "规则已冻结，只等待真实前瞻样本",
+    "diagnostic": "只用于拆解机制或执行，不是候选策略",
+    "candidate": "存在候选价值，但尚未通过稳定性或前瞻 Gate",
+    "blocked": "数据、身份、时点或执行证据不足，失败关闭",
+    "rejected": "在当前数据和定义下否决，不再做相近参数搜索",
+    "superseded": "被后续版本替代，保留历史记录",
+    "deferred": "有逻辑价值，但等待前置条件",
+    "archived": "仅作历史档案，不进入工作台主视图"
+  },
+  "branch_status": {
+    "core": {
+      "name": "数据与交易验证",
+      "stage": "优先核查",
+      "status": "active",
+      "decision": "先保证点时数据、整手撮合、现金账和资金适配正确，再评价信号。",
+      "next_action": "维护公共数据与执行 Gate，禁止用模型结果掩盖执行缺口。",
+      "evidence": [
+        "CN67",
+        "CN73",
+        "CN66",
+        "CN58",
+        "CN49",
+        "CN44",
+        "CN42",
+        "CN43",
+        "CN41",
+        "CN37",
+        "CN33",
+        "CN32",
+        "CN31",
+        "CN35",
+        "CN25",
+        "CN23",
+        "CN21",
+        "CN20",
+        "CN19",
+        "CN18",
+        "CN17",
+        "CN16",
+        "CN14",
+        "CN12",
+        "CN06",
+        "CN05",
+        "US05",
+        "US03"
+      ]
+    },
+    "trend": {
+      "name": "趋势与轮动",
+      "stage": "保留对照",
+      "status": "forward_observation",
+      "decision": "趋势和轮动保留为 ETF 基线及风险组件；不把现金导致的低回撤称为 alpha。",
+      "next_action": "保持 CN82/CN83/CN84 规则冻结，优先积累 CN14 真实前瞻样本。",
+      "evidence": [
+        "CN115",
+        "CN57",
+        "CN56",
+        "CN55",
+        "CN34",
+        "CN21BR",
+        "CN15",
+        "CN13",
+        "CN11",
+        "CN08",
+        "CN07",
+        "CN04",
+        "CN02",
+        "CN01",
+        "US28",
+        "US23",
+        "US17"
+      ]
+    },
+    "factor": {
+      "name": "多因子与因子库",
+      "stage": "风险增量否决",
+      "status": "blocked",
+      "decision": "股票因子、Swan Beta、Barra 和优化器收益回测受 Route B Global Gate 阻塞。",
+      "next_action": "CN116 已确认现有六张外部表没有显式 available_at；继续补逐行来源链、身份连续性、公司行为和持有人权益证据。",
+      "evidence": [
+        "CN116",
+        "CN112",
+        "CN111",
+        "CN110",
+        "CN109",
+        "CN108",
+        "CN107",
+        "CN106",
+        "CN105",
+        "CN104",
+        "CN103",
+        "CN102",
+        "CN101",
+        "CN100",
+        "CN94",
+        "CN93",
+        "CN91",
+        "CN90",
+        "CN89",
+        "CN88",
+        "CN87",
+        "CN86",
+        "CN85",
+        "CN69",
+        "CN68",
+        "CN65",
+        "CN61",
+        "CN59",
+        "CN40",
+        "CN39",
+        "CN29",
+        "CN28",
+        "CN27",
+        "CN26",
+        "CN10",
+        "US24",
+        "US21",
+        "US20",
+        "US12",
+        "US11",
+        "US10",
+        "US09",
+        "US08",
+        "US07",
+        "US06",
+        "US04",
+        "US02",
+        "US01"
+      ]
+    },
+    "dividend": {
+      "name": "红利与现金流",
+      "stage": "公告已核，版本链未齐",
+      "status": "blocked",
+      "decision": "公告和分红字段不能替代点时版本链，暂不把红利因子纳入收益结论。",
+      "next_action": "等待可验证的历史公告可见性和权益到账链。",
+      "evidence": [
+        "CN30",
+        "CN24",
+        "CN09"
+      ]
+    },
+    "reversal": {
+      "name": "反转与流动性",
+      "stage": "暂停",
+      "status": "deferred",
+      "decision": "反转与流动性方向尚未形成独立、可执行且不泄露的合同。",
+      "next_action": "等公共股票数据 Gate 通过后再立项，不提前扫参数。",
+      "evidence": [
+        "CN21RV",
+        "US22"
+      ]
+    },
+    "learning": {
+      "name": "机器学习增量",
+      "stage": "当前模型否决",
+      "status": "deferred",
+      "decision": "机器学习不是当前瓶颈；在数据和基线未闭环前不增加模型复杂度。",
+      "next_action": "先固定特征、标签和盲测协议，再决定是否重开。",
+      "evidence": [
+        "CN22",
+        "CN21ML"
+      ]
+    },
+    "risk": {
+      "name": "风险预算与防御",
+      "stage": "前瞻观察",
+      "status": "forward_observation",
+      "decision": "风险预算和防御能改善回撤，但必须拆分暴露、现金和选择贡献。",
+      "next_action": "保留 CN99/CN115 诊断，不把低暴露结果升级为收益策略。",
+      "evidence": [
+        "CN54",
+        "CN53",
+        "CN52",
+        "CN51",
+        "CN50",
+        "CN48",
+        "CN47",
+        "CN46",
+        "CN45",
+        "CN38",
+        "CN36",
+        "CN21DS",
+        "CN03",
+        "US27",
+        "US26",
+        "US25",
+        "US15",
+        "US14",
+        "US13",
+        "CN92",
+        "CN99"
+      ]
+    },
+    "blend": {
+      "name": "多策略融合",
+      "stage": "等独立子策略",
+      "status": "deferred",
+      "decision": "不同子策略尚未证明机制独立，暂不做平均或复杂融合。",
+      "next_action": "只有独立子策略分别通过历史、执行和前瞻 Gate 后才融合。",
+      "evidence": [
+        "CN21MIX",
+        "US19",
+        "US18",
+        "US16"
+      ]
+    },
+    "index": {
+      "name": "指数跟踪与交易机制",
+      "stage": "基准与数据补证",
+      "status": "active",
+      "decision": "宽基 ETF 是小资金可执行基准；成交额放量只能作为国家队压力代理，不能当作国家队持仓证据。",
+      "next_action": "保留 CN60/CN62/CN64 的基准和数据补证，暂不做缺少分钟链的历史 T 回测。",
+      "evidence": [
+        "CN84",
+        "CN83",
+        "CN82",
+        "CN81",
+        "CN80",
+        "CN79",
+        "CN78",
+        "CN77",
+        "CN75",
+        "CN76",
+        "CN72",
+        "CN74",
+        "CN71",
+        "CN70",
+        "CN60",
+        "CN62",
+        "CN63",
+        "CN64"
+      ]
+    }
+  },
+  "canonical_lines": [
+    {
+      "id": "MVO2",
+      "family": "core",
+      "status": "baseline",
+      "objective": "原始股票 Swan Beta/MVO2 基线，作为历史方法参照。",
+      "decision": "保留原版与 v2 修复记录，不作为当前 A 股实盘候选。"
+    },
+    {
+      "id": "SWAN_BETA",
+      "family": "factor",
+      "status": "diagnostic",
+      "objective": "用历史危机暴露描述个股风险。",
+      "decision": "只作为风险/选股因子候选，不再假设其单独产生稳定 alpha。"
+    },
+    {
+      "id": "D0_R1",
+      "family": "factor",
+      "status": "superseded",
+      "objective": "防御与收益双轨选股。",
+      "decision": "被纯股票回撤和收益结果否决，保留历史档案。"
+    },
+    {
+      "id": "BARRA_HRP_HERC",
+      "family": "factor",
+      "status": "blocked",
+      "objective": "因子风险模型与组合优化。",
+      "decision": "逻辑可复用，但 Route B Gate 通过前不报告股票收益结论。"
+    },
+    {
+      "id": "CN83_CN115",
+      "family": "risk",
+      "status": "diagnostic",
+      "objective": "区分动量选择贡献和现金/暴露贡献。",
+      "decision": "CN115 只做机制拆解，不升级为实盘策略。"
+    },
+    {
+      "id": "CN14",
+      "family": "trend",
+      "status": "forward_observation",
+      "objective": "记录冻结规则在真实月末的前瞻目标。",
+      "decision": "未获得足够前瞻收益前不改变规则。"
+    },
+    {
+      "id": "CN99",
+      "family": "core",
+      "status": "diagnostic",
+      "objective": "检查小资金整手约束下的资本自适应执行。",
+      "decision": "是执行便利，不是 alpha 或风控信号。"
+    },
+    {
+      "id": "ROUTE_B_GATE",
+      "family": "core",
+      "status": "blocked",
+      "objective": "为股票收益研究建立身份、时点、公司行为和权益证据门。",
+      "decision": "Gate 未通过前禁止股票因子、Swan Beta、Barra、MVO/HRP/HERC 和 ML 正式收益回测。"
+    },
+    {
+      "id": "CN116",
+      "family": "factor",
+      "status": "blocked",
+      "objective": "审计固定 Route B 证据表是否提供显式 available_at。",
+      "decision": "六张表均无显式 available_at；十对身份样本可匹配代码变更，但不能证明历史可见性。"
+    },
+    {
+      "id": "INDEX_VOLUME",
+      "family": "index",
+      "status": "diagnostic",
+      "objective": "研究宽基 ETF 放量共振是否能作为压力区代理。",
+      "decision": "不把代理解释为国家队事实；缺分钟和事件链时只做日线诊断。"
+    }
+  ],
+  "search_boundaries": [
+    "CN83/CN82 不再搜索相近均线、动量窗口或波动窗口；先完成现金贡献拆解和 CN14 前瞻观察。",
+    "Route B Global Gate 未通过前，不运行股票收益、Barra、MVO、HRP、HERC、Swan Beta 或 ML 的正式回测。",
+    "不因为 COVID 单一窗口改规则；所有新变体必须事先固定规则、双子区间、剔除 2020、危机窗口、三档资金和成本压力。",
+    "低回撤必须报告现金比例、股票/ETF 暴露和机会成本，不能把空仓贡献写成 alpha。",
+    "同一机制只保留一个基线和必要的控制组；被拒绝路径除非数据、定义或执行边界发生实质变化，否则不重复测试。",
+    "多策略融合必须先证明子策略机制独立，不能把同源现金策略平均后当作分散。",
+    "国家队只允许使用可验证的事件链；成交额放量只能标记为代理信号。"
+  ],
+  "dashboard_policy": {
+    "show_on_home": [
+      "active",
+      "baseline",
+      "forward_observation",
+      "diagnostic"
+    ],
+    "hide_from_home": [
+      "rejected",
+      "blocked",
+      "superseded",
+      "archived"
+    ],
+    "history_access": "ROADMAP.md、/api/roadmap 和各 CNxx 复盘保留完整历史；首页只显示摘要与统计。"
+  },
+  "route_nodes": [
+    {
+      "id": "CN60",
+      "family": "指数跟踪与交易机制",
+      "title": "宽基指数跟踪与底仓做 T 近似是否值得继续",
+      "verdict": "否决为候选，保留基准",
+      "finding": "固定 510300.SH 买入持有年化约 1.7%–1.8%、最大回撤约 41%–42%；月度 200 日均线空仓年化约 1.8%、回撤约 28%–29%；50% 底仓加日线机动仓回撤约 25%，但成本和延迟后收益不足。国家队事件和真实盘中做 T 尚无点时数据链。",
+      "source": "research/CN60.md",
+      "methods": [
+        "冻结 ETF 面板",
+        "整手撮合",
+        "三档资金",
+        "双倍费与延迟",
+        "未来价格扰动",
+        "危机窗口"
+      ],
+      "branch": "index",
+      "status": "rejected"
+    },
+    {
+      "id": "CN59",
+      "family": "多因子与因子库",
+      "title": "多因子研究输入是否具备点时资格",
+      "verdict": "观察",
+      "finding": "34 个登记因子中 29 个可由冻结价格/成交量字段构造，4 个缺市场或基准输入，1 个实现未复现。输入 Gate 通过，但不代表 alpha 或实盘准入。",
+      "source": "research/CN59.md",
+      "methods": [
+        "冻结快照哈希",
+        "年度池 asof 顺序",
+        "主键与 OHLC",
+        "因子依赖字段分类",
+        "分钟样本边界"
+      ],
+      "branch": "factor",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN67",
+      "family": "数据与交易验证",
+      "title": "逐笔限价与失效证券代码核查",
+      "verdict": "审计",
+      "finding": "CN40 成交 42,138/42,204、限价拒单 285/285 与精确边界相符。余下 66 笔均为失效代码。旧池把同一证券算了两次，撤出选型。按订单补查后面板覆盖仅 22.38%。",
+      "source": "research/CN67.md",
+      "methods": [
+        "精确限价",
+        "逐笔方向",
+        "代码变更公告",
+        "重复行情"
+      ],
+      "branch": "core",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN68",
+      "family": "多因子与因子库",
+      "title": "更正 2024 股票池后固定因子能否通过",
+      "verdict": "否决",
+      "finding": "剔除 601313.SH 后按原排序补入 001314.SZ。54 条路径中有 39 条年化变化；仅十万元合成组通过相对门槛，五个变体均未跨档通过。万元合成组股票暴露仅 6.84%。",
+      "source": "research/CN68.md",
+      "methods": [
+        "时点身份筛选",
+        "原规则重排",
+        "三档本金",
+        "配股不认购",
+        "未来扰动"
+      ],
+      "branch": "factor",
+      "status": "rejected"
+    },
+    {
+      "id": "CN66",
+      "family": "数据与交易验证",
+      "title": "按 ETF 公告派发日重查原订单可用资金",
+      "verdict": "审计",
+      "finding": "上交所原件 6/6，511010 每份应为 0.6204 元。派发日之后才释放现金，27 条路径共 1,821 个预留账户日未出现资金缺口。未验证券商可用时点。",
+      "source": "research/CN66.md",
+      "methods": [
+        "登记日持仓",
+        "分红公告指纹",
+        "买单资金核对"
+      ],
+      "branch": "core",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN58",
+      "family": "数据与交易验证",
+      "title": "ETF 分配滞后会不会使原买单资金不足",
+      "verdict": "受限",
+      "finding": "冻结面板的 D+1 至 D+10 压力没有预留不足；D+20 有 4/27 条路径预留不足但实际支出缺口为 0。若始终不把分配入账，18/27 条路径出现预留缺口、16/27 条实际支出缺口。到账日没有独立证据，ETF 研究暂不视为实盘资金验证。",
+      "source": "research/CN58.md",
+      "methods": [
+        "复权因子事件核对",
+        "前收与除权参考价",
+        "前收持仓分配",
+        "三资金档三撮合压力"
+      ],
+      "branch": "core",
+      "status": "blocked"
+    },
+    {
+      "id": "CN29",
+      "family": "多因子与因子库",
+      "title": "Swan β 在普通月份有无独立下行风险信息",
+      "verdict": "否决",
+      "finding": "控制 RV60 和市场 β 后，完整 77 个月的 Swan 偏秩相关为 -0.029，高残差组比低残差组少跌 0.32 个百分点；同池去疫情输入后偏相关为 -0.070、差值为 -1.00 个百分点。降级为历史研究变量。",
+      "source": "research/CN29.md",
+      "methods": [
+        "Swan β",
+        "RV60 控制",
+        "市场 β 控制",
+        "横截面残差",
+        "COVID 输入消融"
+      ],
+      "branch": "factor",
+      "status": "rejected"
+    },
+    {
+      "id": "CN30",
+      "family": "红利与现金流",
+      "title": "分红事件能否按时点和身份复原",
+      "verdict": "暂不准入",
+      "finding": "FTShare 55,530 条正现金记录中，34 组同日冲突均找到实施公告。25 组合计吻合，8 组分股东身份，1 组需双重资格。仍缺披露时刻、到账、取消和完整修订链。",
+      "source": "research/CN30.md",
+      "methods": [
+        "输入指纹与覆盖审计",
+        "symbol+ex_date 冲突分组",
+        "报告期相同/不同分类",
+        "公告日与除权日顺序检查",
+        "公告链接覆盖检查"
+      ],
+      "branch": "dividend",
+      "status": "blocked"
+    },
+    {
+      "id": "CN31",
+      "family": "数据与交易验证",
+      "title": "当前全市场清单能否直接扩展历史股票池",
+      "verdict": "受限",
+      "finding": "2026-12-15 FTShare 可枚举 5,217 只沪深/创业/科创股票，排除当日风险警示后 5,027 只；本地历史名称表只能匹配 2,231 只，已有冻结历史池仅 425 只。当前清单通过，历史全市场回测不准入。",
+      "source": "research/CN31.md",
+      "methods": [
+        "FTShare 完整分页",
+        "代码范围过滤",
+        "风险警示过滤",
+        "历史名称时点核对",
+        "资金档准入边界"
+      ],
+      "branch": "core",
+      "status": "blocked"
+    },
+    {
+      "id": "CN32",
+      "family": "数据与交易验证",
+      "title": "不同资金档能否实际形成目标席位",
+      "verdict": "受限",
+      "finding": "1 万元在 30 席位下只有 3.27% 的交易日能凑齐，20 席为 90.40%；10 万元的 3–30 席均可每日凑齐，但 30 席一手可达率为 79.51%；100 万元 30 席一手可达率为 98.91%。席位数必须在整手撮合后决定，不能由优化器强行固定。",
+      "source": "research/CN32.md",
+      "methods": [
+        "历史冻结小池",
+        "一手成本",
+        "最低佣金",
+        "资金/席位预算",
+        "每日可达席位上界"
+      ],
+      "branch": "core",
+      "status": "candidate"
+    },
+    {
+      "id": "CN49",
+      "family": "数据与交易验证",
+      "title": "防御 ETF：份额代码、交易日历和一手预算",
+      "verdict": "暂不准入",
+      "finding": "去掉 6 个分窗末日可复原 CN33 的 6 只重合产品汇总。费用修正不改变 198 项预算判断。511010 万元档可买 0/108 月；159002 不能当独立交易代码。",
+      "source": "research/CN49.md",
+      "methods": [
+        "上海自然日",
+        "独立交易日历",
+        "份额身份",
+        "成交额 P10",
+        "基金一手预算"
+      ],
+      "branch": "core",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN33",
+      "family": "数据与交易验证",
+      "title": "固定 ETF 候选池的覆盖与小资金可执行性",
+      "verdict": "受限",
+      "finding": "CN49 更正：旧参考日历少 6 日，159002 是份额代码。23 只预注册 ETF 中 22 只返回日线，511010/511260 原价日一手超过万元。旧汇总仅供复现。",
+      "source": "research/CN33.md",
+      "methods": [
+        "FTShare ETF 元数据",
+        "批量日线分窗",
+        "不复权成交额",
+        "一手含费",
+        "成立日期与覆盖审计"
+      ],
+      "branch": "core",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN57",
+      "family": "趋势与轮动",
+      "title": "只换权益选品，能否兼顾净收益和防御？",
+      "verdict": "否决",
+      "finding": "万元档正常净年化 5.17% 对权益等权 3.30%，胜 195/199 条随机路径，但回撤 14.89% 对 14.67%。三档都只胜两段危机，停止排序改造。",
+      "source": "research/CN57.md",
+      "methods": [
+        "固定权益预算与防御目标",
+        "同席随机路径",
+        "费用与延迟压力",
+        "危机与集中度"
+      ],
+      "branch": "trend",
+      "status": "rejected"
+    },
+    {
+      "id": "CN56",
+      "family": "趋势与轮动",
+      "title": "组内选强是否依赖单一产品或月份？",
+      "verdict": "观察",
+      "finding": "三档权益是同样的 50 次机会，28 次正差。最佳三个月贡献 69.55%，剔除后月均差从 29.56 降到 9.57 基点。只允许继续核对交易成本；防御样本不足。",
+      "source": "research/CN56.md",
+      "methods": [
+        "同类席位",
+        "配对分解",
+        "逐年与逐产品删除",
+        "删最佳三月"
+      ],
+      "branch": "trend",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN55",
+      "family": "趋势与轮动",
+      "title": "固定总仓位，选最强两只是否有独立优势？",
+      "verdict": "否决",
+      "finding": "万元档 108 次决策仅 50 次需要排序，净年化 5.17% 胜过 170/199 条随机路径，未达 180 条。早段理论差为负；同类选择正贡献被跨类配置抵消了一部分。保留 P0 作对照。",
+      "source": "research/CN55.md",
+      "methods": [
+        "点时合格池",
+        "固定总目标",
+        "配对枚举",
+        "组内与跨类归因",
+        "随机路径与独立撮合"
+      ],
+      "branch": "trend",
+      "status": "rejected"
+    },
+    {
+      "id": "CN54",
+      "family": "风险预算与防御",
+      "title": "风险预测改善后，仓位模型值得替换吗？",
+      "verdict": "否决",
+      "finding": "万元档常规净年化 5.17% → 5.74%，回撤 14.89% → 14.26%，但早段与延迟执行回撤扩大。更大账户后段回撤也扩大，不替换 P0。",
+      "source": "research/CN54.md",
+      "methods": [
+        "同标的独立撮合",
+        "三档三情景",
+        "完整月风险",
+        "删段与五次危机"
+      ],
+      "branch": "risk",
+      "status": "rejected"
+    },
+    {
+      "id": "CN53",
+      "family": "风险预算与防御",
+      "title": "更快的方差估计能降低下月预测误差吗？",
+      "verdict": "观察",
+      "finding": "万元 98 个有仓月绝对误差从 3.086 降到 2.967 个百分点，但仅 48 个月胜出。仅允许进一步检验交易效果。",
+      "source": "research/CN53.md",
+      "methods": [
+        "固定权重",
+        "20 / 60 日方差混合",
+        "方差比损失",
+        "逐年剔除"
+      ],
+      "branch": "risk",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN52",
+      "family": "风险预算与防御",
+      "title": "风险预算与实际波动的差距来自哪里？",
+      "verdict": "审计",
+      "finding": "万元档 107 个月内，估计、持有漂移、实施的月均绝对偏差分别为 2.83、0.13、0.79 个百分点。23 个账户波动超标月，恒权组合均超标。",
+      "source": "research/CN52.md",
+      "methods": [
+        "截断重建",
+        "恒权与理论持有",
+        "净账户偏差",
+        "完整月与危机日界"
+      ],
+      "branch": "risk",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN51",
+      "family": "风险预算与防御",
+      "title": "动态波动预算有独立择时价值吗？",
+      "verdict": "观察",
+      "finding": "万元 P0 回撤 14.89%，不降仓 26.04%。三档对历史同席均值五段危机均胜，但最大仓位差 3.70–6.76 个百分点，未过 2 点限制。理论时点贡献集中于创业板 ETF。",
+      "source": "research/CN51.md",
+      "methods": [
+        "按席数扩展均值",
+        "同标的独立撮合",
+        "逐产品时点归因",
+        "删产品、删年与删极值月"
+      ],
+      "branch": "risk",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN50",
+      "family": "风险预算与防御",
+      "title": "校正产品池后，现金来自哪里？",
+      "verdict": "观察",
+      "finding": "万元 P3 日均现金 56.69%，空席 18.05、波动预算 25.57、额外退出 9.89 个百分点。跨档现金差早段以整手为主，晚段以目标为主。不能当作收益贡献。",
+      "source": "research/CN50.md",
+      "methods": [
+        "CN23 现金桥",
+        "两席目标拆分",
+        "手数差",
+        "五段压力窗口",
+        "逐日对账"
+      ],
+      "branch": "risk",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN48",
+      "family": "风险预算与防御",
+      "title": "同一次退出，为什么资金档得失相反？",
+      "verdict": "受限",
+      "finding": "2023-09 退出窗内，万元账户仅换选池本金，净差由 −219.31 变为 +97.95 基点。2024-01 国债挤掉红利，即使买不到一手也改变了对照。不是可推广的收益结论。",
+      "source": "research/CN48.md",
+      "methods": [
+        "选池与撮合交叉",
+        "一手成本",
+        "对称差额分解",
+        "按月核对持仓路径"
+      ],
+      "branch": "risk",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN47",
+      "family": "风险预算与防御",
+      "title": "逐段撤销：P3 是否依赖一次慢熊市？",
+      "verdict": "观察",
+      "finding": "五段信号只有三段完整有效。撤销 2021-08 的退出后，对 P0 有 8/9 组失去优势，对 S75 有 9/9 组回撤更大。万元档三段一正两负，停止调参。",
+      "source": "research/CN47.md",
+      "methods": [
+        "连续事件合并",
+        "撤销单段后逐日重跑",
+        "避损与反弹拆账",
+        "重入成本"
+      ],
+      "branch": "risk",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN46",
+      "family": "风险预算与防御",
+      "title": "已核实停牌后，择时还是简单降仓？",
+      "verdict": "观察",
+      "finding": "159915 计票停牌不再永久影响累计覆盖率。P3 对股票目标固定打七五折的 S75 全期 18/18 对有改善，但校正池常规五段压力期仅胜一段。不是黑天鹅预警。",
+      "source": "research/CN46.md",
+      "methods": [
+        "停牌公告",
+        "复牌开盘限制",
+        "接近实际股票仓位",
+        "五段压力期"
+      ],
+      "branch": "risk",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN45",
+      "family": "风险预算与防御",
+      "title": "ETF 逐月准入与真实股票暴露",
+      "verdict": "观察",
+      "finding": "修正 CN36/38 股票暴露。P3 对 P0 全期 18/18 对年化提高且回撤下降；剔除 2021–22 熊市后万元档 0/6 对保留收益优势。逐月池另有旧价，不准入。",
+      "source": "research/CN45.md",
+      "methods": [
+        "截断历史",
+        "逐月流动性与整手准入",
+        "持仓分类",
+        "剔除熊市"
+      ],
+      "branch": "risk",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN38",
+      "family": "风险预算与防御",
+      "title": "资金档 ETF 子池内的 V 与状态规则重算",
+      "verdict": "观察",
+      "finding": "P1 降低回撤但牺牲收益；P3 在三档资金、成本/延迟和去 2020 下均优于各自池内 P0，但同时降低股票暴露，现锁定为前瞻候选，不是实盘准入。",
+      "source": "research/CN38.md",
+      "methods": [
+        "P0 池内 V",
+        "P1 单指数趋势",
+        "P3 连续两月确认",
+        "三档资金独立撮合"
+      ],
+      "branch": "risk",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN37",
+      "family": "数据与交易验证",
+      "title": "资金档独立的可执行 ETF 子池",
+      "verdict": "审计",
+      "finding": "原固定池依据 CN33 的 50% 单席预算、99.99% 相对覆盖和 1 亿元成交额 P10。CN49 查明分母缺日，撤回完整性与时点准入。",
+      "source": "research/CN37.md",
+      "methods": [
+        "一手含费可达性",
+        "历史覆盖门槛",
+        "成交额 P10 门槛",
+        "10k/100k/1m 独立池"
+      ],
+      "branch": "core",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN36",
+      "family": "风险预算与防御",
+      "title": "ETF 市场状态与现金退出规则",
+      "verdict": "观察",
+      "finding": "C2 四 ETF 宽度规则增加回撤并被否决；C1 单指数趋势降低约 1 个百分点回撤但牺牲约 0.5 个百分点年化；C3 连续两月确认改善很小。两者只保留为防御对照，不准入实盘。",
+      "source": "research/CN36.md",
+      "methods": [
+        "C0 原始 V",
+        "C1 510300 10个月均线",
+        "C2 四ETF 2/4宽度",
+        "C3 连续两月确认"
+      ],
+      "branch": "risk",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN35",
+      "family": "数据与交易验证",
+      "title": "研究平台实验注册、依赖和公共 Gate",
+      "verdict": "已完成，保留治理层",
+      "finding": "实验注册表、依赖 DAG、公共证据 Gate 和工作台启动校验已经落地；后续新增策略仍必须先登记，历史路线图不要求全部改造成实验注册项。",
+      "source": "research/CN35.md",
+      "methods": [
+        "experiments.json 注册表",
+        "依赖 DAG 校验",
+        "数据/时点/执行/资金/稳健性 Gate 合约",
+        "工作台启动校验"
+      ],
+      "branch": "core",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN34",
+      "family": "趋势与轮动",
+      "title": "轮动选标与波动预算各自贡献什么",
+      "verdict": "保留 V 为基线，不放行组件单独替代",
+      "finding": "轮动 R 相比六 ETF 等权没有稳定提高年化，却使三档最大回撤增加 5.7–6.6 个百分点；等权波动预算 EQ6RP 只降低暴露，回撤没有稳定改善；V 的低回撤来自两者交互，但去掉 2020 后收益优势很小且在百万档反转。",
+      "source": "research/CN34.md",
+      "methods": [
+        "EQ6",
+        "EQ6RP",
+        "R",
+        "V",
+        "三档资金",
+        "双倍费用",
+        "延迟一天",
+        "五个预定义压力区间"
+      ],
+      "branch": "trend",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN28",
+      "family": "多因子与因子库",
+      "title": "去掉疫情历史后还能比较几场危机",
+      "verdict": "受限",
+      "finding": "5 场危机仅 3 场在峰日前有足够对照。只排除 2020 评价期仍有 3 场，追加剔除疫情危机输入后仅剩 1 场。暂停跨危机预测结论，不把证券月当作独立危机。",
+      "source": "research/CN28.md",
+      "methods": [
+        "Swan β",
+        "滚动高点",
+        "峰前截断",
+        "COVID 输入依赖",
+        "历史覆盖"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN27",
+      "family": "多因子与因子库",
+      "title": "历史低波能否区分下月风险",
+      "verdict": "保留",
+      "finding": "107 个完整月、8,186 对标签，平均秩相关 0.668。低波组在 104 个月平均个股最大跌幅较小。保留为风险对照，不是组合表现、危机保险或收益预测。",
+      "source": "research/CN27.md",
+      "methods": [
+        "RV60.v1",
+        "标签成熟",
+        "缺失偏差",
+        "秩相关",
+        "五组风险",
+        "逐年剔除"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN26",
+      "family": "数据与验证",
+      "title": "RV60.v1 能否只用当时的价格复算",
+      "verdict": "审计",
+      "finding": "108 次月末共 8,640 条候选，8,319 条可计算。三次历史截断与未来扰动未改变此前记录。仅验证输入和算法，没有验证供应商历史版本或预测收益。",
+      "source": "research/CN26.md",
+      "methods": [
+        "因子库",
+        "已实现波动率",
+        "截断校验",
+        "未来扰动",
+        "标量复算"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN25",
+      "family": "交易执行",
+      "title": "ETF 单席预算能否买够和退出",
+      "verdict": "受限",
+      "finding": "六只 ETF 各缺 48/108 个月历史限价。30% 单席下万元国债 108 次零手；百万元红利把参与率从 5% 收紧到 1% 后双向达标由 59 次降至 11 次。未放行产品。",
+      "source": "research/CN25.md",
+      "methods": [
+        "整手",
+        "单席可达率",
+        "分钟容量",
+        "历史限价",
+        "资金分档"
+      ],
+      "branch": "core",
+      "status": "archived"
+    },
+    {
+      "id": "CN24",
+      "family": "数据与验证",
+      "title": "多因子和红利能否复原当时数据",
+      "verdict": "受限",
+      "finding": "173,760 个池内证券日。候选历史限价覆盖 40.20%，四组在池同日多笔分红存在金额冲突，财报和行业版本链未证实。暂不开展全池交易和财务选股回测。",
+      "source": "research/CN24.md",
+      "methods": [
+        "历史股票池",
+        "停牌与零成交",
+        "时点审计",
+        "分红冲突",
+        "财报修订"
+      ],
+      "branch": "dividend",
+      "status": "blocked"
+    },
+    {
+      "id": "CN23",
+      "family": "交易执行",
+      "title": "日均现金来自避险还是整手限制",
+      "verdict": "审计",
+      "finding": "DS 万元日均现金 69.99%，其中 54.18 个百分点来自目标不足一手，国债一项占 52.23 个百分点。V 也有 13.64 个百分点来自国债零手。原 DS 不适合直接移植到万元账户。",
+      "source": "research/CN23.md",
+      "methods": [
+        "现金逐日对账",
+        "整手尾差",
+        "盘前预算",
+        "卖后待买",
+        "三档资金"
+      ],
+      "branch": "core",
+      "status": "archived"
+    },
+    {
+      "id": "CN22",
+      "family": "跨流派实验",
+      "title": "学习权重是否胜过固定打分",
+      "verdict": "否决",
+      "finding": "三档全期年化差为正，但回撤扩大，八个完整年度只赢 2023 和 2024。剔除 2024 后三档都转负。不采用这组特征的学习权重。",
+      "source": "research/CN22.md",
+      "methods": [
+        "滚动岭回归 ML",
+        "固定打分 FIX",
+        "黄金留现金",
+        "逐年剔除",
+        "逐资产归因"
+      ],
+      "branch": "learning",
+      "status": "deferred"
+    },
+    {
+      "id": "CN21",
+      "family": "跨流派实验",
+      "title": "六模型同口径复验",
+      "verdict": "审计",
+      "finding": "每条路线与 V、EQ6 一起跑三档资金和三种执行。四个挑战者均未达标。缺窗转现金后的 V 万元年化 4.43%、回撤 11.29%，不是宽松口径和前瞻业绩。",
+      "source": "research/CN21.md",
+      "methods": [
+        "V 波动预算轮动",
+        "EQ6 六席等权",
+        "DS 下行风险",
+        "BR 突破",
+        "RV 反转",
+        "ML 岭回归"
+      ],
+      "branch": "core",
+      "status": "archived"
+    },
+    {
+      "id": "CN21MIX",
+      "family": "跨流派实验",
+      "title": "下行风险与岭回归各半",
+      "verdict": "否决",
+      "finding": "看过 DS、ML 后做的探索。万元年化 3.93%，回撤 14.75%，双费回撤 16.85%。相对 V 回撤更大，不能靠大账户结果过关。",
+      "source": "research/CN21.md",
+      "methods": [
+        "MIX 目标层合并后撮合",
+        "DS 50% + ML 50%",
+        "事后探索"
+      ],
+      "branch": "blend",
+      "status": "deferred"
+    },
+    {
+      "id": "CN21DS",
+      "family": "组合配置",
+      "title": "用下行风险分配资金",
+      "verdict": "否决",
+      "finding": "三档年化均低于 V。国债 ETF 在 98 个非空月末都有目标，万元档 98 次均不足一手。万元日均实仓 30.01%，百万 89.46%，不能直接移植。",
+      "source": "research/CN21.md",
+      "methods": [
+        "DS 下行均方根倒数",
+        "六资产风险预算"
+      ],
+      "branch": "risk",
+      "status": "archived"
+    },
+    {
+      "id": "CN21BR",
+      "family": "趋势与轮动",
+      "title": "突破能否带来持续收益",
+      "verdict": "否决",
+      "finding": "万元平均投入仅 4.82%，年化 −0.03%。回撤小不等于有防御能力。",
+      "source": "research/CN21.md",
+      "methods": [
+        "BR 60 日通道突破",
+        "月末重新判断"
+      ],
+      "branch": "trend",
+      "status": "archived"
+    },
+    {
+      "id": "CN21RV",
+      "family": "趋势与轮动",
+      "title": "趋势内买短期超跌",
+      "verdict": "否决",
+      "finding": "三档费后年化为负，回撤均超过 15%。不能把下跌自动当作修复机会。",
+      "source": "research/CN21.md",
+      "methods": [
+        "RV 200 日均线上选 20 日跌幅前二",
+        "均值回归"
+      ],
+      "branch": "reversal",
+      "status": "deferred"
+    },
+    {
+      "id": "CN21ML",
+      "family": "跨流派实验",
+      "title": "在线学习相对收益",
+      "verdict": "否决",
+      "finding": "万元年化 5.56%，但回撤 21.45%，早期仅 1.98%。先解释收益来源，不在同一开发集搜索最优参数。",
+      "source": "research/CN21.md",
+      "methods": [
+        "ML 滚动岭回归",
+        "横截面相对收益",
+        "成熟标签"
+      ],
+      "branch": "learning",
+      "status": "deferred"
+    },
+    {
+      "id": "CN01",
+      "family": "危机与因子选股",
+      "title": "宽基、轮动与防御选股",
+      "verdict": "保留",
+      "finding": "2018 年初至 2026-12-15 同开盘旧模拟中，万元 R 费后年化 7.37%、最大回撤 22.12%，保留作轮动对照。S 虽比 F 的年化高（−0.37% 对 −3.36%），仍不能证明股票组有独立超额。",
+      "source": "research/README.md",
+      "methods": [
+        "B 沪深300 ETF 买入持有",
+        "A 股债金按50/30/20月度回配",
+        "T 沪深300的200日均线开关",
+        "R 六只ETF中选站上200日线且120日动量为正的前二，各50%",
+        "F 低波、低市场β、强动量等权排名选五股",
+        "S 将F的β排名改为市场β和Swan β各半",
+        "M 半仓R加半仓受T控制的S"
+      ],
+      "branch": "trend",
+      "status": "archived"
+    },
+    {
+      "id": "CN02",
+      "family": "组合配置",
+      "title": "六成预算下轮动对宽基",
+      "verdict": "保留",
+      "finding": "同开盘旧模拟中，万元 L 年化 4.31%、最大回撤 13.97%，C 为 1.33%、26.74%。保留 L 作固定预算对照；这是看过首轮后追加的比较，不是样本外验证。",
+      "source": "research/README.md",
+      "methods": [
+        "C 每月六成沪深300 ETF",
+        "L 沿用R排名，每席30%，空席留现金",
+        "延迟一个交易日成交对照"
+      ],
+      "branch": "trend",
+      "status": "archived"
+    },
+    {
+      "id": "CN03",
+      "family": "风险控制",
+      "title": "波动预算与剔除黄金",
+      "verdict": "观察",
+      "finding": "同开盘旧模拟中，万元 V 年化 5.75%、最大回撤 11.23%，三档全期均比 L 收益高、回撤低，进入模拟观察。N 剔除黄金后仍胜 C 只支持 L 的对照，不能据此断言 V 不依赖黄金。",
+      "source": "research/README.md",
+      "methods": [
+        "V 对R按60日组合波动缩仓，目标年化波动10%，不加杠杆",
+        "N 从L候选池删除黄金再排名",
+        "分期、去2020收益日、双倍费用、延迟成交"
+      ],
+      "branch": "risk",
+      "status": "archived"
+    },
+    {
+      "id": "CN04",
+      "family": "交易执行",
+      "title": "卖后分步买入与分散趋势",
+      "verdict": "审计",
+      "finding": "万元 V 有 8 天买入含费金额超过前日现金，改为分步开盘后年化从 5.75% 降至 4.92%，不能全算滑点。H 回撤仅 7.88% 但年化 4.25%，不替换 V；本轮至 CN11 仍按开盘价缩量。",
+      "source": "research/CN04.md",
+      "methods": [
+        "V 同开盘回款与分步成交、限价和卖出重试对照",
+        "G 从V删除黄金后重选并重算波动",
+        "D 股债金各三分之一，逐只趋势过滤后按组合波动降仓",
+        "H 合并V和D各半目标后单账户整手撮合"
+      ],
+      "branch": "trend",
+      "status": "archived"
+    },
+    {
+      "id": "CN05",
+      "family": "交易执行",
+      "title": "早盘成交与资金容量",
+      "verdict": "受限",
+      "finding": "旧分时模拟中 9 组有 7 组触发执行敏感警示：万元 V 的 31 次国债目标均不足一手，百万元 V 在 5% 上限下有 42 次限量。不能按资金等比例放大，也不按最高收益挑撮合方式。",
+      "source": "research/CN05.md",
+      "methods": [
+        "V 波动预算、H 混合、R 原仓位分步对照",
+        "09:31–35卖、09:36–40买，五分钟成交均价",
+        "成交量参与率5%、1%和不限量压力测试"
+      ],
+      "branch": "core",
+      "status": "archived"
+    },
+    {
+      "id": "CN06",
+      "family": "组合配置",
+      "title": "国债信号与实际持仓",
+      "verdict": "保留",
+      "finding": "万元 V、H 在三种撮合下，国债实买版与留现金版共 6 对日账完全相同。较大账户 12 对中仅 9 对同时做到收益提高且回撤不扩大，保留国债信号，不要求万元账户必须买入。",
+      "source": "research/CN06.md",
+      "methods": [
+        "V 与H保留511010排名和风险计算，仅将最终国债权重置零，不递补",
+        "分步开盘、早盘5%与1%限量配对"
+      ],
+      "branch": "core",
+      "status": "archived"
+    },
+    {
+      "id": "CN07",
+      "family": "趋势与轮动",
+      "title": "行业选择与宽度开关",
+      "verdict": "观察",
+      "finding": "分步旧模拟中，J 比同目标仓位的 W 在万元档年化高约 2.37 个百分点，但回撤仍达 15.55%。J 相对 I 三档年化均降，K 也落后于 G 和 V，只继续研究行业选择。",
+      "source": "research/CN07.md",
+      "methods": [
+        "I 七只行业ETF按趋势、流动性筛选后取动量前二并控波",
+        "J 至少四个行业站上200日线才持有I",
+        "W 用J的总目标仓位买沪深300",
+        "K 去黄金G与行业J目标各半"
+      ],
+      "branch": "trend",
+      "status": "archived"
+    },
+    {
+      "id": "CN08",
+      "family": "趋势与轮动",
+      "title": "行业前二能否胜过随机",
+      "verdict": "否决",
+      "finding": "108 次决策仅 30 次需要排名，万元 J 全期年化超过 199 条随机路径中的 187 条。三档后段和去 2020 年化都不及 P，回撤高于随机中位数，不采用前二，也不反选末二。",
+      "source": "research/CN08.md",
+      "methods": [
+        "J 固定原预算选涨幅前二",
+        "E 合格行业全部等权",
+        "P 合格行业末二",
+        "随机无放回选两只，199条路径",
+        "万元J峰谷逐标的损益归因"
+      ],
+      "branch": "trend",
+      "status": "archived"
+    },
+    {
+      "id": "CN09",
+      "family": "危机与因子选股",
+      "title": "现金股息能否改善低波",
+      "verdict": "否决",
+      "finding": "分步旧模拟中，U 相对 Q 三档全期年化均下降。万元 U 平均实仓只有 16.76%，百万元实仓达 58.03% 时回撤达 27.99%，不能把买不起整手造成的低仓位当作防御能力。",
+      "source": "research/CN09.md",
+      "methods": [
+        "Q 六成低波，前五各12%",
+        "Y 已除息现金股息率排名",
+        "U 股息和低波排名各半",
+        "X 六成红利ETF 510880",
+        "C 六成沪深300对照"
+      ],
+      "branch": "dividend",
+      "status": "blocked"
+    },
+    {
+      "id": "CN10",
+      "family": "交易执行",
+      "title": "买不起一手如何补位",
+      "verdict": "否决",
+      "finding": "万元 U 改为 UA 后，平均实仓从 16.76% 升至 48.33%，最大回撤也从 10.18% 升至 22.70%。UX 的全期收益和回撤都不及直接配置 X，两种补位均不采用。",
+      "source": "research/CN10.md",
+      "methods": [
+        "QA 低波排名按净值12%单席预算顺延",
+        "UA 股息低波按可负担整手顺延",
+        "UX 将U买不起的席位合并给红利ETF",
+        "X 六成红利ETF直接持有对照"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN11",
+      "family": "组合配置",
+      "title": "黄金归因与无黄金双风格",
+      "verdict": "否决",
+      "finding": "CN04 分步旧口径下，黄金占 V 累计净利润的 46.87%–50.90%，其中约四分之三来自 2023–24 年。无黄金候选 PR 三档年化均低于 V，最大回撤均超 15%，不替换。",
+      "source": "research/CN11.md",
+      "methods": [
+        "VC 保留V信号但黄金席位留现金",
+        "G 删黄金后重选重算",
+        "PE 红利与创业板各30%",
+        "PI 六成预算按60日倒波动分配",
+        "PV 等权叠加10%波动预算",
+        "PR 倒波动叠加10%波动预算",
+        "逐年逐ETF净损益归因"
+      ],
+      "branch": "trend",
+      "status": "archived"
+    },
+    {
+      "id": "CN12",
+      "family": "数据与验证",
+      "title": "盘前锁单与过拟合审计",
+      "verdict": "审计",
+      "finding": "改为盘前锁量预留后，原 30 方案三档共 90 组中 88 组年化变化，万元 V 年化 4.98%、回撤 11.16%，H 为 4.35%、7.57%。逐年选模时三档训练冠军在 2023 年均排第 28/30，截至 2026-12-15 的历史只作开发集。",
+      "source": "research/CN12.md",
+      "methods": [
+        "前收除权参考价上浮1%设保护价，盘前锁定整手买量和费用",
+        "取消全日高低价对早盘成交的事后否决",
+        "逐月截断重算信号",
+        "扩展窗口按夏普选模、逐年剔除",
+        "V 黄金净利润占比新口径依次为46.33%、41.06%、40.93%"
+      ],
+      "branch": "core",
+      "status": "archived"
+    },
+    {
+      "id": "CN13",
+      "family": "趋势与轮动",
+      "title": "同预算买强还是买弱",
+      "verdict": "否决",
+      "finding": "CN12 口径下，万元 R20 年化 1.63%，低于 EQ 的 2.50%，另两档也未胜等权。E120 在 2022 年起落后于 R120，两项候选三档回撤均超 15%，不采用短反或中期追强。",
+      "source": "research/CN13.md",
+      "methods": [
+        "EQ 四只股票ETF各15%",
+        "E20 20日收益前二",
+        "R20 20日收益末二",
+        "E120 120日收益前二",
+        "R120 120日收益末二",
+        "固定六成权益预算、双窗口多重比较校正"
+      ],
+      "branch": "trend",
+      "status": "archived"
+    },
+    {
+      "id": "CN14",
+      "family": "数据与验证",
+      "title": "锁定前瞻观察与信号留档",
+      "verdict": "观察",
+      "finding": "锁定 2026-12 至 2027-11 共 12 次月末决策，评价至 2027-12 最后交易日。报告截至 2026-12-15 有 0 条真实前瞻记录，历史预演不能补录，也没有独立样本外业绩。",
+      "source": "research/CN14.md",
+      "methods": [
+        "V 唯一主观察对象",
+        "L 六成、R 原仓位、H 混合三个固定对照",
+        "月末收盘后封存输入和目标，核验源码锁与档案链"
+      ],
+      "branch": "core",
+      "status": "forward_observation"
+    },
+    {
+      "id": "CN15",
+      "family": "风险控制",
+      "title": "个股广度能否早于指数预警",
+      "verdict": "否决",
+      "finding": "107 个完整月份中有 29 个风险月，广度命中 14 次、误报 35 次，指数为 15 次、32 次。BV 相比 V 三档年化都下降，万元回撤反而扩大，不加广度开关。",
+      "source": "research/CN15.md",
+      "methods": [
+        "BT 年度成交额前80股中有效股过半站上200日线才持有六成宽基",
+        "IT 用指数200日线控制六成宽基",
+        "BV 个股广度只控制V的权益席位",
+        "IV 指数趋势只控制V的权益席位",
+        "次月内相对信号收盘下跌至少5%作为事后标签"
+      ],
+      "branch": "trend",
+      "status": "archived"
+    },
+    {
+      "id": "CN16",
+      "family": "风险控制",
+      "title": "隔夜与日内损失归因",
+      "verdict": "审计",
+      "finding": "万元 V 在 2024-04-19 至 2025-04-07 最大回撤期，隔夜和日内分别损失峰值资产的 7.974% 和 2.026%。三档最差日样本反而以日内损失为主，不能据事后分解改变交易时间。",
+      "source": "research/CN16.md",
+      "methods": [
+        "V 峰谷区间与最差交易日对照",
+        "39组×3档逐账户、逐标的拆分隔夜、日内、费用和待分损益"
+      ],
+      "branch": "core",
+      "status": "archived"
+    },
+    {
+      "id": "CN17",
+      "family": "交易执行",
+      "title": "开盘价能否改变盘前委托",
+      "verdict": "审计",
+      "finding": "1,296 个策略月、2,772 条委托中，开盘上移 3% 改变了 1,179 条成交数量，却未改变当次盘前计划。更晚行情也未改写此前成交，四个观察方案通过反证，不外推其余 35 组。",
+      "source": "research/CN17.md",
+      "methods": [
+        "V、L、R、H 两交易日独立重放",
+        "分别扰动两次开盘价±3%",
+        "扰动盘后高低收和量额，核对预留与成交因果顺序"
+      ],
+      "branch": "core",
+      "status": "archived"
+    },
+    {
+      "id": "CN18",
+      "family": "数据与验证",
+      "title": "一行缺价影响十个月末",
+      "verdict": "受限",
+      "finding": "159915.SZ 缺 2021-02-08 一行，导致当年 2–11 月末均未通过前瞻门槛。仅 98/108 个月输入完整，四方案共 392 组目标一致，历史业绩不能直接代表前瞻流程。",
+      "source": "research/CN18.md",
+      "methods": [
+        "V、L、R、H 历史目标与锁定前瞻目标逐月比对",
+        "历史均线至少195/200个有效收盘，对照六只ETF全字段200日完整检查",
+        "缺行不倒填、不推定停牌"
+      ],
+      "branch": "core",
+      "status": "archived"
+    },
+    {
+      "id": "CN19",
+      "family": "风险控制",
+      "title": "缺数时暂停、退出或隔离",
+      "verdict": "观察",
+      "finding": "额外缺数压力下，万元 V 暂停、退出、隔离的最深回撤分别为 22.93%、12.81%、18.89%。退出是唯一三档均未突破 15% 的方案，但可能错过上涨，只作研究情景，不改前瞻规则。",
+      "source": "research/CN19.md",
+      "methods": [
+        "V 信号日缺数时统一暂停，以下仅处理历史缺窗",
+        "暂停：不发新目标、保留旧仓",
+        "退出：发全现金目标并模拟卖出",
+        "隔离：只用完整ETF重排和控波",
+        "每档每政策8年×6只ETF逐格遮蔽"
+      ],
+      "branch": "core",
+      "status": "archived"
+    },
+    {
+      "id": "CN20",
+      "family": "交易执行",
+      "title": "是否过滤小额补仓",
+      "verdict": "否决",
+      "finding": "CN19 历史缺窗退出口径下，万元 V 省 172.59 元但年化 4.43%→3.73%，H 省 272.15 元但年化 4.27%→2.53%。六组正常账户均省费却均降低年化，拒绝过滤小额补仓。",
+      "source": "research/CN20.md",
+      "methods": [
+        "V 波动预算轮动与H混合组合配对",
+        "已有仓位预计补买本金严格低于1万元才保持份额，首次建仓和卖出不受限",
+        "三档资金、正常执行、双倍费用、迟一日及过滤开关共36条路径"
+      ],
+      "branch": "core",
+      "status": "archived"
+    },
+    {
+      "id": "US01",
+      "family": "危机与因子选股",
+      "title": "原始黑天鹅组合流程",
+      "verdict": "保留",
+      "finding": "原流程将历史抗跌排序与假想崩盘路径混在一起；复盘核对到 15 个事件窗口，而旧说明写 14 个。保留原始实验作历史参照，分开检验选股与注入。",
+      "source": "docs/PROJECT_REVIEW_2026-12.md",
+      "methods": [
+        "Swan Beta 个股与市场峰谷跌幅之比，早期用^GSPC、现代用^OEX",
+        "MVO2 历史市场回撤注入、协方差估计与均值方差优化",
+        "MVO DB 低β聚类预选",
+        "MVO DB+Holt 外推与DTW形状预选",
+        "Gradient Matrix Test 聚类数敏感性与自动化测试",
+        "Type E 配置后结果"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "US02",
+      "family": "数据与验证",
+      "title": "未完成的原版预选实验",
+      "verdict": "受限",
+      "finding": "原项目明确标注 MVO DB 尚未完成，尤其是标普500研究较少，Swan9 缺对应 optdata 无法运行。不能用标普100复现结果填补这项缺口。",
+      "source": "Projects/MVO DB/README.md",
+      "methods": [
+        "MVO DB 原版参数与估计方法研究",
+        "S&P500 Swan9 原始输入缺失"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "US03",
+      "family": "数据与验证",
+      "title": "调仓间隔测试的证据边界",
+      "verdict": "受限",
+      "finding": "复盘将 Gap Testing 列为概念文档，未记录实际研究结果，不视为已完成的调仓频率验证。",
+      "source": "docs/PROJECT_REVIEW_2026-12.md",
+      "methods": [
+        "Gap Testing 原始训练第三阶段，仅概念说明"
+      ],
+      "branch": "core",
+      "status": "archived"
+    },
+    {
+      "id": "US04",
+      "family": "数据与验证",
+      "title": "复现与修正天鹅九基线",
+      "verdict": "审计",
+      "finding": "标普100用 Swan4–8 预测 Swan9，未修名义价时复现原 MVO 权重 PR 0.2327，修正后为 0.2225。原 Type E 的 0.0563 来自权重与价格错位，不能当成策略差异。",
+      "source": "v2/README.md",
+      "methods": [
+        "MVO2 冻结数据并排复现，K-means N=7",
+        "P_fwd 名义价与复权价校正",
+        "Type E 按ticker对齐，比较原权重、等权、调整比例和直接配置",
+        "修正缺值、收益窗口、波动年化与调仓日漏算"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "US05",
+      "family": "数据与验证",
+      "title": "危机确认与幸存者偏差",
+      "verdict": "受限",
+      "finding": "1987 年起按 15% 阈值识别出 11 次事件，多出 2010 年却漏掉跌幅 13.3% 的 Swan7。标普500虽按历史成分选股，2004 年价格覆盖仅 52%，且部分缓存未随补价重跑，不宜混作无偏样本。",
+      "source": "v2/README.md",
+      "methods": [
+        "hand 人工事件与rule滚动一年高点回撤规则",
+        "恢复到距高点5%以内才确认，逐日重算T2",
+        "标普500时点成分与标普100现有名单对照",
+        "^OEX、^GSPC价格指数与OEF、SPY含息基准"
+      ],
+      "branch": "core",
+      "status": "archived"
+    },
+    {
+      "id": "US06",
+      "family": "危机与因子选股",
+      "title": "七次危机滚动外推",
+      "verdict": "否决",
+      "finding": "标普100逐次预测 Swan5–11，不用目标价时 MVO 平均 PR 0.517，预选等权为 0.518，MVO 仅胜 3/7。分析师目标价在 Swan9 有前视风险且未稳定改善结果，不作为预测基础。",
+      "source": "v2/README.md",
+      "methods": [
+        "walkforward 每次用前五次事件预测下一次",
+        "P_fwd 分析师目标价与R_60趋势替代",
+        "统一MarketDD和Swan Beta窗口，压缩过长恢复段",
+        "最大夏普无解退回最小波动，预选等权对照"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "US07",
+      "family": "危机与因子选股",
+      "title": "崩盘注入是否带来收益",
+      "verdict": "否决",
+      "finding": "2004 年至 2026 年 10 月的标普100月调仓中，注入与不注入年化同为 10.9%，回撤分别为 35% 和 39%。预选等权年化 11.9%，不把假想崩盘路径当主要收益来源。",
+      "source": "v2/README.md",
+      "methods": [
+        "Crash injection 按Swan β向价格注入市场跌幅",
+        "MVO 与无注入、最小波动、预选等权、全池等权对照",
+        "Switch 指数跌离一年高点10%后转MVO"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "US08",
+      "family": "危机与因子选股",
+      "title": "混合贝塔对聚类与预测",
+      "verdict": "保留",
+      "finding": "五次事件数据齐全的标普500同池实验中，入选股票下次危机实际平均 β 为 blend 0.38、Holt 0.71、修正 DTW 0.45。聚类未超过简单均值，机器学习也未稳定胜出，保留混合排序。",
+      "source": "v2/README.md",
+      "methods": [
+        "blend 近五次Swan β均值与一年市场β各半",
+        "swan_mean、market_beta 与随机选股",
+        "K-means、MVO DB 多种子DBI投票",
+        "DTW 团队方阵Ward与修正距离层次聚类",
+        "Holt 线性趋势外推",
+        "六特征Ridge、Random Forest与Barra ridge"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "US09",
+      "family": "组合配置",
+      "title": "权重、行业集中与换手",
+      "verdict": "保留",
+      "finding": "标普500不设上限时公用事业平均占 47%、最高 83%；季度调仓换手约为月度的六成。复杂优化没有稳定夏普优势，保留倒波动、行业 25% 上限和季度调仓作为组件基准。",
+      "source": "v2/README.md",
+      "methods": [
+        "等权、inverse-vol倒波动、最小方差与原MVO",
+        "HRP 层次风险平价、HERC 层次等风险贡献",
+        "行业入选数量和权重双上限",
+        "持股数、月季半年频率、起始月份与成本敏感性",
+        "月度分块自助法比较夏普差"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "US10",
+      "family": "组合配置",
+      "title": "因子风险预测与优化",
+      "verdict": "观察",
+      "finding": "标普500因子模型预测与实际波动的秩相关由样本协方差的 0.55 提高至 0.59。但因子最小方差年换手约 2.6 倍，倒波动仅 1.5 倍，夏普相近，只保留风险估计价值。",
+      "source": "v2/README.md",
+      "methods": [
+        "Barra 风格风险模型：市场、行业、规模、动量、波动",
+        "样本协方差与因子协方差预测未来三个月波动",
+        "ERC 等风险贡献、因子最小方差、全池最小方差加预测β上限"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "US11",
+      "family": "危机与因子选股",
+      "title": "防御与收益双轨选股",
+      "verdict": "保留",
+      "finding": "季度双轨实验中，标普500的 D0 平均 PR 0.58，R1 为 0.44，但 R1 夏普由 D0 的 0.70 提高到 0.74。防御保留 D0、收益保留 R1，2015 年后相对同β基准的超额不稳定。",
+      "source": "v2/README.md",
+      "methods": [
+        "D0 标普500选最低30只、标普100选最低20只",
+        "D1 防御评分实验：最差10%市场日压力β与危机均值，非后期组合D1",
+        "D2 两项取较差排名",
+        "D3 最差危机β与市场β",
+        "D4 最差、压力、市场三项β",
+        "R1 最低三分之一",
+        "R2 最低一半",
+        "逐危机剔除、去疫情、同β指数加短债基准"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "US12",
+      "family": "风险控制",
+      "title": "满仓股票能否压低回撤",
+      "verdict": "否决",
+      "finding": "纯股票防御实验中 D0 最大回撤 40%，四个新方案为 40%–45%，都未突破基线。原 MVO 靠行业集中减轻金融危机损失，却在疫情中跌 35%，不靠集中持股解决系统性风险。",
+      "source": "v2/README.md",
+      "methods": [
+        "equity_defense 满仓股票实验",
+        "E1 崩盘日协方差最小方差",
+        "E2 行业等风险",
+        "E3 压力β不超过0.4的最小方差",
+        "E4 指数趋势切换R1和D0",
+        "USMV、SPY与原K-means加MVO对照"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "US13",
+      "family": "组合配置",
+      "title": "股债金与风险平价",
+      "verdict": "保留",
+      "finding": "月度配置实验中，R1 单独持有回撤 41%，A0 为 22.7%，A1 年化 7.1%、回撤 15.5%，仍略超 15% 目标。加入通胀债和商品后年化降至 5.4%，保留 A1 作历史基准，后由组合 D1 接替。",
+      "source": "v2/README.md",
+      "methods": [
+        "R1 动量过滤、个股与指数趋势、10%目标波动、股债60/40及杠杆风险平价对照",
+        "A0 R1、IEF、GLD按60/20/20配置",
+        "A1 股债金风险平价",
+        "A2 增加TIP与DBC",
+        "A3 A2加目标波动",
+        "A4 A2加回撤控制",
+        "A5 A0加8%波动目标，余款SHY",
+        "A6 A0加回撤控制",
+        "TLT替换、剔除黄金、改变回看期与持股数"
+      ],
+      "branch": "risk",
+      "status": "archived"
+    },
+    {
+      "id": "US14",
+      "family": "交易执行",
+      "title": "事件触发能否改进再平衡",
+      "verdict": "否决",
+      "finding": "风险平价组合相邻月约 97% 股票不变，新危机确认后重建的夏普为 1.074，日历基准为 1.073。跌幅触发的微弱优势依赖疫情，月度重建仅为简化操作。",
+      "source": "v2/README.md",
+      "methods": [
+        "S1 月度重建股票组合",
+        "S2 季度重建外加新危机确认触发",
+        "S3 月度重建加危机触发",
+        "P1 权重漂移5个百分点重置",
+        "P2 指数跌离高点10%、15%、20%触发"
+      ],
+      "branch": "risk",
+      "status": "archived"
+    },
+    {
+      "id": "US15",
+      "family": "危机与因子选股",
+      "title": "危机损失定仓与跌后切换",
+      "verdict": "否决",
+      "finding": "C1 预算损失 15%，金融危机和疫情中实际损失达 30%–33%。跌后切换 W1、W2 分别仅在 3/7、2/7 次危机中少跌，常持 D0 则为 7/7，故用危机β排序而不定仓择时。",
+      "source": "v2/README.md",
+      "methods": [
+        "swan_positioning 按预测危机损失定仓并对照固定平均仓位",
+        "C1 历史平均跌幅",
+        "C2 历史最差跌幅",
+        "W1 跌10%从SPY转D0",
+        "W2 跌15%切换，恢复到距高点5%内切回"
+      ],
+      "branch": "risk",
+      "status": "archived"
+    },
+    {
+      "id": "US16",
+      "family": "组合配置",
+      "title": "放宽回撤后的股债金配比",
+      "verdict": "观察",
+      "finding": "按月重置且允许权重漂移时，债金平分余款，R1 占 50%、60%、70% 的回撤分别为 21.0%、23.8%、27.9%。每多配十个百分点股票仅增约 0.3 个百分点年化，七成超出本轮 25% 上限。",
+      "source": "v2/README.md",
+      "methods": [
+        "frontier 20%–25%回撤目标",
+        "R1 股票占比50%、60%、70%与SPY同仓位对照",
+        "IEF与GLD等分或按倒波动分配",
+        "比较回本月数和分期表现"
+      ],
+      "branch": "blend",
+      "status": "deferred"
+    },
+    {
+      "id": "US17",
+      "family": "趋势与轮动",
+      "title": "动量、趋势与跨资产轮动",
+      "verdict": "观察",
+      "finding": "2005 年起单月末决策的 C3 年化 11.3%、回撤 21%，通过五项门槛中的四项；GEM 回撤 34%，股票动量回撤 50%。只将 C3 带入分批检验，质量、价值、盈利因子因缺数据尚未测试。",
+      "source": "v2/README.md",
+      "methods": [
+        "strategy_search 无杠杆月度比较",
+        "M1 股票12-1动量",
+        "M2 Swan与动量结合",
+        "B1 Faber GTAA-5趋势",
+        "B3 股债金逐资产趋势",
+        "C1 GEM双动量",
+        "C3 SPY、EFA、EEM、VNQ、DBC、IEF、TLT、GLD按3/6/12月平均收益选前三，跌破10月均线留现金",
+        "C5 行业轮动",
+        "质量、价值、盈利能力因子未测"
+      ],
+      "branch": "trend",
+      "status": "archived"
+    },
+    {
+      "id": "US18",
+      "family": "趋势与轮动",
+      "title": "核心与轮动四批组合",
+      "verdict": "保留",
+      "finding": "C3 决策从月末移到第 10 个交易日，疫情收益从 0% 变为 −22%。原核心 50/25/25 的 D1 四批回测年化 9.6%、回撤 17.5%，优于单独核心，但滚动五年仅 52% 的窗口胜出，未通过全部门槛。",
+      "source": "v2/README.md",
+      "methods": [
+        "D1 组合版：一半R1、IEF、GLD核心，一半C3轮动",
+        "月末及月内第5、10、15个交易日分批决策",
+        "改变趋势窗口、动量周期、持仓数、三倍成本和逐资产剔除"
+      ],
+      "branch": "blend",
+      "status": "deferred"
+    },
+    {
+      "id": "US19",
+      "family": "组合配置",
+      "title": "核心持股数与股票占比",
+      "verdict": "保留",
+      "finding": "核心 50/25/25 时，K3、K4 年化均为 9.0%，不及 K0 的 9.6%。无刹车 D1 将核心改为 70/15/15 后年化 9.9%、回撤 19.6%，全股票核心回撤达 25%，保留 K0 和七成核心股票。",
+      "source": "v2/README.md",
+      "methods": [
+        "K0 R1最低三分之一倒波动",
+        "K1 最低20只",
+        "K2 最低30只，整股账户替代",
+        "K3 最低三分之一内Barra最小方差",
+        "K4 全池混合β上限0.5加最小方差",
+        "核心股票占比50%、70%、100%，其余平分给IEF和GLD"
+      ],
+      "branch": "blend",
+      "status": "deferred"
+    },
+    {
+      "id": "US20",
+      "family": "危机与因子选股",
+      "title": "行业中性与非对称贝塔",
+      "verdict": "否决",
+      "finding": "七成股票核心的 D1 中，R1、N1、N2 最大回撤分别为 19.6%、21.8%、25.1%。N2 纯股票在 7 次危机中 4 次比 SPY 跌得更多，行业中性也未提高组合夏普，不替换 R1。",
+      "source": "v2/README.md",
+      "methods": [
+        "N0 用成交额代理行业权重、不选股",
+        "N1 行业内取blend最低三分之一",
+        "N2 按危机平均β减一年市场β选最低三分之一",
+        "同β的SPY加短债对照"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "US21",
+      "family": "危机与因子选股",
+      "title": "危机贝塔能否预测月收益",
+      "verdict": "否决",
+      "finding": "Swan β 的月度秩 IC 在 2005–15 年为 −0.020，2016–26 年为 +0.013，最高减最低五分组的年化收益差也从 −8.2% 变为 +5.9%。不把抗跌排序当成稳定收益因子。",
+      "source": "v2/README.md",
+      "methods": [
+        "factor_lab 月度Rank IC、五分组多空收益差",
+        "Swan β、blend、市场β、波动率",
+        "12-1动量、单月反转、52周新高、趋势、成交额规模"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "US22",
+      "family": "趋势与轮动",
+      "title": "短线均值回归的日线替代",
+      "verdict": "受限",
+      "finding": "按下一收盘成交，SPY 的 RSI 反转年化 3.5%、在场时间 11%，九只行业 ETF 年化 2.8%。收益不足以采用，且没有分时数据，真正的日内交易未验证。",
+      "source": "v2/README.md",
+      "methods": [
+        "mean_reversion RSI(2)低于10且价格高于200日均线买入，高于5日均线卖出",
+        "SPY与九只行业ETF日线对照"
+      ],
+      "branch": "reversal",
+      "status": "deferred"
+    },
+    {
+      "id": "US23",
+      "family": "趋势与轮动",
+      "title": "集中轮动能否达到两成年化",
+      "verdict": "否决",
+      "finding": "扩至十只资产后，选前三、前二、第一年化均为 10.7%，回撤却从 22.5% 增至 27%、30%。QQQ 择时优势集中在后期且有事后选样问题，D1 两倍杠杆也仅年化 16.9%、回撤 36.3%，不放宽无杠杆约束。",
+      "source": "v2/README.md",
+      "methods": [
+        "return_search 收益扩展实验，代号独立于早期配置",
+        "A1 加入QQQ和IWM后十选三",
+        "A2 十选二",
+        "A3 行业加QQQ、债金选三",
+        "A4 十选一",
+        "T1 QQQ趋势与债金切换",
+        "T2 SPY趋势与债金切换",
+        "T3 顺势持高危机β、否则防御",
+        "M1 核心加A1",
+        "M2 核心加T1",
+        "D1和C3按短债利率加0.5%测算融资成本"
+      ],
+      "branch": "trend",
+      "status": "archived"
+    },
+    {
+      "id": "US24",
+      "family": "危机与因子选股",
+      "title": "危机窗口与近期加权",
+      "verdict": "保留",
+      "finding": "W5 选股下次危机平均实际 β 为 0.568，改用中位数为 0.566，但仅 4/7 次胜出。没有替代窗口达到至少 5/7 次胜出的门槛，保留最近五次均值。",
+      "source": "v2/README.md",
+      "methods": [
+        "W5 最近五次均值",
+        "W3 最近三次",
+        "WA 1987年以来全部事件",
+        "WS 仅跌幅至少25%的事件",
+        "WR 半衰期两次的近期加权",
+        "WM 五次中位数",
+        "W0 仅市场β"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "US25",
+      "family": "风险控制",
+      "title": "个股止损与趋势筛选",
+      "verdict": "否决",
+      "finding": "无刹车 D1 回撤 19.6%，加 15% 个股移动止损后为 20.2%，次月不买回也达 20.4%。强制满仓又只买均线上方股票会在熊市过度集中，T1 组合回撤达 28.9%，均不采用。",
+      "source": "v2/README.md",
+      "methods": [
+        "stop_loss 个股15%与25%移动止损",
+        "核心股票回撤10%/5%及15%/7.5%退出与恢复",
+        "trend_selection T1 站上200日线后选低β",
+        "T2 趋势加15%移动止损",
+        "T3 R1止损后次月排除",
+        "T4 仅选6-1收益为正的股票"
+      ],
+      "branch": "risk",
+      "status": "archived"
+    },
+    {
+      "id": "US26",
+      "family": "风险控制",
+      "title": "现金开关与每日趋势刹车",
+      "verdict": "观察",
+      "finding": "现金规则 E2 将回撤从 19.6% 降至 16.3%，但 2015 年后夏普下降。另做频率实验时，BDS 与 BD 回撤同为 14.7%，年切换由 4.4 次降到 2.6 次，BDS 曾采用，后被 V1 替代。",
+      "source": "v2/README.md",
+      "methods": [
+        "cash_rules E1 SPY跌破10月均线则核心股票转短债",
+        "E2 趋势转弱且距高点下跌超过10%",
+        "E3 个股低于200日线留现金",
+        "E4 个股6-1负收益留现金",
+        "B4 四批检查",
+        "BD 每日收盘检查",
+        "BD2 延迟一天交易",
+        "BDS 重新站上10月均线才解除"
+      ],
+      "branch": "risk",
+      "status": "archived"
+    },
+    {
+      "id": "US27",
+      "family": "风险控制",
+      "title": "核心股票波动率刹车",
+      "verdict": "保留",
+      "finding": "2005–2026 年 D1 七成股票核心、轮动四批回测中，V1 相比 BDS 年化从 9.1% 升至 9.4%，回撤从 14.7% 降至 13.4%，夏普 0.98。24 种设置中 17 种同时改善夏普和回撤，保留 V1，但 2022 年慢跌保护较弱。",
+      "source": "v2/README.md",
+      "methods": [
+        "signal_search S1 个股止损后站上50日线买回",
+        "W1 成分股站上200日线比例低于40%退出、高于50%恢复",
+        "W2 趋势回撤或广度触发",
+        "V1 SPY近20日年化波动高于30%时核心股票转现金，低于20%恢复，不动债金和轮动",
+        "V2 趋势回撤或波动触发",
+        "波动窗口、阈值带和成交时点网格"
+      ],
+      "branch": "risk",
+      "status": "archived"
+    },
+    {
+      "id": "US28",
+      "family": "风险控制",
+      "title": "轮动日退与分批买回",
+      "verdict": "观察",
+      "finding": "核心和轮动均分四批、每日混合的近似 D1 下，R4 加 V1 比单用 V1 将回撤从 13.2% 降至 11.5%，年化从 9.5% 降至 9.2%。前段和去疫情夏普略低，尚未做稳健性网格，不替换正式版本。",
+      "source": "v2/README.md",
+      "methods": [
+        "signal_more R4 轮动资产任一收盘跌破10月均线即卖出",
+        "R4 与旧刹车或V1叠加",
+        "E5 解除刹车后20日内分四批买回",
+        "C1 V1叠加个股止损与每日买回检查"
+      ],
+      "branch": "trend",
+      "status": "archived"
+    },
+    {
+      "id": "CN39",
+      "family": "多因子与因子库",
+      "title": "点时价格因子输入审计",
+      "verdict": "输入通过，收益未测",
+      "finding": "固定股票池和四个价格/交易因子有 108 个有效月末，最小横截面 77，四个因子的中位覆盖率均不低于 97.5%；只证明输入可用，不证明因子有 alpha。",
+      "source": "research/CN39.md",
+      "methods": [
+        "点时年度成交额池",
+        "momentum_12_1",
+        "RV60",
+        "downside60",
+        "turnover20"
+      ],
+      "branch": "factor",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN40",
+      "family": "多因子与因子库",
+      "title": "价格因子收益与执行检验",
+      "verdict": "旧池撤出选型",
+      "finding": "CN67 确认 2024 年度池重复计入同一证券。原 20 席月度实验只保留作历史核查，更正对照见 CN68。",
+      "source": "research/CN40.md",
+      "methods": [
+        "POOL20_EW",
+        "MOM20",
+        "LOW_RV20",
+        "LOW_DOWN20",
+        "COMPOSITE20",
+        "三档资金",
+        "双费与延迟压力"
+      ],
+      "branch": "factor",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN41",
+      "family": "数据与交易验证",
+      "title": "执行数据覆盖审计",
+      "verdict": "研究可用，实盘不准入",
+      "finding": "原版股票精确限价覆盖面板 5.28%、CN40 模拟成交 36.18%。合并 CN09、CN10 后为 9.12% 面板、55.28% 成交、18.95% 限价拒单。第一阶段缺口共 5,911 个证券日，后续核查见 CN67。",
+      "source": "research/CN41.md",
+      "methods": [
+        "点时股票面板",
+        "stk_limit 精确覆盖",
+        "板块规则重建交叉验证",
+        "ST manifest 一致性",
+        "外部停牌源与缺行审计"
+      ],
+      "branch": "core",
+      "status": "blocked"
+    },
+    {
+      "id": "CN42",
+      "family": "数据与交易验证",
+      "title": "资金档适配的 ETF/股票混合执行研究",
+      "verdict": "整体 blocked，ETF-only 保留为研究基准",
+      "finding": "ETF-only 年化约 5.2%–5.9%、最大回撤 13.6%–14.9%，仅作资金研究对照。CN44 已撤回百万档股票与混合组收益、回撤和排序作为选型依据，整体 blocked。",
+      "source": "research/CN42.md",
+      "methods": [
+        "资金档独立撮合",
+        "ETF-only",
+        "stock-only",
+        "ETF+stock",
+        "精确限价与估算限价分层"
+      ],
+      "branch": "core",
+      "status": "blocked"
+    },
+    {
+      "id": "CN43",
+      "family": "数据与交易验证",
+      "title": "股票公司行为与复权一致性审计",
+      "verdict": "阻塞股票执行准入",
+      "finding": "全快照 3,512 条公司行为记录中 28 条超过 1% 阈值、15 条超过 10%；600518 事件同时跨缺行情日，无法仅凭当前字段确认口径。先保留异常，不自动回填或修改复权逻辑。",
+      "source": "research/CN43.md",
+      "methods": [
+        "adj_factor/送转/分红关系式",
+        "事件键唯一性",
+        "日历缺口分类",
+        "CN42 订单交叉"
+      ],
+      "branch": "core",
+      "status": "blocked"
+    },
+    {
+      "id": "CN44",
+      "family": "数据与交易验证",
+      "title": "谁在特殊权益发生前实际持有股票？",
+      "verdict": "阻塞股票执行准入",
+      "finding": "27 条路径实际持有 201 个股票事件、8 个 ETF 事件。600518 重整不能把总转增率直接记给账户。受影响 6 条百万档路径均已隔离；新研究在计入异常股份前停止。",
+      "source": "research/CN44.md",
+      "methods": [
+        "前交易日持仓",
+        "事件与路径分母",
+        "ST 拒卖",
+        "公告和 FTShare 交叉核验"
+      ],
+      "branch": "core",
+      "status": "blocked"
+    },
+    {
+      "id": "CN65",
+      "family": "多因子与因子库",
+      "title": "配股不认购时，固定因子与趋势能否过关",
+      "verdict": "否决",
+      "finding": "旧池撤出选型，更正见 CN68。中信、财通两笔配股各命中 18/54 条模拟路径。固定不认购，五个变体均未跨三档资金通过。",
+      "source": "research/CN65.md",
+      "methods": [
+        "配股不认购",
+        "停牌退出",
+        "登记日余额",
+        "三档资金",
+        "未来扰动"
+      ],
+      "branch": "factor",
+      "status": "rejected"
+    },
+    {
+      "id": "CN61",
+      "family": "多因子与因子库",
+      "title": "固定价格因子与市场趋势现金对照是否能通过执行准入",
+      "verdict": "阻塞于股票公司行为数据，尚未进入收益比较",
+      "finding": "原档因 600030.SH 的 -5.64% 复权缺口停止；外部公告补证后，独立回放 CN65 已完成，两笔配股不认购，五种变体均未跨档通过。",
+      "source": "research/CN61.md",
+      "methods": [
+        "固定20席等权",
+        "12-1动量",
+        "低波动",
+        "低下行波动",
+        "Rank合成",
+        "200日均线现金对照",
+        "三档资金",
+        "双倍费与延迟",
+        "未来扰动"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN62",
+      "family": "指数跟踪与交易机制",
+      "title": "国家队压力区代理与宽基 ETF 底仓做 T",
+      "verdict": "保留对照，不准入实盘",
+      "finding": "没有点时国家队申购/持仓事件链，只能测试首次回撤至 252 日高点下方 10% 的价格代理。激活后 50% 底仓加 50% 日线机动相对 CT 只小幅降回撤，年化、夏普和成本后结果变差，不能解释为国家队跟随有效。",
+      "source": "research/CN62.md",
+      "methods": [
+        "510300.SH 固定产品",
+        "252日压力区",
+        "50%永久底仓",
+        "5日均线与200日均线机动仓",
+        "T+1执行",
+        "三档资金",
+        "双倍费用与延迟",
+        "危机窗口"
+      ],
+      "branch": "index",
+      "status": "rejected"
+    },
+    {
+      "id": "CN63",
+      "family": "指数跟踪与交易机制",
+      "title": "ETF-only 月度、季度与半年调仓频率",
+      "verdict": "月度保留，低频否决",
+      "finding": "在不改变 CN45/CN46 目标规则的情况下，季度和半年调仓减少交易但显著扩大回撤并降低年化；1万元 P3 从月度约 5.94%/10.25% 变为季度约 3.25%/17.48%，半年约 4.42%/20.72%。",
+      "source": "research/CN63.md",
+      "methods": [
+        "P0/P3固定规则",
+        "月度/季度/半年",
+        "三档资金",
+        "基础/双费/延迟",
+        "危机窗口",
+        "持有期间目标不重算"
+      ],
+      "branch": "index",
+      "status": "rejected"
+    },
+    {
+      "id": "CN64",
+      "family": "指数跟踪与交易机制",
+      "title": "多宽基 ETF 放量共振能否作为宽基支持代理",
+      "verdict": "同周期对照完成，不进入主策略",
+      "finding": "VP v3 在共同起点与 B/T/CT 使用相同撮合后，1万/10万/100万元档年化 -1.31%/1.07%/1.62%，相对 B 均不占优；较低回撤对应约 22%–24% 平均仓位，主要由现金解释。",
+      "source": "research/INDEX_T.md",
+      "methods": [
+        "60日成交额中位数",
+        "2.0x与2/4共振",
+        "5/200日线",
+        "两日回撤",
+        "整手目标",
+        "T+1边界"
+      ],
+      "branch": "index",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN69",
+      "family": "多因子与因子库",
+      "title": "更正股票池的点时价格因子回测",
+      "verdict": "因子层否决，保留为组合构建基准",
+      "finding": "低下行风险和合成因子比动量与成交额基线更稳，但三档资金下没有同时满足风险、收益和稳健性门槛；万元低回撤主要来自整手约束现金，百万元回撤仍明显过大。",
+      "source": "research/CN69.md",
+      "methods": [
+        "点时股票池",
+        "POOL20_EW",
+        "12-1动量",
+        "低60日波动",
+        "低60日下行波动",
+        "Rank合成",
+        "20席等权",
+        "三档资金",
+        "双倍费用与延迟"
+      ],
+      "branch": "factor",
+      "status": "rejected"
+    },
+    {
+      "id": "CN70",
+      "family": "指数跟踪与交易机制",
+      "title": "ETF 策略实际暴露与现金贡献拆解",
+      "verdict": "诊断通过，CN46/CN21 保留观察",
+      "finding": "CN46:P3 和 CN21:V 的真实回撤明显低于同暴露基准诊断，保护不只是现金；CN60:T 没有同样增量，CN68 股票合成因子仍未满足百万档风险目标。",
+      "source": "research/CN70.md",
+      "methods": [
+        "逐日账户来源校验",
+        "收盘实际暴露",
+        "前一日暴露滞后",
+        "同起点510300可执行基准",
+        "三档资金",
+        "双倍费用与延迟"
+      ],
+      "branch": "index",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN71",
+      "family": "指数跟踪与交易机制",
+      "title": "ETF 资金档整手适配与实际暴露诊断",
+      "verdict": "诊断完成，保留为执行前置门",
+      "finding": "目标权重与真实持仓存在显著差异。万元档 P0/P3 基础情景目标实现率约 76.80%/71.86%，平均现金约 43.22%/52.82%；10万和100万元档也有约 26%–36% 平均现金。不可整手成交的目标没有被自动转投，后续收益和回撤必须按实际账户解释。",
+      "source": "research/CN71.md",
+      "methods": [
+        "信号日到执行日映射",
+        "执行前净值目标金额",
+        "整手持仓重建",
+        "P0/P3",
+        "三档资金",
+        "基础/双费/延迟"
+      ],
+      "branch": "index",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN72",
+      "family": "指数跟踪与交易机制",
+      "title": "低资金防御 ETF 候选是否具备整手与流动性基础",
+      "verdict": "完成筛选，暂不替代原产品",
+      "finding": "按精确 as-of 行情、200 日历史、最近 60 日成交额 P10 和一手预算筛选，1 万元有 15/98 个技术候选，10 万和 100 万元各 64/98 个。城投债、可转债和黄金不能直接等价替代国债；结果只进入后续独立实验。",
+      "source": "research/CN72.md",
+      "methods": [
+        "FTShare ETF 元数据",
+        "精确 as-of 日线",
+        "200 日历史门槛",
+        "成交额 P10",
+        "一手预算",
+        "三档资金"
+      ],
+      "branch": "index",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN73",
+      "family": "数据与交易验证",
+      "title": "新日期 FTShare 快照能否安全接入策略数据层",
+      "verdict": "完整快照阻塞，ETF 增量隔离通过",
+      "finding": "2026-12-23 的六只 ETF 新增 36 行与 2026-12-15 前缀一致，主键和 OHLC 检查通过；511010.SH 的新增非单位复权因子已由 FTShare 公告解释，但现金到账日在除息日之后。完整快照仍在股票分红的 34 组冲突中停止，旧开发集没有被覆盖。",
+      "source": "research/CN73.md",
+      "methods": [
+        "FTShare 完整交易日核验",
+        "ETF 原始行情前缀哈希比较",
+        "逐日复权因子核对",
+        "股票公司行为冲突审计",
+        "不可覆盖快照规则"
+      ],
+      "branch": "core",
+      "status": "blocked"
+    },
+    {
+      "id": "CN74",
+      "family": "指数跟踪与交易机制",
+      "title": "防御 ETF 候选能否建立独立、连续的历史输入档案",
+      "verdict": "输入冻结完成，尚未进入收益比较",
+      "finding": "四个事前指定候选均可从 FTShare 读取并通过连续行情、OHLC、成交和复权因子检查；固定50/50回放显示万元档仍受整手约束，城投债和可转债的信用/权益风险不能被标记为国债或现金，正式 P0/P3 快照未改变。",
+      "source": "research/CN74.md",
+      "methods": [
+        "事前固定四个候选",
+        "FTShare 元数据和交易日历",
+        "逐产品首个交易日连续覆盖",
+        "OHLC、成交和主键检查",
+        "逐日复权因子检查",
+        "正式快照隔离"
+      ],
+      "branch": "index",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN75",
+      "family": "指数跟踪与交易机制",
+      "title": "三档资金下防御腿是否按可执行性自适应",
+      "verdict": "固定回放完成，暂不进入正式策略",
+      "finding": "固定50/25/25回放确认了资金适配差异：万元档平均现金约28.9%，百万元档约0.8%；但百万元档最大回撤仍约19%，资本规则没有消除股票腿主导的回撤。",
+      "source": "research/CN75.md",
+      "methods": [
+        "三档资金",
+        "一手预算门",
+        "国债与黄金属性分离",
+        "现金保留规则",
+        "正常/双费/延迟情景"
+      ],
+      "branch": "index",
+      "status": "candidate"
+    },
+    {
+      "id": "CN76",
+      "family": "指数跟踪与交易机制",
+      "title": "股票预算与趋势现金门能否改善防御组合",
+      "verdict": "固定变体和非 COVID holdout 已回放，仍非正式准入",
+      "finding": "2023-01-01 至 2026-12-15 的固定 holdout 中，EQ25 的百万档年化约9.04%、最大回撤约20.18%；GATE50 的最大回撤约15.74%但相对 benchmark 年化略负。所有变体使用月末信号、下一交易日成交，不搜索参数，现金贡献单独解释。",
+      "source": "research/CN76.md",
+      "methods": [
+        "25/50/75%股票预算",
+        "十个月均线现金门",
+        "国债 ETF",
+        "黄金 ETF",
+        "整手撮合",
+        "正常/双费/延迟情景",
+        "危机窗口"
+      ],
+      "branch": "index",
+      "status": "candidate"
+    },
+    {
+      "id": "CN77",
+      "family": "指数跟踪与交易机制",
+      "title": "动态逆波动配权能否改善固定防御组合",
+      "verdict": "组件测试完成，保留探索记录",
+      "finding": "固定 252 交易日逆波动规则在百万档把平均股票暴露降到约7.9%，最大回撤约3.0%，但国债暴露约79.1%；一万元档平均现金约84%。低回撤主要来自债券和整手现金，收益不足以成为正式策略。",
+      "source": "research/CN77.md",
+      "methods": [
+        "事前固定252日窗口",
+        "月末逆波动",
+        "三档资金",
+        "整手撮合",
+        "双倍费用与延迟",
+        "早晚期与去2020",
+        "危机窗口"
+      ],
+      "branch": "index",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN78",
+      "family": "指数跟踪与交易机制",
+      "title": "显式股票风险预算能否修正全组合逆波动的债券主导",
+      "verdict": "完成诊断，未进入正式策略",
+      "finding": "RB25/RB50 的低回撤仍主要由约68%–81%国债和现金解释；RB75 在百万档约4.60%年化、11.88%最大回撤，仍没有形成健康的收益/风险 trade-off。整手限制使万元档现金占61%–86%。",
+      "source": "research/CN78.md",
+      "methods": [
+        "事前固定25/50/75预算",
+        "252日波动",
+        "月末信号",
+        "整手撮合",
+        "正常/双费/延迟",
+        "实际暴露归因",
+        "危机窗口"
+      ],
+      "branch": "index",
+      "status": "rejected"
+    },
+    {
+      "id": "CN79",
+      "family": "指数跟踪与交易机制",
+      "title": "独立 ETF 状态/趋势机制能否改善三 ETF 固定组合",
+      "verdict": "完成诊断，未进入正式策略",
+      "finding": "ABS10 在百万档约2.99%年化、13.49%最大回撤，但平均现金约31.8%；REL12_TOP2 约6.58%年化、21.25%最大回撤。相对强弱提高收益但未满足防御目标，绝对趋势的低回撤主要由现金解释。",
+      "source": "research/CN79-plan.md",
+      "methods": [
+        "事前固定10个月绝对趋势",
+        "事前固定12个月相对强弱",
+        "月末信号次日执行",
+        "三档资金",
+        "正常/双费/延迟",
+        "整手撮合",
+        "非COVID与危机窗口"
+      ],
+      "branch": "index",
+      "status": "rejected"
+    },
+    {
+      "id": "CN80",
+      "family": "指数跟踪与交易机制",
+      "title": "六 ETF 动量与广度门能否改善固定等权",
+      "verdict": "完成诊断，拒绝进入正式策略",
+      "finding": "DUAL6 在百万档约5.28%年化、23.03%最大回撤、平均现金36.3%，不如六 ETF 等权控制的5.71%年化、20.88%最大回撤。三档资金下结论一致，广度门没有改善收益/回撤 trade-off。",
+      "source": "research/CN80.md",
+      "methods": [
+        "事前固定6个月动量",
+        "六 ETF 广度门",
+        "前三等权",
+        "月末信号次日执行",
+        "三档资金",
+        "正常/双费/延迟",
+        "非COVID与危机窗口"
+      ],
+      "branch": "index",
+      "status": "rejected"
+    },
+    {
+      "id": "CN81",
+      "family": "指数跟踪与交易机制",
+      "title": "市场级风险刹车能否在六 ETF 组合中降低回撤",
+      "verdict": "完成诊断，保留为风险控制组件",
+      "finding": "MARKET_BRAKE 在百万档约3.05%年化、14.84%最大回撤、平均现金48.7%；相对六 ETF 等权控制少赚约2.7个百分点年化。刹车有效但机会成本很高，不作为独立收益策略。",
+      "source": "research/CN81.md",
+      "methods": [
+        "事前固定510300市场门",
+        "10个月均线",
+        "六 ETF 等权控制",
+        "月末信号次日执行",
+        "三档资金",
+        "正常/双费/延迟",
+        "非COVID与危机窗口"
+      ],
+      "branch": "index",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN82",
+      "family": "指数跟踪与交易机制",
+      "title": "无杠杆波动率预算能否改善六 ETF 等权",
+      "verdict": "初步候选，等待稳健性与前瞻观察",
+      "finding": "VOL12_60 在10万/100万档略优于等权，但1万档受整手约束反而更差；百万档约5.95%年化、19.60%最大回撤、平均现金12.6%，不是稳定的危机保护，尚未准入正式策略。",
+      "source": "research/CN82.md",
+      "methods": [
+        "事前固定60交易日波动窗口",
+        "12%目标波动率",
+        "无杠杆仓位缩放",
+        "六 ETF 等权控制",
+        "月末信号次日执行",
+        "三档资金",
+        "正常/双费/延迟",
+        "非COVID与危机窗口"
+      ],
+      "branch": "index",
+      "status": "candidate"
+    },
+    {
+      "id": "CN83",
+      "family": "指数跟踪与交易机制",
+      "title": "固定动量前三选择叠加波动预算能否改善防御",
+      "verdict": "初步候选，现金贡献待拆分",
+      "finding": "CN83 在百万档约5.47%年化、12.59%最大回撤，优于 CN82 控制的5.95%年化、19.60%最大回撤中的回撤；但平均现金约51.6%，收益优势不明显，不能直接称为 alpha。",
+      "source": "research/CN83.md",
+      "methods": [
+        "复用CN80固定六个月动量与广度门",
+        "固定前三资产",
+        "复用CN82固定60日/12%波动预算",
+        "无杠杆",
+        "月末信号次日执行",
+        "三档资金",
+        "正常/双费/延迟",
+        "非COVID与危机窗口"
+      ],
+      "branch": "index",
+      "status": "candidate"
+    },
+    {
+      "id": "CN84",
+      "family": "指数跟踪与交易机制",
+      "title": "两个候选 ETF 策略的固定 50/50 融合是否分散共同回撤",
+      "verdict": "完成诊断，保留固定组合对照",
+      "finding": "固定50/50初始资本把百万档回撤从 CN82 的19.60%降到14.58%，但年化仅为5.72%，不超过成员策略；双费/延迟下回撤约15.10%/15.09%，收益与保护主要是两条相关路径和现金的平均，不是新 alpha。",
+      "source": "research/CN84.md",
+      "methods": [
+        "固定50/50初始资本",
+        "CN82/CN83逐日账户",
+        "不再平衡子策略",
+        "三档资金",
+        "正常/双费/延迟",
+        "同起点510300 benchmark",
+        "非COVID与危机窗口"
+      ],
+      "branch": "index",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN85",
+      "family": "多因子与因子库",
+      "title": "路线 B 股票收益回测集中准入 Gate",
+      "verdict": "阻塞",
+      "finding": "身份、公告可见时间、公司行为和持有人权益四道门已集中到失败关闭的 route_b_gate.py，并接入 price_factor_backtest。当前快照仍为 blocked；旧 CN40 结果保留为历史档案，不构成新的收益证据。",
+      "source": "research/CN85.md",
+      "methods": [
+        "identity_gate",
+        "CN43 公司行为审计",
+        "CN44 持有人权益审计",
+        "回测前失败关闭",
+        "不修改历史输出"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN86",
+      "family": "多因子与因子库",
+      "title": "CN40 实际涉券范围的数据覆盖审计",
+      "verdict": "审计完成，收益仍阻塞",
+      "finding": "384 个 CN40 涉券代码中，107 个无本层已知阻塞、252 个因精确限价缺失需隔离、25 个命中身份或公司行为阻塞。admit 只代表进入下一层审计，不是股票回测准入。",
+      "source": "research/CN86.md",
+      "methods": [
+        "固定 CN40 涉券集合",
+        "代码变更覆盖",
+        "CN43/CN44 事件覆盖",
+        "精确限价覆盖",
+        "输入哈希",
+        "不改历史数据"
+      ],
+      "branch": "factor",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN87",
+      "family": "多因子与因子库",
+      "title": "CN40 涉券身份与公司行为事件证据账本",
+      "verdict": "审计完成，收益仍阻塞",
+      "finding": "384 个涉券代码生成 79,568 行事件证据；所有事件 available_at 仍为空，旧新代码未合并。账本只作为审计入口，不自动解除 Route-B 数据门。",
+      "source": "research/CN87.md",
+      "methods": [
+        "固定 CN40 涉券集合",
+        "身份/公告/复权/分红/ST/停牌/配股/股份变更",
+        "输入哈希",
+        "保留原始日期",
+        "不推断 available_at"
+      ],
+      "branch": "factor",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN88",
+      "family": "多因子与因子库",
+      "title": "高风险公司行为官方公告候选目录",
+      "verdict": "补证入口完成，收益仍阻塞",
+      "finding": "CN44 的 15 个大事件中 8 个有固定 14 日窗口内的交易所官方 PDF URL 候选；候选不证明公告可见时间、持有人资格、到账日或可卖日。",
+      "source": "research/CN88.md",
+      "methods": [
+        "CN44 大事件",
+        "FTShare dividends ann_url",
+        "固定14日窗口",
+        "交易所官方域名",
+        "不下载正文",
+        "不生成 available_at"
+      ],
+      "branch": "factor",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN89",
+      "family": "多因子与因子库",
+      "title": "Route B 权益与身份证据整理层",
+      "verdict": "审计完成，收益仍阻塞",
+      "finding": "CN44 的 15 个大事件、固定 10 组身份样本和现有 FTShare/free 数据共整理 9,281 行证据；available_at 与账户分配股数仍为空，旧新代码不自动合并。",
+      "source": "research/CN89.md",
+      "methods": [
+        "统一证据字段",
+        "source SHA-256",
+        "date-only 不推断可见时间",
+        "rights/share_change 不自动入账",
+        "固定身份样本",
+        "失败关闭"
+      ],
+      "branch": "factor",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN90",
+      "family": "多因子与因子库",
+      "title": "外部因子引擎接入边界审计",
+      "verdict": "审计完成，暂不直接接入",
+      "finding": "factorlab 的日线读取、因子计算、质量检查和因果性检查可作为未来因子层对照；但它不提供完整 available_at、供应商版本、身份连续性或个人公司行为权益证据。",
+      "source": "research/CN90.md",
+      "methods": [
+        "只读源码审计",
+        "字段盘点",
+        "全天日线泄露检查",
+        "因果检查边界",
+        "manifest 接入要求",
+        "不运行收益回测"
+      ],
+      "branch": "factor",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN91",
+      "family": "多因子与因子库",
+      "title": "官方公告正文响应探针",
+      "verdict": "证据不完整，继续阻塞",
+      "finding": "CN88 的 9 个官方 URL 候选中 5 个返回可验证 PDF，4 个返回交易所 HTML；响应哈希可复核，但不能证明历史可见性、available_at 或持有人权益。",
+      "source": "research/CN91.md",
+      "methods": [
+        "白名单域名",
+        "HTTP 只读探针",
+        "PDF 魔数检查",
+        "响应哈希",
+        "失败关闭",
+        "不运行收益回测"
+      ],
+      "branch": "factor",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN92",
+      "family": "风险预算与防御",
+      "title": "A 线候选的年度依赖检验",
+      "verdict": "未通过稳定性 Gate，保留为诊断",
+      "finding": "CN82 的收益和回撤方向不稳定；CN83 在 36 个资金档、情景和分段比较中全部降低回撤，但只有 7 个年化更高，不能称稳定 alpha。",
+      "source": "research/CN92.md",
+      "methods": [
+        "固定配对",
+        "三档资金",
+        "双费/延迟",
+        "逐年剔除",
+        "固定危机窗口",
+        "只读账户日账",
+        "不重训"
+      ],
+      "branch": "risk",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN93",
+      "family": "多因子与因子库",
+      "title": "Route B 公告 URL 的历史存档可见性补充",
+      "verdict": "无新增可见性证据，继续阻塞",
+      "finding": "5 个已验证 PDF URL 均未在 Internet Archive CDX 中找到历史捕获；这不能证明当时不可见，也不能生成 available_at。",
+      "source": "research/CN93.md",
+      "methods": [
+        "Wayback CDX",
+        "固定 URL 清单",
+        "只读补充证据",
+        "不推断 available_at",
+        "失败关闭"
+      ],
+      "branch": "factor",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN94",
+      "family": "多因子与因子库",
+      "title": "600518 康美重整权益闭环",
+      "verdict": "持有人权益未闭环，继续阻塞",
+      "finding": "公告已确认登记日、除权日、上市日和总量分配口径，但缺少个人账户到账股数、到账日、可卖日和尾数处理证据；不得把总转增比例直接用于个股收益回测。",
+      "source": "research/CN94.md",
+      "methods": [
+        "固定证券事件",
+        "公司行为字段核对",
+        "持仓穿透",
+        "公告证据",
+        "到账/可卖日 Gate",
+        "不修改收益",
+        "失败关闭"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN99",
+      "family": "风险预算与防御",
+      "title": "资本自适应整手 ETF 执行对照",
+      "verdict": "执行诊断完成，不升级正式策略",
+      "finding": "对 8 个既有 Route A ETF 规则比较严格目标与资本自适应整手执行，差异几乎集中在 1 万元档；自适应减少部分被动现金，但 D/H 的收益提升伴随更高回撤和换手，不能解释成 alpha。",
+      "source": "research/CN99.md",
+      "methods": [
+        "固定月末信号",
+        "信号日收盘整手资格",
+        "三档资金",
+        "双费/延迟情景",
+        "simulate/reconcile 对账",
+        "曲线指纹",
+        "不改正式策略"
+      ],
+      "branch": "risk",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN100",
+      "family": "多因子与因子库",
+      "title": "Route B 逐字段数据准入缺口审计",
+      "verdict": "数据门仍阻塞，不运行股票收益回测",
+      "finding": "对 CN40 的 384 个证券拆解点时可得性、身份连续性和公司行为字段：9,772 条事件缺少 available_at，25 个证券被阻塞，252 个只能隔离。Gate 保持 fail-closed。",
+      "source": "research/CN100.md",
+      "methods": [
+        "冻结输入",
+        "事件级 available_at 统计",
+        "代码区间检查",
+        "公司行为字段检查",
+        "历史涨跌停覆盖",
+        "样本保留",
+        "不修复不回测"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN101",
+      "family": "多因子与因子库",
+      "title": "本机 FTShare Route B 数据源覆盖审计",
+      "verdict": "目录可用但历史点时证据不足，继续阻塞",
+      "finding": "本机 catalog 有近期行情、基本面和快照表，但行情从 2021-02-25、基本面点时期间从 20261012、证券状态从 20260714，不能覆盖 Route B 历史，也不证明公告可见性、持有人权益或经济证券连续性。",
+      "source": "research/CN101.md",
+      "methods": [
+        "只读 SQLite",
+        "表级覆盖统计",
+        "日期范围核验",
+        "字段语义检查",
+        "不推断 available_at",
+        "不运行收益回测"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN102",
+      "family": "多因子与因子库",
+      "title": "免费 Route B 补证源能力审计",
+      "verdict": "补证能力已登记，收益仍阻塞",
+      "finding": "AKShare/Eastmoney 文件可以补配股与股本变动的公司层事件；BaoStock 文件尚未生成。所有来源都不能自动证明历史 available_at、个人持有人权益或经济证券连续性，Route B 不放行。",
+      "source": "research/CN102.md",
+      "methods": [
+        "只读 Parquet schema",
+        "行数与 SHA-256",
+        "provider/role 能力矩阵",
+        "缺失/损坏失败关闭",
+        "不推断 available_at",
+        "不运行收益回测"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN103",
+      "family": "多因子与因子库",
+      "title": "BaoStock 固定身份样本探针",
+      "verdict": "发现代码级回填风险，继续阻塞",
+      "finding": "旧/新代码覆盖不对称，000022.SZ 与 001872.SZ 返回完全相同的历史价格序列；600849.SH 与 601313.SH 旧代码无行而新代码有行。BaoStock 可补字段，但不能证明经济证券连续性。",
+      "source": "research/CN103.md",
+      "methods": [
+        "固定身份样本",
+        "短窗口只读查询",
+        "零行保留",
+        "旧/新序列对比",
+        "不自动合并代码",
+        "不运行收益回测"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN105",
+      "family": "多因子与因子库",
+      "title": "BaoStock 历史日线与复权字段能力探针",
+      "verdict": "可做代码级交叉核验，继续阻塞",
+      "finding": "BaoStock 对固定样本返回部分完整日线、ST/停牌字段和部分复权因子，旧/新代码覆盖不对称；历史证券列表混入指数，不能证明 available_at、持有人权益或经济证券连续性。",
+      "source": "research/CN105.md",
+      "methods": [
+        "固定代码样本",
+        "固定历史窗口",
+        "复权参数 1/2/3",
+        "历史证券列表",
+        "保留零行",
+        "不自动合并",
+        "不运行收益回测"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN104",
+      "family": "多因子与因子库",
+      "title": "AKShare 公告索引与正文可见性探针",
+      "verdict": "仅有日期和动态页面，继续阻塞",
+      "finding": "AKShare 返回公告标题、整日日期和 URL，但没有可验证的时分秒、原始 PDF 或修订链；URL 返回动态 HTML 壳，不能生成历史 available_at。",
+      "source": "research/CN104.md",
+      "methods": [
+        "固定证券/窗口",
+        "字段精度检查",
+        "HTTP 只读检查",
+        "Content-Type/响应头",
+        "不推断 available_at",
+        "不运行收益回测"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN106",
+      "family": "多因子与因子库",
+      "title": "FTShare report_announcement_list 证券过滤契约探针",
+      "verdict": "过滤契约未验证，继续阻塞",
+      "finding": "stock_code 返回 0 条，sec_code、trade_code 和无过滤返回同一批 2,129 条结果且首 20 条没有目标证券；SDK 转发未知参数不等于服务端过滤生效。",
+      "source": "research/CN106.md",
+      "methods": [
+        "固定日期/证券",
+        "四种参数变体",
+        "返回代码集合校验",
+        "日期范围校验",
+        "不推断 available_at",
+        "不运行收益回测"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN107",
+      "family": "多因子与因子库",
+      "title": "FTShare 固定身份样本覆盖探针",
+      "verdict": "覆盖不足，继续阻塞",
+      "finding": "本机 catalog 对固定 20 个旧/新代码仅 1 个代码有行情行、0 个代码有证券状态行；available_at、持有人权益和经济证券连续性均未证明。探针只读且不合并代码，Route B Gate 保持关闭。",
+      "source": "research/CN107.md",
+      "methods": [
+        "只读 SQLite",
+        "固定 10 对样本",
+        "代码后缀候选",
+        "零行保留",
+        "字段覆盖统计",
+        "不推断身份",
+        "不运行收益回测"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN108",
+      "family": "多因子与因子库",
+      "title": "FTShare 公告时间窗口与字段契约复核",
+      "verdict": "接口边界不可靠，继续阻塞",
+      "finding": "固定请求 600518.SH 的 2021-12 窗口时，market_announcements 返回 23 行且仅有日期精度；stock_announcements 返回 2026-01-05 至 2026-12-19 的 77 行，未遵守请求窗口。available_at 与持有人权益仍未证明。",
+      "source": "research/CN108.md",
+      "methods": [
+        "固定证券/窗口",
+        "双入口对照",
+        "实际日期范围校验",
+        "时间精度检查",
+        "不推断 available_at",
+        "不运行收益回测"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN109",
+      "family": "多因子与因子库",
+      "title": "FTShare 公司股本与公开股东变更字段契约",
+      "verdict": "公司/公开股东记录不能证明个人权益，继续阻塞",
+      "finding": "固定请求 600518.SH、2021-12-15：stock_share 返回公司股本快照；stock_share_chg 返回公开股东增减持记录。两者均没有账户、到账、结算、可卖或 available_at 字段，不能修复个人持仓账本或进入股票回测。",
+      "source": "research/CN109.md",
+      "methods": [
+        "固定证券/日期",
+        "stock_share 与 stock_share_chg 对照",
+        "字段分类",
+        "公司层与账户层分离",
+        "不推断 holder entitlement",
+        "不运行收益回测"
+      ],
+      "branch": "factor",
+      "status": "blocked"
+    },
+    {
+      "id": "CN110",
+      "family": "多因子与因子库",
+      "title": "因子决策时点合约加固",
+      "verdict": "输入时序检查通过，但 Route B 继续阻塞",
+      "finding": "新增程序化合约：特征日期不得晚于决策日，执行日必须晚于信号日，未来标签不得复用为特征。冻结面板检查为 0 个无效日期、0 个未来特征行；该结果不证明公告可见性、证券连续性或账户权益。",
+      "source": "research/CN110.md",
+      "methods": [
+        "decision_cutoff_contract",
+        "同日/未来特征单元测试",
+        "未来标签重用拒绝",
+        "冻结面板时点审计",
+        "不运行收益回测"
+      ],
+      "branch": "factor",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN111",
+      "family": "多因子与因子库",
+      "title": "因子元数据时点合约",
+      "verdict": "方法时点契约已补齐，数据准入继续阻塞",
+      "finding": "外部注册表没有直接携带 signal_timing、execution_timing、label_policy，但主仓库以注册表 SHA-256 绑定的显式映射覆盖全部 34 个因子。该映射是研究方法契约，不是 available_at 证据。",
+      "source": "research/CN111.md",
+      "methods": [
+        "factor registry metadata audit",
+        "signal/execution/label policy check",
+        "缺字段拒绝默认补值",
+        "CN110 日期合约复用",
+        "不运行收益回测"
+      ],
+      "branch": "factor",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN112",
+      "family": "多因子与因子库",
+      "title": "预注册因子评估合同",
+      "verdict": "评价范围已固定，Route B 继续阻塞",
+      "finding": "固定 20180131–20261215、三档资金、base/stress/delay、full/early/late/ex_covid/holdout 和五个危机窗口；程序拒绝缺少窗口、错误资金档或空危机表。该合同只固定比较方法，不产生收益结论。",
+      "source": "research/CN112.md",
+      "methods": [
+        "pre-registered evaluation contract",
+        "资金档与成本情景隔离",
+        "危机窗口固定",
+        "malformed contract fail-closed",
+        "不运行收益回测"
+      ],
+      "branch": "factor",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN115",
+      "family": "趋势与轮动",
+      "title": "CN83 的现金贡献与动量选择贡献能否分离",
+      "verdict": "诊断完成，不升级为策略",
+      "finding": "暴露匹配控制组证明 CN83 的低回撤主要来自低暴露和现金；动量前三有小幅选择增量，但长期收益没有超过满仓六 ETF 控制组。",
+      "source": "research/CN115.md",
+      "methods": [
+        "CN83 原样复用",
+        "前一交易日实际暴露匹配",
+        "六 ETF 满仓等权控制",
+        "三档资金",
+        "base/stress/delay",
+        "early/late/ex2020",
+        "2023 holdout",
+        "逐日归因对账"
+      ],
+      "branch": "trend",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN116",
+      "family": "多因子与因子库",
+      "title": "Route B 证据表是否提供可用的 available_at",
+      "verdict": "字段审计完成，Route B 继续阻塞",
+      "finding": "六张 FTShare 外部证据表均没有显式 available_at 字段，固定十对身份样本可以匹配代码变更行，但无法证明历史决策时点可见性。",
+      "source": "research/CN116.md",
+      "methods": [
+        "固定六张 Parquet 表",
+        "文件 SHA-256",
+        "时间字段矩阵",
+        "十对固定身份样本",
+        "不以 effective_at 或 announcement_time 替代 available_at",
+        "失败关闭"
+      ],
+      "branch": "factor",
+      "status": "diagnostic"
+    }
+  ],
+  "experiments": [
+    {
+      "id": "CN107",
+      "branch": "factor",
+      "status": "blocked",
+      "route_refs": [
+        "CN107"
+      ],
+      "plan_file": "research/CN107-plan.md",
+      "result_file": "research/CN107.md",
+      "depends_on": [
+        "CN101",
+        "CN103",
+        "CN106"
+      ],
+      "data_snapshot": "本机 FTShare catalog market.sqlite3 and fixed 10-pair identity sample",
+      "decision": "Local FTShare rows are coverage evidence only; they do not prove historical identity, available_at, holder entitlement or economic-security continuity. Keep Route B blocked.",
+      "next_action": "Do not run stock return, Barra, optimizer, ML or Swan Beta comparisons until an independent historical identity and visibility chain exists.",
+      "stop_condition": "Never merge old/new codes from code suffixes or recent market rows; stop source expansion if the catalog cannot supply the missing historical evidence."
+    },
+    {
+      "id": "CN14",
+      "branch": "core",
+      "status": "forward_locked",
+      "route_refs": [
+        "CN14"
+      ],
+      "plan_file": "research/CN14.md",
+      "result_file": "research/CN14.md",
+      "depends_on": [],
+      "data_snapshot": "CN14 locked ETF snapshot and source hashes",
+      "decision": "Forward observation only; not approved for live trading.",
+      "next_action": "Keep the lock intact while testing pre-registered successors.",
+      "stop_condition": "Missing month, broken source chain, or unreproducible target invalidates the record."
+    },
+    {
+      "id": "CN29",
+      "branch": "factor",
+      "status": "rejected",
+      "route_refs": [
+        "CN29"
+      ],
+      "plan_file": null,
+      "result_file": "research/CN29.md",
+      "depends_on": [],
+      "data_snapshot": "Historical A-share research snapshot used by CN29",
+      "decision": "Swan beta has no stable independent ordinary-month increment; keep as research feature only.",
+      "next_action": "Do not use Swan beta as a standalone selection or risk constraint.",
+      "stop_condition": "Reopen only with a new point-in-time crisis history and a new protocol."
+    },
+    {
+      "id": "CN30",
+      "branch": "dividend",
+      "status": "blocked",
+      "route_refs": [
+        "CN30"
+      ],
+      "plan_file": "research/CN30-plan.md",
+      "result_file": "research/CN30.md",
+      "depends_on": [],
+      "data_snapshot": "FTShare dividend audit snapshot and 34 implementation notices in research/dividend_notices.csv",
+      "decision": "Do not admit the individual dividend factor until event identity and visibility are repaired.",
+      "next_action": "Obtain announcement-time and revision-chain fields before constructing a factor.",
+      "stop_condition": "No historical version chain means no point-in-time dividend backtest."
+    },
+    {
+      "id": "CN31",
+      "branch": "core",
+      "status": "blocked",
+      "route_refs": [
+        "CN31"
+      ],
+      "plan_file": null,
+      "result_file": "research/CN31.md",
+      "depends_on": [],
+      "data_snapshot": "FTShare current list plus historical name and pool evidence",
+      "decision": "Current full-market names cannot be backfilled into history.",
+      "next_action": "Build point-in-time security master and membership history.",
+      "stop_condition": "Do not run historical full-market stock selection without historical membership."
+    },
+    {
+      "id": "CN32",
+      "branch": "core",
+      "status": "candidate",
+      "route_refs": [
+        "CN32"
+      ],
+      "plan_file": "research/CN32-plan.md",
+      "result_file": "research/CN32.md",
+      "depends_on": [],
+      "data_snapshot": "Frozen historical stock and price snapshot",
+      "decision": "Seat count must be decided after lot-aware execution, not forced by an optimizer.",
+      "next_action": "Keep capital-specific lot-aware sizing in every strategy branch.",
+      "stop_condition": "Any strategy that reports theoretical seats without actual lots is not comparable."
+    },
+    {
+      "id": "CN33",
+      "branch": "core",
+      "status": "audited",
+      "route_refs": [
+        "CN33"
+      ],
+      "plan_file": "research/CN33-plan.md",
+      "result_file": "research/CN33.md",
+      "depends_on": [
+        "CN32"
+      ],
+      "data_snapshot": "FTShare ETF candidate audit snapshot",
+      "decision": "Candidate pool must be filtered for lot cost and liquidity; government bond ETFs are not a default 10k cash substitute.",
+      "next_action": "See CN49: reference-calendar truncation, class identity and fee flags. No forward admission.",
+      "stop_condition": "Do not expand the pool from post-hoc performance or current surviving products."
+    },
+    {
+      "id": "CN38",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": [
+        "CN38"
+      ],
+      "plan_file": "research/CN38-plan.md",
+      "result_file": "research/CN38.md",
+      "depends_on": [
+        "CN36",
+        "CN37"
+      ],
+      "data_snapshot": "CN14 locked 20261215 ETF snapshot",
+      "decision": "P3 is locked as a forward-observation candidate; P1 is diagnostic only and no rule is live-approved.",
+      "next_action": "See CN45 for retrospective pool membership and corrected exposures. Do not promote to live.",
+      "stop_condition": "Do not add products or parameters after seeing pool results."
+    },
+    {
+      "id": "CN37",
+      "branch": "core",
+      "status": "audited",
+      "route_refs": [
+        "CN37"
+      ],
+      "plan_file": "research/CN37-plan.md",
+      "result_file": "research/CN37.md",
+      "depends_on": [
+        "CN33",
+        "CN35"
+      ],
+      "data_snapshot": "CN33 ETF audit CSV from 20261215 snapshot",
+      "decision": "CN37-v1 passed its fixed data, liquidity and lot-budget audit; it is a research boundary, not strategy admission.",
+      "next_action": "Historical replication only. CN49 identified six missing reference days in CN33.",
+      "stop_condition": "Do not add products or alter thresholds after seeing strategy returns."
+    },
+    {
+      "id": "CN36",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": [
+        "CN36"
+      ],
+      "plan_file": "research/CN36-plan.md",
+      "result_file": "research/CN36.md",
+      "depends_on": [
+        "CN33",
+        "CN34",
+        "CN35"
+      ],
+      "data_snapshot": "CN14 locked 20261215 ETF snapshot",
+      "decision": "C2 rejected; C1/C3 remain defensive observation controls, and no rule is admitted as live strategy.",
+      "next_action": "Keep C1/C3 out of tuning; use new forward months or a new freeze for any re-test.",
+      "stop_condition": "Do not add parameter variants after results are observed."
+    },
+    {
+      "id": "CN35",
+      "branch": "core",
+      "status": "audited",
+      "route_refs": [
+        "CN35"
+      ],
+      "plan_file": "research/CN35-plan.md",
+      "result_file": "research/CN35.md",
+      "depends_on": [
+        "CN33",
+        "CN34"
+      ],
+      "data_snapshot": "Registry metadata only; no new market data",
+      "decision": "Adopt the registry and common evidence contract before admitting new strategy branches.",
+      "next_action": "Use the registry for the next pre-registered ETF state-rule experiment.",
+      "stop_condition": "Any experiment without complete metadata, dependencies, and evidence gates cannot enter the workbench."
+    },
+    {
+      "id": "CN34",
+      "branch": "trend",
+      "status": "audited",
+      "route_refs": [
+        "CN34"
+      ],
+      "plan_file": "research/CN34-plan.md",
+      "result_file": "research/CN34.md",
+      "depends_on": [
+        "CN33"
+      ],
+      "data_snapshot": "CN14 locked 20261215 ETF snapshot",
+      "decision": "V is a defensive baseline, not a proven return-enhancing strategy; do not promote it as alpha.",
+      "next_action": "Test a small fixed pool and pre-registered market-state cash rules.",
+      "stop_condition": "Stop tuning rotation or volatility windows when gains are explained by lower exposure, one year, or one asset."
+    },
+    {
+      "id": "CN39",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": [
+        "CN39"
+      ],
+      "plan_file": "research/CN39-plan.md",
+      "result_file": "research/CN39.md",
+      "depends_on": [
+        "CN35"
+      ],
+      "data_snapshot": "20261215 frozen FTShare stock panel",
+      "decision": "Price/trading factor inputs are admitted to a separate return test; no alpha conclusion is made.",
+      "next_action": "Register CN40 with fixed future labels, costs, delay, lot and limit rules before measuring returns.",
+      "stop_condition": "Do not add financial fields or tune factor windows until announcement timing and revision history are available."
+    },
+    {
+      "id": "CN40",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": [
+        "CN40"
+      ],
+      "plan_file": "research/CN40-plan.md",
+      "result_file": "research/CN40.md",
+      "depends_on": [
+        "CN39",
+        "CN35"
+      ],
+      "data_snapshot": "20261215 frozen FTShare stock panel",
+      "decision": "Retired from selection: CN67 found duplicate security identities in the 2024 pool.",
+      "next_action": "Use CN68 for corrected historical comparisons only.",
+      "stop_condition": "Do not tune factor windows, seat count, or optimizer after seeing these results; register a new experiment first."
+    },
+    {
+      "id": "CN41",
+      "branch": "core",
+      "status": "blocked",
+      "route_refs": [
+        "CN41"
+      ],
+      "plan_file": "research/CN41-plan.md",
+      "result_file": "research/CN41.md",
+      "depends_on": [
+        "CN40",
+        "CN35"
+      ],
+      "data_snapshot": "20261215 frozen FTShare stock panel and CN40 orders",
+      "decision": "ST timing is consistent and the board-rule estimator matches all available non-ST exact stock-limit rows, but exact historical stock-limit coverage is insufficient for full execution admission.",
+      "next_action": "Keep the estimate explicitly labeled and test capital-adaptive ETF/stock mixtures; supplement exact stock limits only where the selected strategy needs them.",
+      "stop_condition": "Do not call the execution layer fully historical or live-eligible until exact coverage or an independently audited reconstruction covers the relevant trades."
+    },
+    {
+      "id": "CN42",
+      "branch": "core",
+      "status": "blocked",
+      "route_refs": [
+        "CN42"
+      ],
+      "plan_file": "research/CN42-plan.md",
+      "result_file": "research/CN42.md",
+      "depends_on": [
+        "CN32",
+        "CN33",
+        "CN35",
+        "CN37",
+        "CN41"
+      ],
+      "data_snapshot": "20261215 frozen FTShare ETF and historical stock panel",
+      "decision": "The three fixed comparisons and stress scenarios reconcile at all capital levels. ETF-only is the stable research baseline; stock-only and mixed remain blocked by high drawdown, passive cash from lots, incomplete stock limit history, and unresolved general corporate-action evidence. The CN42-selected holding gap disappeared after fixing ST liquidation semantics.",
+      "next_action": "Repair or isolate stock corporate-action and exact-limit coverage before testing trend, factor, or multi-strategy fusion; keep ETF-only as the capital-adaptive control.",
+      "stop_condition": "Do not alter pools, seat rules, ratios or costs after seeing results; stop if the mixed increment cannot be separated from cash or execution artifacts."
+    },
+    {
+      "id": "CN43",
+      "branch": "core",
+      "status": "blocked",
+      "route_refs": [
+        "CN43"
+      ],
+      "plan_file": "research/CN43-plan.md",
+      "result_file": "research/CN43.md",
+      "depends_on": [
+        "CN42",
+        "CN41"
+      ],
+      "data_snapshot": "20261215 frozen FTShare stock panel",
+      "decision": "The audit is reproducible, but 15 large events remain unresolved. The 600518 CN42 holding-state gap was caused by ST liquidation semantics and is removed; do not treat that as independent corporate-action evidence or upgrade stock execution.",
+      "next_action": "Verify FTShare corporate-action field semantics and independently reconcile the remaining affected events before changing freeze logic.",
+      "stop_condition": "Do not overwrite adjustment factors, divide event fields by an assumed unit, or backfill returns without an independently verified event source."
+    },
+    {
+      "id": "CN44",
+      "branch": "core",
+      "status": "blocked",
+      "route_refs": [
+        "CN44"
+      ],
+      "plan_file": "research/CN44-plan.md",
+      "result_file": "research/CN44.md",
+      "depends_on": [
+        "CN42",
+        "CN43"
+      ],
+      "data_snapshot": "20261215 frozen panel and pinned local FTShare actions, factors and halts",
+      "decision": "Quarantine six million-yuan stock and mixed paths; 600518 issuer-wide share creation is not holder entitlement.",
+      "next_action": "Confirm holder-specific allocation, settlement and sellable dates and missing halt evidence before a new replay.",
+      "stop_condition": "Stop before crediting unresolved stock actions; do not infer personal entitlements or change the ST prohibition."
+    },
+    {
+      "id": "CN45",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": [
+        "CN45"
+      ],
+      "plan_file": "research/CN45-plan.md",
+      "result_file": "research/CN45.md",
+      "depends_on": [
+        "CN38"
+      ],
+      "data_snapshot": "CN14 locked 20261215 ETF snapshot; six representative products only",
+      "decision": "Defensive observation only: 18/18 paired improvements, but none of six 10k gains survive excluding the 2021-22 bear.",
+      "next_action": "Refer to CN46 for verified 159915 suspension and the lower equity exposure control.",
+      "stop_condition": "No live approval or parameter changes from retrospective product selection, stale prices or event dependence."
+    },
+    {
+      "id": "CN46",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": [
+        "CN46"
+      ],
+      "plan_file": "research/CN46-plan.md",
+      "result_file": "research/CN46.md",
+      "depends_on": [
+        "CN45"
+      ],
+      "data_snapshot": "CN14 locked 20261215 ETF panel plus confirmed 159915 suspension and resumption dates",
+      "decision": "Retain only the slow timing hypothesis: P3 beats S75 over the full period but only in one of five base stress windows in the halt-adjusted pool.",
+      "next_action": "Attribute avoided losses, missed rebounds and re-entry costs by actual exit episode.",
+      "stop_condition": "No window or haircut search, no live adoption from development data, no use of the resumption-day open."
+    },
+    {
+      "id": "CN47",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": [
+        "CN47"
+      ],
+      "plan_file": "research/CN47-plan.md",
+      "result_file": "research/CN47.md",
+      "depends_on": [
+        "CN46"
+      ],
+      "data_snapshot": "CN14 ETF snapshot and CN46 halt-adjusted targets and results pinned by SHA-256",
+      "decision": "Only three complete effective exits. Without the August 2021 decision 8/9 comparisons fail against P0 and 9/9 against S75.",
+      "next_action": "Trace opposite September 2023 episode outcomes across account sizes without tuning P3.",
+      "stop_condition": "Fewer than five complete effective exits and a single reversal rule out promotion. No tuning or forward lock."
+    },
+    {
+      "id": "CN48",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": [
+        "CN48"
+      ],
+      "plan_file": "research/CN48-plan.md",
+      "result_file": "research/CN48.md",
+      "depends_on": [
+        "CN47"
+      ],
+      "data_snapshot": "CN14 ETF snapshot and CN46-47 archived targets and exit attribution pinned by SHA-256",
+      "decision": "September 2023 exit flips with pool alone in all six comparisons. No direct cost sign reversal or promotion.",
+      "next_action": "Audit lower-lot defensive instruments for historical identity, liquidity and distribution coverage before further research.",
+      "stop_condition": "Crossed accounts are diagnostic only. No extrapolation, tuning or live approval."
+    },
+    {
+      "id": "CN49",
+      "branch": "core",
+      "status": "audited",
+      "route_refs": [
+        "CN49"
+      ],
+      "plan_file": "research/CN49-plan.md",
+      "result_file": "research/CN49.md",
+      "depends_on": [
+        "CN33",
+        "CN37",
+        "CN48"
+      ],
+      "data_snapshot": "CN33 aggregate hashes and CN14 frozen calendar and quotes",
+      "decision": "No new cash substitute. Six common window ends explain overlapping aggregate discrepancies. No budget flips.",
+      "next_action": "Separate intentional cash from implementation shortfall before considering new funds.",
+      "stop_condition": "No expansion without trading identity, point-in-time history, distributions and execution checks."
+    },
+    {
+      "id": "CN50",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": [
+        "CN50"
+      ],
+      "plan_file": "research/CN50-plan.md",
+      "result_file": "research/CN50.md",
+      "depends_on": [
+        "CN46",
+        "CN49"
+      ],
+      "data_snapshot": "CN46 halt-adjusted targets, CN14 market data and CN23 cash reconciliation",
+      "decision": "Mixed drivers: rounding dominates early capital gaps, target differences dominate later. Do not equate balances with gains.",
+      "next_action": "Compare volatility scaling to a slow past-only exposure control, without tuning P3.",
+      "stop_condition": "No inference of alpha from cash balances, no promotion or retroactive change to forward records."
+    },
+    {
+      "id": "CN51",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": [
+        "CN51"
+      ],
+      "plan_file": "research/CN51-plan.md",
+      "result_file": "research/CN51.md",
+      "depends_on": [
+        "CN46",
+        "CN50"
+      ],
+      "data_snapshot": "CN14 market data, hash-pinned CN46 targets and accounts; supplementary deletions on pinned CN51 CSV",
+      "decision": "P0 beats H across five crises but actual exposure differences exceed 2pp in every capital profile. No independent timing claim.",
+      "next_action": "Separate forecast, holding and execution risk without tuning the volatility target.",
+      "stop_condition": "No new forward lock or live promotion from overlapping development periods or retrospective concentration tests."
+    },
+    {
+      "id": "CN52",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": [
+        "CN52"
+      ],
+      "plan_file": "research/CN52-plan.md",
+      "result_file": "research/CN52.md",
+      "depends_on": [
+        "CN51"
+      ],
+      "data_snapshot": "CN14 prices, CN46 eligibility and pinned CN51 monthly accounts",
+      "decision": "Estimation gap dominates monthly absolute errors in all prespecified slices. Not a drawdown bound.",
+      "next_action": "Test one forecast against the same held targets before changing exposure.",
+      "stop_condition": "Stop on any mismatch to CN46 or CN51 or incomplete month in the primary sample."
+    },
+    {
+      "id": "CN53",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": [
+        "CN53"
+      ],
+      "plan_file": "research/CN53-plan.md",
+      "result_file": "research/CN53.md",
+      "depends_on": [
+        "CN52"
+      ],
+      "data_snapshot": "CN14, CN46 targets, pinned CN52 constant-weight labels",
+      "decision": "Blend lowers forecast errors, including leave-year-out checks. Small effect, not a strategy approval.",
+      "next_action": "Separate sizing test CN54.",
+      "stop_condition": "Do not optimize the windows or trade based on future high volatility labels."
+    },
+    {
+      "id": "CN54",
+      "branch": "risk",
+      "status": "rejected",
+      "route_refs": [
+        "CN54"
+      ],
+      "plan_file": "research/CN54-plan.md",
+      "result_file": "research/CN54.md",
+      "depends_on": [
+        "CN51",
+        "CN53"
+      ],
+      "data_snapshot": "CN14 prices, CN46 eligibility and pinned CN51 reference accounts",
+      "decision": "Reject M. Better normal full-sample results conceal worse subperiod drawdowns and small-account delay sensitivity.",
+      "next_action": "Retain P0 as reference; revisit evidence for ranking in the trend branch.",
+      "stop_condition": "No further sizing window search or promotion on this development sample."
+    },
+    {
+      "id": "CN55",
+      "branch": "trend",
+      "status": "rejected",
+      "route_refs": [
+        "CN55"
+      ],
+      "plan_file": "research/CN55-plan.md",
+      "result_file": "research/CN55.md",
+      "depends_on": [
+        "CN46",
+        "CN51"
+      ],
+      "data_snapshot": "CN14 market data, CN46 eligibility, CN51 reference accounts",
+      "decision": "Reject independent ranking claim. All profiles fail early theoretical spread and random rank.",
+      "next_action": "Diagnose concentration of within-class selection conditional on P0 seats.",
+      "stop_condition": "No window search, reverse ranking or live promotion."
+    },
+    {
+      "id": "CN56",
+      "branch": "trend",
+      "status": "audited",
+      "route_refs": [
+        "CN56"
+      ],
+      "plan_file": "research/CN56-plan.md",
+      "result_file": "research/CN56.md",
+      "depends_on": [
+        "CN55"
+      ],
+      "data_snapshot": "Hash-pinned CN55 monthly candidates and holding returns",
+      "decision": "Equity contribution remains positive when removing top three months, but shrinks by two thirds. Defense lacks coverage.",
+      "next_action": "Test equity-only replacement under execution constraints.",
+      "stop_condition": "Stop defense ranking work; no filter or parameter changes based on attribution."
+    },
+    {
+      "id": "CN57",
+      "branch": "trend",
+      "status": "rejected",
+      "route_refs": [
+        "CN57"
+      ],
+      "plan_file": "research/CN57-plan.md",
+      "result_file": "research/CN57.md",
+      "depends_on": [
+        "CN55",
+        "CN56"
+      ],
+      "data_snapshot": "CN14 market data, CN46 eligibility and hash-pinned CN55 and CN56 archives",
+      "decision": "Positive historical net spread, but all profiles win only two of five crises and fail a drawdown check.",
+      "next_action": "Keep P0 as a reference and return to data and execution validation.",
+      "stop_condition": "End this ranking iteration; no reverse ranking, window tuning or live promotion."
+    },
+    {
+      "id": "CN60",
+      "branch": "index",
+      "status": "rejected",
+      "route_refs": [
+        "CN60"
+      ],
+      "plan_file": "research/CN60-plan.md",
+      "result_file": "research/CN60.md",
+      "depends_on": [
+        "CN14",
+        "CN42"
+      ],
+      "data_snapshot": "CN14 frozen ETF panel, FTShare limits, and CN42 execution model",
+      "decision": "Keep as a broad-index benchmark; reject B, T, and CT as live candidates because returns are low and drawdown/cost gates fail.",
+      "next_action": "Only reopen after point-in-time national-team events and minute-level ETF execution data are added.",
+      "stop_condition": "Do not tune thresholds, expand the ETF pool, or infer national-team signals from later announcements."
+    },
+    {
+      "id": "CN59",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": [
+        "CN59"
+      ],
+      "plan_file": "research/CN59-plan.md",
+      "result_file": "research/CN59.md",
+      "depends_on": [
+        "CN39",
+        "CN41"
+      ],
+      "data_snapshot": "CN14 stock panel and hash-pinned strat-factorResearch factor registry and quality report",
+      "decision": "Allow price/trading inputs into a separately predeclared return test; keep missing and unverified factors out.",
+      "next_action": "Predeclare CN61 factor definitions, baselines, time splits and execution gates.",
+      "stop_condition": "Do not promote registry status to alpha, optimizer input or live signal."
+    },
+    {
+      "id": "CN58",
+      "branch": "core",
+      "status": "blocked",
+      "route_refs": [
+        "CN58"
+      ],
+      "plan_file": "research/CN58-plan.md",
+      "result_file": "research/CN58.md",
+      "depends_on": [
+        "CN46",
+        "CN49"
+      ],
+      "data_snapshot": "CN14 ETF panel, CN46 halt-clock targets and accounts, frozen limits",
+      "decision": "D+1 through D+10 are funding-safe in the frozen replay, but distribution settlement is unverified; locked-cash stress fails on 18 paths.",
+      "next_action": "Obtain independent ETF distribution identity and availability evidence before live use.",
+      "stop_condition": "Do not rewrite CN14 or approve live execution from inferred ETF distributions."
+    },
+    {
+      "id": "CN67",
+      "branch": "core",
+      "status": "audited",
+      "route_refs": [
+        "CN67"
+      ],
+      "plan_file": "research/CN67-plan.md",
+      "result_file": "research/CN67.md",
+      "depends_on": [
+        "CN40",
+        "CN41"
+      ],
+      "data_snapshot": "CN40 orders, CN41 gap inventory and supplemental FTShare price limits",
+      "decision": "66 fills used an inactive code. Retire CN40 and CN65 from selection.",
+      "next_action": "Audit historical identity changes, exits and remaining panel coverage.",
+      "stop_condition": "Do not substitute successor limits or use order-selected evidence in simulations."
+    },
+    {
+      "id": "CN68",
+      "branch": "factor",
+      "status": "rejected",
+      "route_refs": [
+        "CN68"
+      ],
+      "plan_file": "research/CN68-plan.md",
+      "result_file": "research/CN68.md",
+      "depends_on": [
+        "CN65",
+        "CN67"
+      ],
+      "data_snapshot": "Frozen CN65 inputs with separately reranked 2024 stock universe and 001314.SZ history",
+      "decision": "Only COMPOSITE20 at 100000 passed the relative gate. No variant passed all profiles.",
+      "next_action": "Check identity history and affordable exposure before new experiments.",
+      "stop_condition": "Do not tune on the corrected replay or infer protection from idle cash."
+    },
+    {
+      "id": "CN66",
+      "branch": "core",
+      "status": "audited",
+      "route_refs": [
+        "CN66"
+      ],
+      "plan_file": "research/CN66-plan.md",
+      "result_file": "research/CN66.md",
+      "depends_on": [
+        "CN58"
+      ],
+      "data_snapshot": "CN58 and six frozen SSE distribution notices",
+      "decision": "All six announcements reconciled, one rate corrected for this check only. No reservation or spending shortfall under the post-payment assumption.",
+      "next_action": "Verify account-specific cash availability before deployment.",
+      "stop_condition": "Do not equate fund payment dates to available balance."
+    },
+    {
+      "id": "CN65",
+      "branch": "factor",
+      "status": "rejected",
+      "route_refs": [
+        "CN65"
+      ],
+      "plan_file": "research/CN65-plan.md",
+      "result_file": "research/CN65.md",
+      "depends_on": [
+        "CN61"
+      ],
+      "data_snapshot": "Frozen CN61 inputs plus two documented 2022 rights issues",
+      "decision": "No variant passed all three capital profiles. Two validated lapses do not resolve historical execution coverage.",
+      "next_action": "Retire the old pool after CN67. Use CN68 for corrected historical comparisons only.",
+      "stop_condition": "Stop on unknown entitlements; do not tune on failed variants."
+    },
+    {
+      "id": "CN61",
+      "branch": "factor",
+      "status": "blocked",
+      "route_refs": [
+        "CN61"
+      ],
+      "plan_file": "research/CN61-plan.md",
+      "result_file": "research/CN61.md",
+      "depends_on": [
+        "CN59",
+        "CN43",
+        "CN44"
+      ],
+      "data_snapshot": "CN14 frozen stock panel, point-in-time annual pool, FTShare limits, and CN43/CN44 corporate-action audits",
+      "decision": "Block before return evaluation because a held 600030.SH adjustment event cannot be mapped to executable shares or cash from the frozen fields.",
+      "next_action": "Keep the original blocked control. See CN65 for the separate non-subscription replay.",
+      "stop_condition": "Do not infer rights, bonus shares, or cash from adj_factor alone; do not tune factor windows, seat count, or exclude the symbol to make the test pass."
+    },
+    {
+      "id": "CN62",
+      "branch": "index",
+      "status": "rejected",
+      "route_refs": [
+        "CN62"
+      ],
+      "plan_file": "research/CN62-plan.md",
+      "result_file": "research/CN62.md",
+      "depends_on": [
+        "CN60",
+        "CN42"
+      ],
+      "data_snapshot": "CN14 frozen ETF panel, FTShare limits, and CN42 execution model",
+      "decision": "The price-only stress proxy slightly lowers drawdown but lowers return and increases friction; it is not evidence of a national-team signal.",
+      "next_action": "Keep as a transparent ETF control. Reopen only with point-in-time national-team events or minute-level executable T data.",
+      "stop_condition": "Do not tune the stress threshold, moving-average windows, or T rules after seeing the result; do not label the proxy as observed national-team following."
+    },
+    {
+      "id": "CN63",
+      "branch": "index",
+      "status": "rejected",
+      "route_refs": [
+        "CN63"
+      ],
+      "plan_file": "research/CN63-plan.md",
+      "result_file": "research/CN63.md",
+      "depends_on": [
+        "CN45",
+        "CN46",
+        "CN60"
+      ],
+      "data_snapshot": "CN14 frozen ETF panel, capital-specific ETF pools, FTShare limits, and CN42 execution model",
+      "decision": "Lower frequency saves trades but materially worsens drawdown and return; keep monthly as the default.",
+      "next_action": "Use monthly signals in the paper-trading workflow and keep quarterly/semiannual only as controls.",
+      "stop_condition": "Do not search intermediate frequencies or change the P3 confirmation rule to rescue low-frequency results."
+    },
+    {
+      "id": "CN64",
+      "branch": "index",
+      "status": "audited",
+      "route_refs": [
+        "CN64"
+      ],
+      "plan_file": "research/CN64-plan.md",
+      "result_file": "research/INDEX_T.md",
+      "depends_on": [
+        "CN60",
+        "CN62"
+      ],
+      "data_snapshot": "CN14 frozen ETF panel and FTShare daily ETF coverage audit",
+      "decision": "The fixed common-period comparison shows VP has lower drawdown but lower or equal CAGR than B across all capital profiles; its 22%–24% average exposure explains most of the protection. Retire threshold sensitivity and do not promote the proxy.",
+      "next_action": "Keep VP as a documented negative control only. Move Route-A research to forward observation and independent ETF mechanisms; do not infer national-team activity or search turnover thresholds.",
+      "stop_condition": "Do not infer real funding source from turnover, use later announcements, search thresholds after seeing returns, or label the daily overlay as intraday T+0."
+    },
+    {
+      "id": "CN69",
+      "branch": "factor",
+      "status": "rejected",
+      "route_refs": [
+        "CN69"
+      ],
+      "plan_file": "research/CN69-plan.md",
+      "result_file": "research/CN69.md",
+      "depends_on": [
+        "CN68",
+        "CN61"
+      ],
+      "data_snapshot": "Corrected point-in-time stock panel with independently documented 600030.SH non-subscription rule",
+      "decision": "LOW_DOWN20 and COMPOSITE20 are the strongest fixed price-factor controls, but no method passes all capital profiles and the defensive drawdown target.",
+      "next_action": "Do not tune factor windows or add an optimizer. If the stock execution evidence remains valid, compare one predeclared factor signal under Barra/MVO/HRP/HERC as a separate portfolio-construction experiment.",
+      "stop_condition": "Do not use the 10000 yuan cash-heavy drawdown as evidence of factor protection; stop if unknown corporate actions, future data, or capital-specific cash dominate the result."
+    },
+    {
+      "id": "CN70",
+      "branch": "index",
+      "status": "audited",
+      "route_refs": [
+        "CN70"
+      ],
+      "plan_file": "research/CN70-plan.md",
+      "result_file": "research/CN70.md",
+      "depends_on": [
+        "CN46",
+        "CN60",
+        "CN62"
+      ],
+      "data_snapshot": "Performance accounts generated from the frozen CN14/FTShare snapshot",
+      "decision": "CN46:P3 and CN21:V show protection beyond the simple cash/exposure explanation; CN60:T does not. Keep the first two as forward-observation controls, not live approval.",
+      "next_action": "Lock CN46:P3 and CN21:V rules for a new-date forward observation and repeat the diagnostic without changing thresholds.",
+      "stop_condition": "Do not treat the diagnostic as a tradable return series or use it to search exposure, trend, or risk-budget parameters."
+    },
+    {
+      "id": "CN71",
+      "branch": "index",
+      "status": "audited",
+      "route_refs": [
+        "CN71"
+      ],
+      "plan_file": "research/CN71-plan.md",
+      "result_file": "research/CN71.md",
+      "depends_on": [
+        "CN38",
+        "CN46",
+        "CN70"
+      ],
+      "data_snapshot": "CN14 frozen ETF panel and FTShare execution inputs through 2026-12-15",
+      "decision": "The diagnostic is internally reconciled and makes capital-specific implementation shortfall and cash exposure explicit; it does not promote either P0 or P3.",
+      "next_action": "Use actual post-trade exposure in all ETF comparisons and keep CN46:P3/CN21:V as fixed forward-observation controls.",
+      "stop_condition": "Do not redistribute unfilled targets, infer signal quality from theoretical weights, or tune products and thresholds from this diagnostic."
+    },
+    {
+      "id": "CN72",
+      "branch": "index",
+      "status": "audited",
+      "route_refs": [
+        "CN72"
+      ],
+      "plan_file": "research/CN72-plan.md",
+      "result_file": "research/CN72.md",
+      "depends_on": [
+        "CN71",
+        "CN70"
+      ],
+      "data_snapshot": "FTShare ETF metadata and daily quotes through 2026-12-15",
+      "decision": "The screen identifies technically affordable candidates but does not establish economic equivalence or admit a replacement product.",
+      "next_action": "If needed, test one predeclared low-price bond candidate and one gold candidate as a separate capital-specific strategy, with actual post-trade exposure and no return-based product search.",
+      "stop_condition": "Stop if the candidate lacks verified asset identity, introduces credit/equity risk inconsistent with the sleeve, or is selected from historical performance."
+    },
+    {
+      "id": "CN73",
+      "branch": "core",
+      "status": "blocked",
+      "route_refs": [
+        "CN73"
+      ],
+      "plan_file": "research/CN73-plan.md",
+      "result_file": "research/CN73.md",
+      "depends_on": [
+        "CN30",
+        "CN66",
+        "CN72"
+      ],
+      "data_snapshot": "FTShare attempted refresh through 2026-12-23; isolated ETF increment compared with accepted 2026-12-15 snapshot",
+      "decision": "The full snapshot is not admitted because stock company-action identity is unresolved; the isolated ETF increment is internally consistent but not merged into research inputs.",
+      "next_action": "Keep the ETF increment isolated until cash settlement evidence is complete; use the announcement evidence layer to resolve dividend conflicts without heuristic amount rewriting.",
+      "stop_condition": "Do not append the partial ETF increment to performance accounts, change the 2026-12-15 development cutoff, or deduplicate conflicting company actions by heuristic."
+    },
+    {
+      "id": "CN74",
+      "branch": "index",
+      "status": "audited",
+      "route_refs": [
+        "CN74"
+      ],
+      "plan_file": "research/CN74-plan.md",
+      "result_file": "research/CN74.md",
+      "depends_on": [
+        "CN72",
+        "CN73"
+      ],
+      "data_snapshot": "FTShare read-only ETF candidate archive through 2026-12-15",
+      "decision": "The candidate input archive and fixed 50/50 diagnostic are reproducible and isolated; no candidate is admitted as a国债 or cash substitute.",
+      "next_action": "Keep the four products as labeled diagnostics and design capital-adaptive targets before any further product comparison.",
+      "stop_condition": "Do not rank or admit candidates by historical return, merge them into the formal snapshot, or relabel credit/convertible risk as cash or government bonds."
+    },
+    {
+      "id": "CN75",
+      "branch": "index",
+      "status": "candidate",
+      "route_refs": [
+        "CN75"
+      ],
+      "plan_file": "research/CN75-plan.md",
+      "result_file": "research/CN75.md",
+      "depends_on": [
+        "CN74"
+      ],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15 plus isolated CN74 candidate archive",
+      "decision": "The fixed replay is internally reconciled, but the 50/25/25 mix still has about 19% maximum drawdown at 1 million yuan; CN75 remains a diagnostic baseline, not a formal strategy.",
+      "next_action": "Compare a lower-equity risk budget and explicit cash gate against this fixed baseline without changing the product rule from the result.",
+      "stop_condition": "Stop if the apparent protection is only uninvested cash, or if the rule requires relabeling credit or convertible products as government bonds or cash."
+    },
+    {
+      "id": "CN76",
+      "branch": "index",
+      "status": "candidate",
+      "route_refs": [
+        "CN76"
+      ],
+      "plan_file": "research/CN76-plan.md",
+      "result_file": "research/CN76.md",
+      "depends_on": [
+        "CN75"
+      ],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed CN76 variants",
+      "decision": "Keep the fixed variants as dashboard diagnostics. The 2023-01-01 holdout confirms that EQ25 still has about 20% drawdown while GATE50 reaches about 15.7% only by giving up relative return; no variant is admitted.",
+      "next_action": "Attribute stock, bond, gold and cash contributions, then move to Route B data repair without tuning the tested weights or gate.",
+      "stop_condition": "Do not tune the ten-month gate, change the equity weights after seeing results, or treat cash created by the gate as alpha."
+    },
+    {
+      "id": "CN77",
+      "branch": "index",
+      "status": "exploration",
+      "route_refs": [
+        "CN77"
+      ],
+      "plan_file": "research/CN77-plan.md",
+      "result_file": "research/CN77.md",
+      "depends_on": [
+        "CN75",
+        "CN76"
+      ],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed 252-session inverse-volatility rule",
+      "decision": "The fixed component test is reproducible but not admitted: low drawdown is explained by high government-bond exposure and small-capital cash, while return remains modest.",
+      "next_action": "Keep the rule frozen; compare only a pre-registered equity-risk-budget version and opportunity-cost attribution before considering a blended sleeve.",
+      "stop_condition": "Do not tune the 252-session window, add weight caps after seeing results, or call the low-drawdown outcome stock alpha."
+    },
+    {
+      "id": "CN78",
+      "branch": "index",
+      "status": "rejected",
+      "route_refs": [
+        "CN78"
+      ],
+      "plan_file": "research/CN78-plan.md",
+      "result_file": "research/CN78.md",
+      "depends_on": [
+        "CN77"
+      ],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed 252-session diagonal risk-budget proxy",
+      "decision": "RB25/RB50 的低回撤主要来自国债和现金；RB75 的百万档年化约4.60%、最大回撤约11.88%，仍不构成健康的收益/风险 trade-off。保留为诊断，不进入正式策略。",
+      "next_action": "停止在三 ETF 配权层继续调参；转向路线 B 数据门和独立 ETF 状态/趋势机制，只有独立机制通过后再考虑组合。",
+      "stop_condition": "Do not search the lookback, alter the three budgets after seeing results, use leverage, or call cash-created protection alpha."
+    },
+    {
+      "id": "CN79",
+      "branch": "index",
+      "status": "rejected",
+      "route_refs": [
+        "CN79"
+      ],
+      "plan_file": "research/CN79-plan.md",
+      "result_file": "research/CN79.md",
+      "depends_on": [
+        "CN78"
+      ],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed monthly state rules on three ETFs",
+      "decision": "ABS10 降低回撤但主要靠现金且年化约2.99%；REL12_TOP2 年化约6.58%但最大回撤约21.25%。两者都没有形成满足防御定位的收益/风险 trade-off，保留为诊断。",
+      "next_action": "停止在10/12个月窗口上调参；继续测试具有独立经济逻辑的 ETF 状态机制，并保持真实资产暴露归因。",
+      "stop_condition": "Do not tune the ten- or twelve-month windows, reallocate removed weights after seeing results, or call cash-created protection ETF alpha."
+    },
+    {
+      "id": "CN80",
+      "branch": "index",
+      "status": "rejected",
+      "route_refs": [
+        "CN80"
+      ],
+      "plan_file": "research/CN80-plan.md",
+      "result_file": "research/CN80.md",
+      "depends_on": [
+        "CN79"
+      ],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed six-ETF monthly momentum and breadth rule",
+      "decision": "DUAL6 的百万档年化约5.28%、最大回撤约23.03%，不如等权控制的5.71%和20.88%；更高现金没有带来更好的防御，三档资金结论一致。",
+      "next_action": "停止在相近的动量窗口和广度阈值上调参；转向独立风险控制机制或重新评估防御目标。",
+      "stop_condition": "Do not tune the six-month window or three-of-six gates, add reallocation after seeing results, or call cash-created protection alpha."
+    },
+    {
+      "id": "CN81",
+      "branch": "index",
+      "status": "exploration",
+      "route_refs": [
+        "CN81"
+      ],
+      "plan_file": "research/CN81-plan.md",
+      "result_file": "research/CN81.md",
+      "depends_on": [
+        "CN80"
+      ],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed market-level monthly brake",
+      "decision": "市场级刹车确实降低回撤：百万档约14.84%，但年化约3.05%、平均现金约48.7%，机会成本显著。保留为风险控制候选，不作为独立收益策略。",
+      "next_action": "不再调10个月均线；若未来组合使用，先把它作为明确的仓位上限组件并单独报告机会成本。",
+      "stop_condition": "Do not tune the ten-month window, add hidden hysteresis after seeing results, or call cash-created protection alpha."
+    },
+    {
+      "id": "CN82",
+      "branch": "index",
+      "status": "candidate",
+      "route_refs": [
+        "CN82"
+      ],
+      "plan_file": "research/CN82-plan.md",
+      "result_file": "research/CN82.md",
+      "depends_on": [
+        "CN81"
+      ],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed unlevered 60-session volatility budget",
+      "decision": "固定12%波动目标和60日窗口在10万/100万档略优于等权，但1万档受整手约束反而更差；百万档约5.95%年化、19.60%最大回撤。优势小，暂列候选而非正式策略。",
+      "next_action": "不采用1万档；其余资金档进入前瞻纸面观察，不搜索新的目标波动率或窗口。",
+      "stop_condition": "Do not search the 60-session window or 12% target, add leverage, or promote the small historical advantage without a prospective observation."
+    },
+    {
+      "id": "CN83",
+      "branch": "index",
+      "status": "candidate",
+      "route_refs": [
+        "CN83"
+      ],
+      "plan_file": "research/CN83-plan.md",
+      "result_file": "research/CN83.md",
+      "depends_on": [
+        "CN82",
+        "CN80"
+      ],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed CN80 momentum/breadth plus CN82 unlevered volatility budget",
+      "decision": "固定动量前三叠加12%波动预算在百万档约5.47%年化、12.59%最大回撤，但平均现金约51.6%，低回撤主要由低仓位解释；暂列候选。",
+      "next_action": "现金/选择归因已完成；保持规则不变，继续前瞻纸面观察，不搜索相近参数。",
+      "stop_condition": "Do not tune momentum, breadth, top-N, volatility window, or target after seeing the replay; do not call cash-created protection alpha."
+    },
+    {
+      "id": "CN84",
+      "branch": "index",
+      "status": "exploration",
+      "route_refs": [
+        "CN84"
+      ],
+      "plan_file": "research/CN84-plan.md",
+      "result_file": "research/CN84.md",
+      "depends_on": [
+        "CN82",
+        "CN83"
+      ],
+      "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed equal-capital blend of frozen CN82 and CN83 accounts",
+      "decision": "固定50/50融合在百万档约5.72%年化、14.58%最大回撤；回撤低于CN82但未超过CN83，双费/延迟下约15.10%/15.09%。保留为组合构建对照，不进入实盘准入。",
+      "next_action": "停止搜索融合权重、再平衡频率和成员参数；只有新的独立子策略通过数据门后才重做等资本组合。",
+      "stop_condition": "Do not search the blend weight, rebalance frequency, or member parameters after seeing the result; reject if the benefit is only cash stacking or one short period."
+    },
+    {
+      "id": "CN85",
+      "branch": "factor",
+      "status": "blocked",
+      "route_refs": [
+        "CN85"
+      ],
+      "plan_file": "research/CN85-plan.md",
+      "result_file": "research/CN85.md",
+      "depends_on": [
+        "CN39",
+        "CN43",
+        "CN44",
+        "CN68"
+      ],
+      "data_snapshot": "FTShare identity, company-action and holder-rights audit reports through 2026-12-15",
+      "decision": "集中式 Route B Gate 已接入股票因子回测并失败关闭；当前快照不允许产生新的股票收益结论。",
+      "next_action": "补齐固定样本的经济证券连续性、真实 available_at、公司行为语义和持有人权益后，才重跑固定 CN40；不调因子、优化器或 ML。",
+      "stop_condition": "Do not permit stock return, Barra, optimizer, ML, or Swan Beta backtests while any identity, timing, corporate-action, or holder-rights gate is unresolved."
+    },
+    {
+      "id": "CN86",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": [
+        "CN86"
+      ],
+      "plan_file": "research/CN86-plan.md",
+      "result_file": "research/CN86.md",
+      "depends_on": [
+        "CN85",
+        "CN40"
+      ],
+      "data_snapshot": "CN40 selected securities and FTShare audit inputs through 2026-12-15",
+      "decision": "384 个 CN40 涉券代码已分类；107 个仅表示本层无已知阻塞，252 个需隔离，25 个直接阻塞。全局股票收益 Gate 仍关闭。",
+      "next_action": "只对 107 个候选和 252 个隔离代码补逐代码身份、公司行为、公告可见时间和限价证据；不扩大股票范围、不调模型。",
+      "stop_condition": "Do not treat the admit bucket as a return-backtest admission; any unresolved event remains isolated or blocked."
+    },
+    {
+      "id": "CN87",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": [
+        "CN87"
+      ],
+      "plan_file": "research/CN87-plan.md",
+      "result_file": "research/CN87.md",
+      "depends_on": [
+        "CN85",
+        "CN86"
+      ],
+      "data_snapshot": "CN40 selected securities and FTShare event extracts through 2026-12-15",
+      "decision": "384 个 CN40 涉券代码已生成 79,568 行事件证据账本；available_at 仍为 0，旧新代码未合并，股票收益 Gate 仍关闭。",
+      "next_action": "从账本中固定抽取换码、公司行为和持仓命中的小样本，逐条补公告正文、可见时间、权益资格和可卖日证据。",
+      "stop_condition": "Do not infer availability, holder entitlement, or economic continuity from source dates or aggregate share changes."
+    },
+    {
+      "id": "CN88",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": [
+        "CN88"
+      ],
+      "plan_file": "research/CN88-plan.md",
+      "result_file": "research/CN88.md",
+      "depends_on": [
+        "CN87"
+      ],
+      "data_snapshot": "CN44 large events and FTShare dividend URLs through 2026-12-15",
+      "decision": "15 个大事件中 8 个有 14 日内官方 PDF URL 候选；候选不证明可见时间或持有人权益，CN85 继续阻塞。",
+      "next_action": "对候选 PDF 做人工/正文字段核验，优先补事件类型、登记日、分配资格、到账日和可卖日；不自动写回回测。",
+      "stop_condition": "Do not turn URL reachability or date proximity into an available_at timestamp or holder entitlement."
+    },
+    {
+      "id": "CN89",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": [
+        "CN89"
+      ],
+      "plan_file": "research/CN89-plan.md",
+      "result_file": "research/CN89.md",
+      "depends_on": [
+        "CN87",
+        "CN88"
+      ],
+      "data_snapshot": "CN44 large events, fixed identity sample, and existing FTShare/free evidence through 2026-12-15",
+      "decision": "9,281 rows were normalized with source hashes; available_at remains 0, allocation_shares remains empty, and old/new codes remain separate. Route B remains blocked.",
+      "next_action": "Only obtain independently verifiable announcement visibility, holder eligibility, credited shares, credit date, and sellable date; do not start stock return research before those fields are proven.",
+      "stop_condition": "Do not infer point-in-time availability, personal allocation, or economic continuity from date-only announcements, rights ratios, or company-level share changes."
+    },
+    {
+      "id": "CN90",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": [
+        "CN90"
+      ],
+      "plan_file": "research/CN90-plan.md",
+      "result_file": "research/CN90.md",
+      "depends_on": [
+        "CN89"
+      ],
+      "data_snapshot": "strat-factorResearch factorlab source audit through 2026-12-24",
+      "decision": "factorlab interfaces are suitable for a future offline factor-layer cross-check, but do not prove available_at, data-version stability, identity continuity, or personal corporate-action rights; no direct integration is admitted.",
+      "next_action": "If Route B passes, build a narrow adapter that binds input hashes, snapshot, decision cutoff, factor version and Gate result before comparing factorlab with the local implementation.",
+      "stop_condition": "Do not use factorlab data or causality checks as a substitute for point-in-time, identity, corporate-action, or A-share execution evidence."
+    },
+    {
+      "id": "CN91",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": [
+        "CN91"
+      ],
+      "plan_file": "research/CN91-plan.md",
+      "result_file": "research/CN91.md",
+      "depends_on": [
+        "CN88",
+        "CN90"
+      ],
+      "data_snapshot": "CN88 official URL candidates and one read-only response probe through 2026-12-24",
+      "decision": "5 of 9 URL candidates returned verifiable PDF bytes; 4 returned HTML responses; this proves response availability only and does not prove historical visibility or holder rights.",
+      "next_action": "Parse the five verified PDFs for event fields and independently prove historical publication visibility; keep all unresolved events outside return research.",
+      "stop_condition": "Do not convert probe time, HTTP success, announcement date, or PDF presence into available_at, holder entitlement, settlement, or sellability."
+    },
+    {
+      "id": "CN92",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": [
+        "CN92"
+      ],
+      "plan_file": "research/CN92-plan.md",
+      "result_file": "research/CN92.md",
+      "depends_on": [
+        "CN82",
+        "CN83"
+      ],
+      "data_snapshot": "hash-validated performance accounts through 2026-12-15",
+      "decision": "CN83 is a lower-exposure defensive component, not stable return alpha; CN82 is not stable across segments. No parameter search or live admission.",
+      "next_action": "Keep CN83 as a bounded Route-A component and focus on forward observation and capital-aware execution; do not tune windows from CN92.",
+      "stop_condition": "If future observation does not add an independent return source, stop expanding volatility-budget variants and do not use cash-driven results as alpha evidence."
+    },
+    {
+      "id": "CN93",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": [
+        "CN93"
+      ],
+      "plan_file": "research/CN93-plan.md",
+      "result_file": "research/CN93.md",
+      "depends_on": [
+        "CN91"
+      ],
+      "data_snapshot": "CN91 verified PDF URL candidates and Internet Archive CDX response through 2026-12-24",
+      "decision": "No historical archive captures were found for five verified PDF URLs; this adds no point-in-time visibility proof. Route B remains blocked.",
+      "next_action": "Keep archive results as negative supplementary evidence and seek an independent publication/version chain; do not admit stock return research.",
+      "stop_condition": "Do not treat missing archive capture as proof of non-visibility or use CDX query time as available_at."
+    },
+    {
+      "id": "CN94",
+      "branch": "factor",
+      "status": "blocked",
+      "route_refs": [
+        "CN94"
+      ],
+      "plan_file": "research/CN94-plan.md",
+      "result_file": "research/CN94.md",
+      "depends_on": [
+        "CN43",
+        "CN44",
+        "CN93"
+      ],
+      "data_snapshot": "CN43/CN44 frozen event evidence through 2026-12-15",
+      "decision": "Existing announcements explain the event but do not prove personal holder entitlement, receipt date, sellable date, or economic-security continuity; keep 600518 isolated and do not run stock returns.",
+      "next_action": "Only seek independent account-level allocation and sellability evidence; if unavailable, leave Route B blocked and do not alter historical prices or holdings.",
+      "stop_condition": "Do not map total conversion shares or the 1.8 split field to a personal position, and do not use announcement date as available_at or sellability."
+    },
+    {
+      "id": "CN99",
+      "branch": "risk",
+      "status": "audited",
+      "route_refs": [
+        "CN99"
+      ],
+      "plan_file": "research/CN99-plan.md",
+      "result_file": "research/CN99.md",
+      "depends_on": [
+        "CN92",
+        "CN76"
+      ],
+      "data_snapshot": "CN99 hash-validated Route A ETF replay through 2026-12-15",
+      "decision": "Capital adaptation is an execution convenience for small accounts, not a return signal or risk-control layer. Keep strict execution as the formal control and expose adaptive execution only as a diagnostic.",
+      "next_action": "Use the dashboard to monitor lot feasibility and cash drag; do not tune ETF rules from CN99 and do not admit the adaptive variant as a separate strategy.",
+      "stop_condition": "If adaptive gains disappear outside the 10000 yuan profile or are explained by lower exposure, keep it as an execution report only."
+    },
+    {
+      "id": "CN100",
+      "branch": "factor",
+      "status": "blocked",
+      "route_refs": [
+        "CN100"
+      ],
+      "plan_file": "research/CN100-plan.md",
+      "result_file": "research/CN100.md",
+      "depends_on": [
+        "CN94",
+        "CN90"
+      ],
+      "data_snapshot": "CN40 selection, identity events, CN43/CN44 and 20261215 limits",
+      "decision": "Route B remains blocked: available_at is missing on 9772 selected event rows, 25 securities are blocked and 252 are isolated. This audit improves diagnosis but does not admit a stock return backtest.",
+      "next_action": "Obtain point-in-time visible timestamps, stable economic-security identity and holder-rights evidence from FTShare or a versioned free source; then run a small Gate smoke test before any factor or optimizer research.",
+      "stop_condition": "Do not use future mappings, announcement dates, adjustment factors or aggregate share changes as substitutes for available_at, personal entitlement, settlement or sellability."
+    },
+    {
+      "id": "CN101",
+      "branch": "factor",
+      "status": "blocked",
+      "route_refs": [
+        "CN101"
+      ],
+      "plan_file": "research/CN101-plan.md",
+      "result_file": "research/CN101.md",
+      "depends_on": [
+        "CN100",
+        "CN90"
+      ],
+      "data_snapshot": "local FTShare catalog read-only audit through 2026-12-25",
+      "decision": "Local FTShare catalog is useful for recent/live data but does not cover the historical Route B period or prove holder-rights and economic-security continuity. Keep Route B blocked.",
+      "next_action": "Use the catalog for future paper/live data only after a separate point-in-time contract; seek a historical versioned source before stock factor, Barra, optimizer, ML or Swan Beta return research.",
+      "stop_condition": "Do not turn received_at, source_published_at, effective_at, current snapshots or recent fundamental available_at into historical event visibility or personal holder rights."
+    },
+    {
+      "id": "CN102",
+      "branch": "factor",
+      "status": "blocked",
+      "route_refs": [
+        "CN102"
+      ],
+      "plan_file": "research/CN102-plan.md",
+      "result_file": "research/CN102.md",
+      "depends_on": [
+        "CN101",
+        "CN89"
+      ],
+      "data_snapshot": "local strat-factorResearch external/free inventory through 2026-12-25",
+      "decision": "AKShare/Eastmoney files add company-level rights/share-change evidence, but no listed free file proves historical available_at, holder entitlement and economic-security continuity. Keep Route B blocked.",
+      "next_action": "Run the audit after each external refresh, pin file hashes, and use the fixed identity/event samples for manual evidence closure before any stock factor backtest.",
+      "stop_condition": "Do not admit external files to returns, factor, Barra, optimizer, ML or Swan Beta research solely because they have dates, adjustment factors or complete rows."
+    },
+    {
+      "id": "CN103",
+      "branch": "factor",
+      "status": "blocked",
+      "route_refs": [
+        "CN103"
+      ],
+      "plan_file": "research/CN103-plan.md",
+      "result_file": "research/CN103.md",
+      "depends_on": [
+        "CN102",
+        "CN89"
+      ],
+      "data_snapshot": "BaoStock fixed identity sample probe on 2026-12-25",
+      "decision": "BaoStock returns asymmetric old/new code coverage and a fully identical old/new price sequence for 000022/001872; treat this as code-level backfill risk, not economic-security continuity.",
+      "next_action": "Obtain independent official code-change and entitlement evidence before considering BaoStock for any historical stock panel.",
+      "stop_condition": "Do not merge old/new codes or use identical vendor histories as proof of a continuous security, available_at or holder entitlement."
+    },
+    {
+      "id": "CN105",
+      "branch": "factor",
+      "status": "blocked",
+      "route_refs": [
+        "CN105"
+      ],
+      "plan_file": "research/CN105-plan.md",
+      "result_file": "research/CN105.md",
+      "depends_on": [
+        "CN103",
+        "CN104"
+      ],
+      "data_snapshot": "BaoStock fixed identity sample and 2017-01-01 through 2018-03-31 probe on 2026-12-25",
+      "decision": "BaoStock supplies partial code-level bars, ST/tradestatus and adjustment-factor evidence, but coverage is asymmetric and it does not prove available_at, holder entitlement or economic-security continuity. Keep Route B blocked.",
+      "next_action": "Use BaoStock only as a cross-check while looking for a source with stable identity and point-in-time visibility; do not admit its daily bars to canonical stock returns.",
+      "stop_condition": "Do not merge old/new codes, infer economic continuity from prices, or use query_all_stock as historical index membership."
+    },
+    {
+      "id": "CN104",
+      "branch": "factor",
+      "status": "blocked",
+      "route_refs": [
+        "CN104"
+      ],
+      "plan_file": "research/CN104-plan.md",
+      "result_file": "research/CN104.md",
+      "depends_on": [
+        "CN103",
+        "CN91"
+      ],
+      "data_snapshot": "AKShare fixed 600518 announcement probe on 2026-12-25",
+      "decision": "AKShare supplies an announcement index with date-only timestamps and dynamic HTML URLs, not independently verifiable publication time or a stable document revision chain. Keep Route B blocked.",
+      "next_action": "Use official exchange/CNINFO document evidence only if it provides content hash, publication time and a reproducible historical visibility rule; otherwise stop source expansion.",
+      "stop_condition": "Do not convert date-only announcement timestamps, HTTP response time or dynamic page URLs into available_at or holder entitlement."
+    },
+    {
+      "id": "CN106",
+      "branch": "factor",
+      "status": "blocked",
+      "route_refs": [
+        "CN106"
+      ],
+      "plan_file": "research/CN106-plan.md",
+      "result_file": "research/CN106.md",
+      "depends_on": [
+        "CN101",
+        "CN104",
+        "CN105"
+      ],
+      "data_snapshot": "FTShare report_announcement_list fixed 20260714/600000 contract probe",
+      "decision": "stock_code returned zero rows while sec_code, trade_code and no-code returned the same 2129-record result with no target code in the first page; the service-side security filter contract is not verified. Keep Route B blocked.",
+      "next_action": "Treat report_announcement_list as evidence-only; seek an independently verifiable official announcement source and do not expand source scope until the filter, publication time and document revision contract are proven.",
+      "stop_condition": "Do not use forwarded unknown parameters, announcement_time, created_at, processed_at or probe time as available_at, holder entitlement, settlement or sellability."
+    },
+    {
+      "id": "CN108",
+      "branch": "factor",
+      "status": "blocked",
+      "route_refs": [
+        "CN108"
+      ],
+      "plan_file": "research/CN108-plan.md",
+      "result_file": "research/CN108.md",
+      "depends_on": [
+        "CN101",
+        "CN106",
+        "CN107"
+      ],
+      "data_snapshot": "FTShare read-only announcement contract probe for 600518.SH, requested 2021-12-01 through 2021-12-31",
+      "decision": "FTShare market_announcements respected the requested window but exposed date-only timestamps; stock_announcements returned 2026 records for a 2021 request, so the service-side time/filter contract is not safe for historical available_at. Keep Route B blocked.",
+      "next_action": "Keep the result as evidence-only. Require a reproducible server-side filter, historical publication visibility and holder-rights/identity evidence before any stock return research.",
+      "stop_condition": "Do not use SDK request parameters, announcement_time, response time, record date, ex-date or listing date as available_at, entitlement, settlement or sellability; do not import this probe into canonical data."
+    },
+    {
+      "id": "CN109",
+      "branch": "factor",
+      "status": "blocked",
+      "route_refs": [
+        "CN109"
+      ],
+      "plan_file": "research/CN109-plan.md",
+      "result_file": "research/CN109.md",
+      "depends_on": [
+        "CN94",
+        "CN108"
+      ],
+      "data_snapshot": "FTShare read-only stock_share and stock_share_chg probe for 600518.SH on 2021-12-15",
+      "decision": "stock_share is an issuer-level share-capital snapshot and stock_share_chg is a public holder transaction record. Neither proves personal allocation, credit, settlement, sellability or available_at; keep Route B blocked.",
+      "next_action": "Keep the result as evidence-only. Seek account-level allocation and sellability evidence only if a canonical source exposes it; otherwise record the historical data limitation and do not run stock models.",
+      "stop_condition": "Do not convert company share-capital changes, public-holder transactions, announcement dates or change dates into personal entitlement, settlement, sellability or available_at; do not import this probe into canonical data."
+    },
+    {
+      "id": "CN110",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": [
+        "CN110"
+      ],
+      "plan_file": "research/CN110-plan.md",
+      "result_file": "research/CN110.md",
+      "depends_on": [
+        "CN101",
+        "CN109"
+      ],
+      "data_snapshot": "Frozen CN01 stock panel 20261215 and factor registry",
+      "decision": "The reusable cutoff contract passes its unit tests and the frozen panel has zero invalid-date and future-feature rows. This is an input-boundary result only; keep Route B blocked.",
+      "next_action": "Use the contract in every future factor decision builder, while continuing the independent available_at, identity, corporate-action and holder-rights evidence work.",
+      "stop_condition": "Do not treat a clean panel date boundary as proof of historical information availability; do not run stock performance research until the Route B global gate passes."
+    },
+    {
+      "id": "CN111",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": [
+        "CN111"
+      ],
+      "plan_file": "research/CN111-plan.md",
+      "result_file": "research/CN111.md",
+      "depends_on": [
+        "CN110"
+      ],
+      "data_snapshot": "factor_registry.json from strat-factorResearch",
+      "decision": "The main repository now provides an explicit, registry-hash-bound timing contract for all 34 factors. This is methodology evidence only; it does not prove historical available_at or admit Route B performance research.",
+      "next_action": "Require the same explicit contract for every new factor and keep the independent available_at, identity, corporate-action and holder-rights gates closed until proven.",
+      "stop_condition": "Do not treat the timing overlay, registry presence, warmup or raw price dependencies as proof of historical information availability or point-in-time eligibility."
+    },
+    {
+      "id": "CN112",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": [
+        "CN112"
+      ],
+      "plan_file": "research/CN112-plan.md",
+      "result_file": "research/CN112.md",
+      "depends_on": [
+        "CN110",
+        "CN111"
+      ],
+      "data_snapshot": "Frozen CN01 stock panel 20261215; pre-registered evaluation contract",
+      "decision": "The fixed evaluation contract is structurally valid and rejects missing windows, wrong capital tiers and empty crisis definitions. It standardizes future comparisons but does not admit Route B performance research.",
+      "next_action": "Reuse this contract after the Route B Global Gate passes; continue independent available_at, identity, corporate-action and holder-rights evidence work.",
+      "stop_condition": "Do not run or report stock factor performance while the Route B Global Gate is blocked; do not alter the contract after seeing crisis or COVID results."
+    },
+    {
+      "id": "CN115",
+      "branch": "trend",
+      "status": "audited",
+      "route_refs": [
+        "CN115"
+      ],
+      "plan_file": "research/CN115-plan.md",
+      "result_file": "research/CN115.md",
+      "depends_on": [
+        "CN82",
+        "CN83",
+        "CN92"
+      ],
+      "data_snapshot": "CN82/CN83 hash-validated ETF replay through 2026-12-15",
+      "decision": "Exposure-matched EQ6 shows that much of CN83's drawdown reduction comes from lower non-cash exposure and cash. CN83 retains a small selection increment but does not beat the full EQ6 control in long-run return; keep diagnostic-only.",
+      "next_action": "Use CN115 as the exposure-control contract for future trend research, accumulate CN14 forward observations, and do not search nearby CN83 parameters.",
+      "stop_condition": "Do not call cash or lower exposure alpha; do not retune CN83 from any capital tier, crisis window, or COVID result; reopen only for a pre-registered mechanism with the same exposure-matched control."
+    },
+    {
+      "id": "CN116",
+      "branch": "factor",
+      "status": "audited",
+      "route_refs": [
+        "CN116"
+      ],
+      "plan_file": "research/CN116-plan.md",
+      "result_file": "research/CN116.md",
+      "depends_on": [
+        "CN100",
+        "CN107",
+        "CN108"
+      ],
+      "data_snapshot": "FTShare external evidence directory audited on 2026-12-30; fixed ten-pair Route-B sample",
+      "decision": "All six FTShare external evidence tables lack an explicit available_at field. The fixed ten identity pairs match code-change rows, but the evidence cannot prove what was visible at a historical decision time; keep Route B blocked.",
+      "next_action": "Only inspect a new source if it provides an explicit, hashable, row-level source chain and repeatable available_at ordering; do not run stock models while the gate is closed.",
+      "stop_condition": "Do not substitute effective_at, event_time, source_published_at, announcement_time or current state for available_at, and do not use this audit to admit stock return, Barra, optimizer, ML or Swan Beta backtests."
+    }
+  ]
+}

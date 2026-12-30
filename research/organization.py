@@ -60,6 +60,7 @@ def audit(root: Path = HERE) -> dict:
             strategy_catalog.validate(catalog_data, branches),
         ),
     }
+    provenance = registry.provenance_audit(registry_data, root=root)
 
     branch_ids = [row.get("id") for row in branches]
     route_ids = [row.get("id") for row in routes]
@@ -105,6 +106,7 @@ def audit(root: Path = HERE) -> dict:
             "experiment_statuses": dict(sorted(Counter(row.get("status") for row in experiments).items())),
         },
         "checks": checks,
+        "provenance": provenance,
         "errors": errors,
         "note": "只检查研究控制面的引用和登记一致性，不生成信号、不读取未来收益、不改变任何 Gate。",
     }

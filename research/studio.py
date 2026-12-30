@@ -47,6 +47,11 @@ REPLAYS = {'defensive_gate': defensive_gate.audit, 'exit_capital': exit_capital.
            'etf_frequency': etf_frequency.audit,
            'cn61': cn61.audit, 'cn65': cn65.audit, 'cn66': cn66.audit, 'cn67': cn67.audit,
            'cn68': cn68.audit, 'limit_gaps': limit_gaps.audit}
+CONTROL_PLANE_FILES = (
+    'branches.json', 'routes.json', 'experiments.json', 'program.json',
+    'roadmap.json', 'strategy_catalog.json', 'ROADMAP.md', 'WORKBENCH.md',
+    'EXTERNAL_COMPONENTS.md',
+)
 ARCHIVE = {'index.html', 'forward.html', 'audit.json', *re.findall(r'href="([a-z_0-9]+\.csv)"',
            (HERE/'workbench.html').read_text())}
 VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), *HERE.glob('CN*-plan.md'),
@@ -88,6 +93,27 @@ def validate_branches(branches, routes):
 
 def stamp():
     return datetime.now().astimezone().isoformat(timespec='seconds')
+
+
+def control_plane_fingerprint(root: Path = HERE) -> str:
+    values = {}
+    for name in CONTROL_PLANE_FILES:
+        path = Path(root) / name
+        values[name] = digest(path) if path.is_file() else None
+    return checksum(values)
+
+
+def control_plane_status(server) -> dict:
+    current = control_plane_fingerprint()
+    stale = current != server.control_plane_hash
+    return {
+        'loaded_at': server.control_plane_loaded_at,
+        'loaded_hash': server.control_plane_hash,
+        'current_hash': current,
+        'stale': stale,
+        'read_only': True,
+        'message': '控制面已变化，请重启工作台后再运行实验。' if stale else '控制面与工作台缓存一致。',
+    }
 
 
 def save(path, payload):
@@ -708,6 +734,7 @@ class Handler(BaseHTTPRequestHandler):
                                   paper_account=paper_account.summary(),
                                   snapshots=self.server.snapshots,
                                   jobs=records('job'), notes=records('note'), version=VERSION,
+                                  control_plane=control_plane_status(self.server),
                                   end=lab.validation.DEVELOPMENT_END))
         if self.path == '/api/catalog':
             return self.send(self.server.strategy_catalog)
@@ -832,6 +859,8 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict):
                 raise ValueError('需要 JSON 对象')
+            if self.path in {'/api/run', '/api/reproduce'} and control_plane_status(self.server)['stale']:
+                return self.send({'error': '控制面已变化，请重启工作台后再运行实验。'}, code=409)
             if self.path == '/api/reproduce':
                 try:
                     result = reproduce(payload.get('name'))
@@ -879,6 +908,8 @@ def main():
             raise ValueError("\n".join(errors))
         server.organization = organization.audit(HERE)
         server.roadmap = roadmap.load(HERE)
+        server.control_plane_hash = control_plane_fingerprint()
+        server.control_plane_loaded_at = stamp()
         server.data_health = catalog.inspect()
         server.source_health = sources.inspect()
         try:

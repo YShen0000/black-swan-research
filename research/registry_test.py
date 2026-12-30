@@ -51,6 +51,21 @@ class RegistryTest(unittest.TestCase):
     def test_missing_gate_evidence_does_not_pass(self):
         self.assertFalse(gates.passed({name: True for name in gates.COMMON_GATES[:-1]}))
 
+    def test_provenance_gate_requires_pinned_code_and_causal_artifact(self):
+        data = {"experiments": [{
+            "id": "X", "status": "candidate", "source_commit": "working-tree",
+            "acceptance_gate": {"temporal": True},
+        }]}
+        self.assertFalse(registry.provenance_audit(data)["promotion_allowed"])
+
+        record = data["experiments"][0]
+        record["source_commit"] = "1234567"
+        record["causal_evidence"] = {
+            "status": "verified", "test": "research.example_test",
+            "artifact_sha256": "a" * 64,
+        }
+        self.assertTrue(registry.provenance_audit(data)["promotion_allowed"])
+
 
 if __name__ == "__main__":
     unittest.main()

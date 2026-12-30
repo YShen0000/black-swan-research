@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from . import forward_status
+from . import forward_status, studio as studio_module
 from .studio import (capital_adaptive_diagnostic, candidate_etf_diagnostic, paper_index_targets,
                      paper_targets, route_a_status, _json_safe)
 
@@ -279,6 +279,7 @@ class DashboardMarkupTest(unittest.TestCase):
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
         self.assertIn('state.organization', html)
         self.assertIn('组织一致性', html)
+        self.assertIn('晋级证据', html)
         self.assertIn("self.path == '/api/organization'", studio)
         self.assertIn('organization=self.server.organization', studio)
 
@@ -289,6 +290,23 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn("self.path == '/api/roadmap'", studio)
         self.assertIn('roadmap=self.server.roadmap', studio)
         self.assertIn("'/roadmap': HERE/'ROADMAP.md'", studio)
+
+    def test_control_plane_fingerprint_changes_when_registry_file_changes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in studio_module.CONTROL_PLANE_FILES:
+                (root / name).write_text(name, encoding='utf8')
+            first = studio_module.control_plane_fingerprint(root)
+            (root / 'roadmap.json').write_text('changed', encoding='utf8')
+            second = studio_module.control_plane_fingerprint(root)
+        self.assertNotEqual(first, second)
+
+    def test_home_contains_control_plane_staleness_banner(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio_source = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn('id="freshness"', html)
+        self.assertIn('control_plane=control_plane_status(self.server)', studio_source)
+        self.assertIn("控制面已变化，请重启工作台后再运行实验。", studio_source)
 
     def test_home_renders_cn76_holdout_diagnostic(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')

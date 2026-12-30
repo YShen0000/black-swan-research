@@ -17,7 +17,7 @@
   "branch_status": {
     "core": {"status": "active", "decision": "先保证点时数据、整手撮合、现金账和资金适配正确，再评价信号。", "next_action": "维护公共数据与执行 Gate，禁止用模型结果掩盖执行缺口。"},
     "trend": {"status": "forward_observation", "decision": "趋势和轮动保留为 ETF 基线及风险组件；不把现金导致的低回撤称为 alpha。", "next_action": "保持 CN82/CN83/CN84 规则冻结，优先积累 CN14 真实前瞻样本。"},
-    "factor": {"status": "blocked", "decision": "股票因子、Swan Beta、Barra 和优化器收益回测受 Route B Global Gate 阻塞。", "next_action": "只补 available_at、身份连续性、公司行为和持有人权益证据。"},
+    "factor": {"status": "blocked", "decision": "股票因子、Swan Beta、Barra 和优化器收益回测受 Route B Global Gate 阻塞。", "next_action": "CN116 已确认现有六张外部表没有显式 available_at；继续补逐行来源链、身份连续性、公司行为和持有人权益证据。"},
     "dividend": {"status": "blocked", "decision": "公告和分红字段不能替代点时版本链，暂不把红利因子纳入收益结论。", "next_action": "等待可验证的历史公告可见性和权益到账链。"},
     "reversal": {"status": "deferred", "decision": "反转与流动性方向尚未形成独立、可执行且不泄露的合同。", "next_action": "等公共股票数据 Gate 通过后再立项，不提前扫参数。"},
     "learning": {"status": "deferred", "decision": "机器学习不是当前瓶颈；在数据和基线未闭环前不增加模型复杂度。", "next_action": "先固定特征、标签和盲测协议，再决定是否重开。"},
@@ -34,6 +34,7 @@
     {"id": "CN14", "family": "trend", "status": "forward_observation", "objective": "记录冻结规则在真实月末的前瞻目标。", "decision": "未获得足够前瞻收益前不改变规则。"},
     {"id": "CN99", "family": "core", "status": "diagnostic", "objective": "检查小资金整手约束下的资本自适应执行。", "decision": "是执行便利，不是 alpha 或风控信号。"},
     {"id": "ROUTE_B_GATE", "family": "core", "status": "blocked", "objective": "为股票收益研究建立身份、时点、公司行为和权益证据门。", "decision": "Gate 未通过前禁止股票因子、Swan Beta、Barra、MVO/HRP/HERC 和 ML 正式收益回测。"},
+    {"id": "CN116", "family": "factor", "status": "blocked", "objective": "审计固定 Route B 证据表是否提供显式 available_at。", "decision": "六张表均无显式 available_at；十对身份样本可匹配代码变更，但不能证明历史可见性。"},
     {"id": "INDEX_VOLUME", "family": "index", "status": "diagnostic", "objective": "研究宽基 ETF 放量共振是否能作为压力区代理。", "decision": "不把代理解释为国家队事实；缺分钟和事件链时只做日线诊断。"}
   ],
   "search_boundaries": [

@@ -664,6 +664,7 @@
     </header>
     <main>
       <div id="status" role="alert"></div>
+      <div id="freshness" role="status" aria-live="polite"></div>
       <div class="row spread bar">
         <h1 id="title">载入研究记录…</h1>
         <div class="muted" id="period"></div>
@@ -854,11 +855,12 @@
           const root = $('programControl')
           const plan = state.program || {}
           const organization = state.organization || {}
+          const provenance = organization.provenance || {}
           const workstreams = plan.workstreams || []
           const milestones = plan.milestones || []
           const labels = {complete: '完成', active: '推进中', blocked: '受阻', planned: '待启动', retired: '退役'}
           const statusTag = (status) => tag(labels[status] || status)
-          root.innerHTML = `<div class="row spread"><div><h2>研究总控台</h2><small>${esc(plan.objective || '未登记研究目标')}</small></div><div class="row"><span class="tag ${organization.status === 'ready' ? 'ok' : 'warn'}">组织一致性 ${esc(organization.status || '未知')}</span><a href="/api/organization" target="_blank">查看审计 ↗</a><a href="/program" target="_blank">查看完整计划 ↗</a></div></div>
+          root.innerHTML = `<div class="row spread"><div><h2>研究总控台</h2><small>${esc(plan.objective || '未登记研究目标')}</small></div><div class="row"><span class="tag ${organization.status === 'ready' ? 'ok' : 'warn'}">组织一致性 ${esc(organization.status || '未知')}</span><span class="tag ${provenance.promotion_allowed ? 'ok' : 'warn'}">晋级证据 ${provenance.promotion_allowed ? '通过' : '阻塞'}</span><a href="/api/organization" target="_blank">查看审计 ↗</a><a href="/program" target="_blank">查看完整计划 ↗</a></div></div>
             <div class="route-grid">${workstreams.map(item => `<article class="route-card"><div class="row spread"><h3>${esc(item.name)}</h3>${statusTag(item.status)}</div>
               <div class="route-kpi">${esc(item.stage)}</div><small>${esc(item.decision)}</small><small><b>下一动作：</b>${esc(item.next_action)}</small>
               <small>证据：${(item.evidence || []).map(value => `<code>${esc(value)}</code>`).join(' · ')}</small></article>`).join('')}</div>
@@ -2708,6 +2710,10 @@
       api('/api/state')
         .then((data) => {
           state = data
+          const controlPlane = data.control_plane || {}
+          $('freshness').innerHTML = controlPlane.stale
+            ? `<div class="panel"><b>工作台已过期</b> · ${esc(controlPlane.message || '控制面已变化，请重启。')} <small>loaded ${esc(controlPlane.loaded_hash || '—').slice(0, 12)} · current ${esc(controlPlane.current_hash || '—').slice(0, 12)}</small></div>`
+            : ''
           $('period').textContent = `FTShare 冻结开发集 · 截至 ${String(data.end).replace(/^(\d{4})(\d\d)(\d\d)$/, '$1.$2.$3')} · 不是独立样本外`
           show('home')
         })

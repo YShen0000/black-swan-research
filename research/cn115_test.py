@@ -27,6 +27,20 @@ class CN115Test(unittest.TestCase):
         self.assertEqual(changed[days[1]], plan[days[1]])
         self.assertNotEqual(changed[days[3]], plan[days[3]])
 
+    def test_future_exposure_suffix_does_not_change_prior_targets(self):
+        days = ["20200131", "20200203", "20200228", "20200302"]
+        signals = {days[1]: {"unused": 1.0}, days[3]: {"unused": 1.0}}
+        exposure = pd.Series({days[0]: 0.6, days[1]: 0.2, days[2]: 0.8})
+
+        baseline = cn115._exposure_matched_plan(signals, exposure, days)
+        altered = exposure.copy()
+        altered.loc[days[1]:] = 0.0
+
+        changed = cn115._exposure_matched_plan(signals, altered, days)
+
+        self.assertEqual(changed[days[1]], baseline[days[1]])
+        self.assertNotEqual(changed[days[3]], baseline[days[3]])
+
     def test_daily_exposure_records_cash_and_asset_exposure(self):
         days = ["20200102"]
         daily = pd.DataFrame({"wealth": [10000.0], "cash": [4000.0]}, index=days)

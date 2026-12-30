@@ -8,6 +8,8 @@
 - **首页展示**：只显示 `active`、`baseline`、`forward_observation` 和最近的 `diagnostic`；被拒绝、阻塞和旧策略保留在路线图与原始复盘中，不挤占首页。
 - **动态索引**：运行 `python3 -m research.roadmap`，生成 `research/roadmap_index.json`。它从 `branches.json`、`routes.json`、`experiments.json` 自动汇总当前数量、状态、路线节点和实验索引。
 - **机器接口**：工作台提供只读 `GET /api/roadmap`，不会生成信号、收益或订单。
+- **控制面新鲜度**：`GET /api/state` 返回控制面哈希与 `stale`；路线图、实验登记或外部组件说明发生变化后，必须重启工作台，过期缓存不会允许新实验提交或复算。
+- **晋级证据闸门**：组织审计额外输出 `provenance`；`candidate` 及以上状态必须固定源码，且 `temporal=true` 必须绑定已验证的因果测试与 artifact SHA-256，否则只能观察，不能晋级。
 
 ## 方向地图
 
@@ -33,6 +35,7 @@
 - `CN14`：规则冻结后的真实前瞻观察，不用历史回放替代。
 - `CN99`：小资金整手执行诊断，不是信号。
 - `ROUTE_B_GATE`：股票收益研究的总闸门，当前 blocked。
+- `CN116`：审计六张 FTShare 外部证据表的 `available_at`；当前没有显式字段，Route B 继续 blocked。
 - `INDEX_VOLUME`：宽基放量共振代理，不等于国家队事实。
 
 ## 不重复研究规则
