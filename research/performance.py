@@ -97,25 +97,26 @@ def coverage(registry):
     for keys in declared.values():
         keys.sort()
 
-    payload = None
+    payloads = []
     for capital in lab.CAPITALS:
         for scenario in SCENARIOS.values():
             try:
-                payload = read(capital, scenario)
+                payloads.append(read(capital, scenario))
             except (OSError, KeyError, ValueError, TypeError):
-                continue
-            break
-        if payload is not None:
+                payloads = []
+                break
+        if not payloads:
             break
 
     available = {}
-    if payload is not None:
-        accounts = payload.get('accounts', {})
+    if payloads:
         for identifier, keys in declared.items():
             available[identifier] = [
-                (key, accounts[key].get('benchmark'))
+                (key, payloads[0]['accounts'][key].get('benchmark'))
                 for key in keys
-                if key in accounts and accounts[key].get('benchmark') in accounts
+                if all(key in payload.get('accounts', {})
+                       and payload['accounts'][key].get('benchmark') in payload.get('accounts', {})
+                       for payload in payloads)
             ]
 
     reasons = {

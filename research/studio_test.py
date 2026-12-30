@@ -91,6 +91,8 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('id="routeStrategySummary"', html)
         self.assertIn('id="routeStrategyArchive"', html)
         self.assertIn('const renderHomeCurves', html)
+        self.assertIn('相对 benchmark', html)
+        self.assertIn('strategyRecords = records', html)
         self.assertIn('公告字段 / 权益措辞', html)
         self.assertIn('评估合同：', html)
         self.assertIn('Route B 性能准入', html)

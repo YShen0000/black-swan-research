@@ -103,6 +103,18 @@ class PerformanceTest(TestCase):
         self.assertTrue(legacy['curve_available'])
         self.assertIn('尚未登记', legacy['reason'])
 
+    def test_coverage_requires_all_capital_and_scenario_caches(self):
+        payload = {
+            'accounts': {'CN21:V': {'benchmark': 'CN60:B'}, 'CN60:B': {}},
+        }
+        registry = [{'id': 'CN21', 'status': 'candidate', 'performance_keys': ['CN21:V'],
+                     'benchmark': 'CN60:B'}]
+        with mock.patch.object(performance, 'STRATEGIES', {'CN21:V': ['', '']}), \
+                mock.patch.object(performance, 'read', side_effect=[payload, payload, ValueError('missing')]):
+            rows = performance.coverage(registry)
+        self.assertFalse(rows[0]['curve_available'])
+        self.assertIn('净值文件缺失', rows[0]['reason'])
+
     def test_cache_status_reports_missing_and_valid_files(self):
         with TemporaryDirectory() as folder, mock.patch.object(performance, 'STORE', Path(folder)), \
                 mock.patch.object(performance, 'read', return_value={}):

@@ -742,7 +742,8 @@
         exposureCapital = 10000,
         adaptivePolicy = 'R',
         timer,
-        epoch = 0
+        epoch = 0,
+        strategyRecords = []
       const current = () => state.jobs.find((job) => job.id === jobId),
         route = () => state.routes.find((item) => item.id === node),
         names = (key) => ({MIX:'自定组合', MLC:'学习留现', FIXC:'固定留现'}[key] || state.models[key])
@@ -932,14 +933,18 @@
             const noCurve = [...coverage.values()].filter(item => !item.curve_available).length
             root.innerHTML = `<div class="row spread"><div><h2>策略档案 · 实验记录 + 净值入口</h2><small>登记 ${state.experiments.length} 个实验 · ${withCurve} 条覆盖记录有逐日曲线 · ${noCurve} 条覆盖记录暂未接入回放</small></div>
               <select id="archiveFilter" aria-label="策略档案筛选">${Object.entries(statusLabels).map(([key, label]) => `<option value="${key}" ${key === filter ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
-              <div class="scroll"><table><thead><tr><th>实验</th><th>状态</th><th>曲线</th><th>绑定 benchmark</th><th>结论 / 记录</th></tr></thead><tbody>
+              <div class="scroll"><table><thead><tr><th>实验</th><th>状态</th><th>曲线</th><th>年化</th><th>最大回撤</th><th>相对 benchmark</th><th>绑定 benchmark</th><th>结论 / 记录</th></tr></thead><tbody>
               ${rows.map(item => {
                 const itemCoverage = coverage.get(item.id) || {}
                 const route = state.routes.find(record => record.id === item.route_refs?.[0])
                 const benchmark = (itemCoverage.benchmark_keys || []).join('、') || '—'
                 const curve = itemCoverage.curve_available ? '有逐日曲线' : '无曲线'
-                return `<tr><td><button class="chip" data-archive="${esc(item.id)}">${esc(item.id)}</button><small>${esc(route?.title || item.id)}</small></td><td>${tag(statusLabels[item.status] || item.status)}</td><td class="${itemCoverage.curve_available ? '' : 'risk'}">${curve}<small>${esc((itemCoverage.performance_keys || []).join('、') || '未登记性能键')}</small></td><td>${esc(benchmark)}</td><td title="${esc(item.decision || '')}">${esc(item.decision || item.next_action || '—')}</td></tr>`
-              }).join('') || '<tr><td colspan="5">没有符合筛选条件的实验。</td></tr>'}
+                const keys = itemCoverage.performance_keys || []
+                const record = keys.length === 1 ? strategyRecords.find(candidate => candidate.key === keys[0]) : null
+                const metrics = record?.metrics
+                const metricText = value => metrics ? pct(value) : keys.length > 1 ? `${keys.length} 条` : '—'
+                return `<tr><td><button class="chip" data-archive="${esc(item.id)}">${esc(item.id)}</button><small>${esc(route?.title || item.id)}</small></td><td>${tag(statusLabels[item.status] || item.status)}</td><td class="${itemCoverage.curve_available ? '' : 'risk'}">${curve}<small>${esc(keys.join('、') || '未登记性能键')}</small></td><td>${metricText(metrics?.cagr)}</td><td class="${metrics?.max_drawdown > 0.15 ? 'risk' : ''}">${metricText(metrics?.max_drawdown)}</td><td class="${metrics?.relative_final_nav < 0 ? 'risk' : ''}">${metricText(metrics?.relative_final_nav)}</td><td>${esc(benchmark)}</td><td title="${esc(item.decision || '')}">${esc(item.decision || item.next_action || '—')}</td></tr>`
+              }).join('') || '<tr><td colspan="8">没有符合筛选条件的实验。</td></tr>'}
               </tbody></table></div><small>点击实验编号：有曲线的实验打开对应净值对比；没有曲线的实验打开研究路线和复盘记录。无曲线不代表没有研究结论，只代表尚未接入逐日回放。</small>`
             $('archiveFilter').onchange = event => render(event.target.value)
             root.querySelectorAll('[data-archive]').forEach(button => button.onclick = () => {
@@ -976,6 +981,8 @@
             const data = await api(`/api/strategy-results/${capital}/${scenario}`)
             if (token !== epoch || !root.isConnected) return
             const records = data.records || []
+            strategyRecords = records
+            strategyArchiveView()
             const keys = records.map(record => record.key)
             if (!keys.length) throw Error('尚未接入可回放策略净值')
             const coverageRows = state.performance_coverage || []
