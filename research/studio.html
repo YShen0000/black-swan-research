@@ -969,60 +969,62 @@
           const root = $('strategySummary')
           const token = epoch
           try {
-            const data = await api(`/api/performance/${capital}/${scenario}`)
+            const data = await api(`/api/strategy-results/${capital}/${scenario}`)
             if (token !== epoch || !root.isConnected) return
-            const keys = Object.keys(data.strategies || {})
+            const records = data.records || []
+            const keys = records.map(record => record.key)
             if (!keys.length) throw Error('尚未接入可回放策略净值')
             const coverageRows = state.performance_coverage || []
             const coverage = new Map(coverageRows.map(item => [item.id, item]))
-            const start = keys.map(key => data.accounts[key].start).sort().at(-1)
-            const startIndex = data.days.indexOf(start)
-            if (startIndex < 0) throw Error('策略公共起点不在交易日序列中')
-            const days = data.days.slice(startIndex)
+            const start = records.map(record => record.start).sort().at(-1)
+            const first = records.find(record => record.start === start)
+            if (!first) throw Error('策略公共起点不存在')
+            const days = first.series.days
             const series = {}
             const palette = {}
             const shades = ['#007d70','#2963b4','#ae6c12','#c44256','#7d4bad','#475ba2','#846942','#00838f','#6d4c41','#5e35b1']
-            keys.forEach((key, index) => {
-              const account = data.accounts[key]
-              const offset = startIndex - data.days.indexOf(account.start)
-              series[key] = account.nav.slice(offset)
+            records.forEach((record, index) => {
+              const key = record.key
+              const offset = record.series.days.indexOf(start)
+              series[key] = record.series.nav.slice(offset)
               palette[key] = shades[index % shades.length]
             })
-            const benchmarkKeys = [...new Set(keys.map(key => data.accounts[key].benchmark))]
+            const benchmarkKeys = data.benchmark_keys || [...new Set(records.map(record => record.benchmark))]
             benchmarkKeys.forEach((reference, index) => {
-              const benchmark = data.accounts[reference]
-              const benchmarkOffset = startIndex - data.days.indexOf(benchmark.start)
+              const matching = records.find(record => record.benchmark === reference)
+              if (!matching) throw Error(`${reference} 没有绑定策略记录`)
+              const benchmarkOffset = matching.series.days.indexOf(start)
               const label = `benchmark · ${reference}`
-              series[label] = benchmark.nav.slice(benchmarkOffset)
+              series[label] = matching.series.benchmark_nav.slice(benchmarkOffset)
               palette[label] = ['#a55b14', '#8b5a2b', '#b07d3c'][index % 3]
               if (series[label].length !== days.length) throw Error(`${reference} 净值长度与公共起点不一致`)
             })
-            const focusKeys = keys.filter(key => ['候选', '探索'].includes(data.strategies[key][1]))
+            const focusKeys = records.filter(record => ['候选', '探索'].includes(record.status)).map(record => record.key)
             const shownKeys = new Set((focusKeys.length ? focusKeys : keys).slice(0, 12))
             const registeredCoverage = coverageRows.filter(item => item.status !== 'legacy_unregistered')
             const coveredExperiments = coverageRows.filter(item => item.curve_available).length
             const uncoveredExperiments = registeredCoverage.filter(item => !item.curve_available).length
-            const rows = keys.map(key => {
-              const row = data.accounts[key]
-              const base = data.accounts[row.benchmark]
-              const code = key.split(':', 1)[0]
+            const rows = records.map(record => {
+              const key = record.key
+              const code = record.id
               const registered = coverage.get(code)
-              const relative = row.nav.at(-1) - base.nav.at(-1)
-              return `<tr><td><button class="chip" data-home-strategy="${esc(key)}">${esc(key)}</button><small>${esc(data.strategies[key][0])}</small></td>
-                <td>${tag(data.strategies[key][1])}</td><td>${pct(row.cagr)}</td>
-                <td class="${row.dd > 0.15 ? 'risk' : ''}">${pct(row.dd)}</td>
+              const metrics = record.metrics
+              const relative = metrics.relative_final_nav
+              return `<tr><td><button class="chip" data-home-strategy="${esc(key)}">${esc(key)}</button><small>${esc(record.name)}</small></td>
+                <td>${tag(record.status)}</td><td>${pct(metrics.cagr)}</td>
+                <td class="${metrics.max_drawdown > 0.15 ? 'risk' : ''}">${pct(metrics.max_drawdown)}</td>
                 <td class="${relative >= 0 ? '' : 'risk'}">${pct(relative)}</td>
-                <td>${esc(registered?.benchmark_keys?.join('、') || row.benchmark)}</td></tr>`
+                <td>${esc(registered?.benchmark_keys?.join('、') || record.benchmark)}</td></tr>`
             }).join('')
             const controls = [...keys, ...benchmarkKeys.map(reference => `benchmark · ${reference}`)].map(key =>
               `<label style="color:${palette[key]}"><input type="checkbox" data-home-curve="${esc(key)}" ${key.startsWith('benchmark · ') || shownKeys.has(key) ? 'checked' : ''}>${esc(key)}</label>`
             ).join('')
             root.innerHTML = `<div class="row spread"><div><h2>策略研究台 · 净值与同期 benchmark</h2>
-                <small>${keys.length} 条逐日策略曲线 · ${coveredExperiments} 个登记组有曲线 · ${uncoveredExperiments} 个登记项无曲线 · ${benchmarkKeys.length} 个 benchmark · ${isoDay(start)} 起 · ${labels[scenario]} · ${capital/10000} 万元</small></div>
+                <small>结果合同 ${esc(data.contract)} · ${keys.length} 条逐日策略曲线 · ${coveredExperiments} 个登记组有曲线 · ${uncoveredExperiments} 个登记项无曲线 · ${benchmarkKeys.length} 个 benchmark · ${isoDay(start)} 起 · ${labels[scenario]} · ${capital/10000} 万元</small></div>
                 <div class="row"><button class="chip" id="homeFocus">候选/探索</button><button class="chip" id="homeAll">全部曲线</button><button class="chip" id="openPerformance">查看完整策略页 →</button></div></div>
               <div class="row legend">${controls}</div><div id="homeOverviewPlot"></div><small id="homeOverviewCursor"></small>
               <div class="scroll"><table><thead><tr><th>策略</th><th>状态</th><th>年化</th><th>最大回撤</th><th>相对 benchmark</th><th>benchmark</th></tr></thead><tbody>${rows}</tbody></table></div>
-              <small>曲线是费后账户净值；橙色系曲线按各策略实际绑定的 benchmark 分组；点击策略编号可进入详细净值对比。相对 benchmark 为同期终值差，不把无曲线实验伪造为已回测结果。无曲线实验见下方“策略档案”。</small>`
+                <small>曲线是费后账户净值；橙色系曲线按各策略实际绑定的 benchmark 分组；点击策略编号可进入详细净值对比。相对 benchmark 为同期终值差，不把无曲线实验伪造为已回测结果。无曲线实验见下方“策略档案”。<a href="/docs/strategy-results" target="_blank">查看结果合同 ↗</a></small>`
             const renderHomeCurves = () => {
               const visible = Object.fromEntries(Object.entries(series).filter(([key]) =>
                 key.startsWith('benchmark · ') || root.querySelector(`[data-home-curve="${CSS.escape(key)}"]`)?.checked

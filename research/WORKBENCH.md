@@ -151,5 +151,6 @@ python3 -m research.paper_account show
 - 单个研究问题：`CNxx-plan.md` 与 `CNxx.md`
 - 代码运行结果：`research/output/`
 - Dashboard 服务：`studio.py`、`studio.html`
+- 策略曲线统一接口：`STRATEGY_RESULTS.md`、`GET /api/strategy-results/{capital}/{scenario}`
 
 每完成一个阶段，都要同时更新代码、对应 `CNxx` 复盘、`program.json` 的 `review_log`、必要的测试和 Dashboard；失败分支不删除，只标记为 `rejected` 或 `blocked` 并写明原因。

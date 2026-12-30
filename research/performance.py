@@ -74,6 +74,8 @@ STRATEGIES = {
     'CN84:MIX50': ('CN82/CN83 · 固定 50/50 子策略融合', '探索'),
 }
 
+RESULT_SCHEMA_VERSION = 1
+
 
 def coverage(registry):
     """Describe which registered experiments have validated performance curves."""
@@ -167,6 +169,77 @@ def coverage(registry):
             'reason': '已有逐日净值，但尚未登记到 experiments.json',
         })
     return rows
+
+
+def result_contract(capital, scenario):
+    """Return one normalized, auditable record for every replayed strategy.
+
+    The existing performance payload is kept as the storage format for backward
+    compatibility. This contract is the stable boundary used by the workbench:
+    strategy metadata, its bound benchmark, fee-after metrics, and aligned daily
+    series are returned together so a caller cannot silently compare different
+    start dates or unrelated benchmarks.
+    """
+    payload = read(capital, scenario)
+    days = list(payload['days'])
+    records = []
+    benchmark_keys = set()
+    for key, metadata in payload.get('strategies', {}).items():
+        if key not in payload['accounts']:
+            raise ValueError(f'策略缺少账户曲线：{key}')
+        account = payload['accounts'][key]
+        benchmark_key = account.get('benchmark')
+        if benchmark_key not in payload['accounts']:
+            raise ValueError(f'{key} 缺少 benchmark 曲线：{benchmark_key}')
+        benchmark = payload['accounts'][benchmark_key]
+        start = account.get('start')
+        benchmark_start = benchmark.get('start')
+        if start != benchmark_start:
+            raise ValueError(f'{key} 与 benchmark 起点不一致：{start} / {benchmark_start}')
+        try:
+            start_index = days.index(start)
+        except ValueError as error:
+            raise ValueError(f'{key} 起点不在交易日序列中：{start}') from error
+        nav = list(account.get('nav', []))
+        benchmark_nav = list(benchmark.get('nav', []))
+        if len(nav) != len(benchmark_nav) or len(nav) != len(days) - start_index:
+            raise ValueError(f'{key} 与 benchmark 或交易日序列长度不一致')
+        benchmark_keys.add(benchmark_key)
+        records.append({
+            'key': key,
+            'id': key.split(':', 1)[0],
+            'name': metadata[0],
+            'status': metadata[1],
+            'benchmark': benchmark_key,
+            'start': start,
+            'end': days[-1],
+            'metrics': {
+                'cagr': account['cagr'],
+                'max_drawdown': account['dd'],
+                'average_exposure': account['exposure'],
+                'final_nav': nav[-1],
+                'benchmark_final_nav': benchmark_nav[-1],
+                'relative_final_nav': nav[-1] - benchmark_nav[-1],
+            },
+            'series': {
+                'days': days[start_index:],
+                'nav': nav,
+                'benchmark_nav': benchmark_nav,
+            },
+        })
+    return {
+        'schema_version': RESULT_SCHEMA_VERSION,
+        'contract': 'strategy-results-v1',
+        'capital': capital,
+        'scenario': scenario,
+        'days': days,
+        'benchmark_keys': sorted(benchmark_keys),
+        'records': records,
+        'sources': payload['sources'],
+        'read_only': True,
+        'future_returns_recorded': False,
+        'broker_order_submitted': False,
+    }
 
 
 def sources():

@@ -51,6 +51,7 @@ VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), *HE
                                                        HERE/'CN14.lock.json', HERE/'ARCHITECTURE.md',
                                                        HERE/'PLATFORM_COMPARISON.md', HERE/'ROADMAP_AB.md',
                                                        HERE/'EXTERNAL_COMPONENTS.md',
+                                                       HERE/'STRATEGY_RESULTS.md',
                                                        HERE/'CN92.md', HERE/'CN92-plan.md',
                                                        HERE/'RESEARCH_PLAYBOOK.md',
                                                        HERE/'ROUTE_A_SELECTION.md',
@@ -507,6 +508,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(performance.read(int(match[1]), match[2]))
             except (OSError, KeyError, ValueError, TypeError):
                 return self.send({'error': '净值文件缺失或校验不符，请运行 python3 -m research.performance'}, code=409)
+        match = re.fullmatch(r'/api/strategy-results/(10000|100000|1000000)/(base|stress|delay)', self.path)
+        if match:
+            try:
+                return self.send(performance.result_contract(int(match[1]), match[2]))
+            except (OSError, KeyError, ValueError, TypeError):
+                return self.send({'error': '策略结果合同缺失或校验不符，请运行 python3 -m research.performance'}, code=409)
         if self.path == '/api/performance-status':
             return self.send(performance.cache_status())
         if self.path == '/api/capital-adaptive':
@@ -914,7 +921,8 @@ def main():
                        '/paper-etf': HERE/'PAPER_ETF.md', '/paper-index': HERE/'PAPER_INDEX.md',
                        '/index-events': HERE/'INDEX_EVENTS.md', '/docs/FACTOR_DATA': HERE/'FACTOR_DATA.md',
                        '/docs/CN101-factor-input-audit': HERE/'CN101-factor-input-audit.md',
-                       '/docs/CN102-price-factor-causality': HERE/'CN102-price-factor-causality.md'}
+                       '/docs/CN102-price-factor-causality': HERE/'CN102-price-factor-causality.md',
+                       '/docs/strategy-results': HERE/'STRATEGY_RESULTS.md'}
         for node in server.routes:
             source = (HERE.parent/node['source']).resolve()
             if not source.is_relative_to(HERE.parent) or source.suffix != '.md' or not source.is_file():

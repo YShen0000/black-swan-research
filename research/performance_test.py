@@ -114,3 +114,42 @@ class PerformanceTest(TestCase):
             status = performance.cache_status()
             self.assertTrue(status['ready'])
             self.assertTrue(all(row['valid'] for row in status['files']))
+
+    def test_result_contract_aligns_strategy_and_benchmark_series(self):
+        payload = {
+            'capital': 10000,
+            'scenario': 'base',
+            'days': ['20200102', '20200103', '20200106'],
+            'sources': {'prices': 'v1'},
+            'strategies': {'CN46:P0': ['波动预算', '对照']},
+            'accounts': {
+                'CN46:P0': {
+                    'benchmark': 'CN60:B', 'start': '20200103', 'cagr': .1,
+                    'dd': .2, 'exposure': .5, 'nav': [1., 1.1],
+                },
+                'CN60:B': {
+                    'start': '20200103', 'cagr': .2, 'dd': .1,
+                    'exposure': 1., 'nav': [1., 1.2],
+                },
+            },
+        }
+        with mock.patch.object(performance, 'read', return_value=payload):
+            result = performance.result_contract(10000, 'base')
+        self.assertEqual(result['contract'], 'strategy-results-v1')
+        self.assertEqual(result['benchmark_keys'], ['CN60:B'])
+        self.assertEqual(result['records'][0]['series']['days'], ['20200103', '20200106'])
+        self.assertAlmostEqual(result['records'][0]['metrics']['relative_final_nav'], -.1)
+        self.assertFalse(result['future_returns_recorded'])
+
+    def test_result_contract_rejects_unaligned_benchmark(self):
+        payload = {
+            'days': ['20200102', '20200103'],
+            'sources': {},
+            'strategies': {'CN46:P0': ['波动预算', '对照']},
+            'accounts': {
+                'CN46:P0': {'benchmark': 'CN60:B', 'start': '20200102', 'cagr': 0, 'dd': 0, 'exposure': 0, 'nav': [1., 1.]},
+                'CN60:B': {'start': '20200103', 'nav': [1.], 'cagr': 0, 'dd': 0, 'exposure': 1.},
+            },
+        }
+        with mock.patch.object(performance, 'read', return_value=payload), self.assertRaises(ValueError):
+            performance.result_contract(10000, 'base')

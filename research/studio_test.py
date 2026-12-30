@@ -94,7 +94,9 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('公告字段 / 权益措辞', html)
         self.assertIn('评估合同：', html)
         self.assertIn('Route B 性能准入', html)
-        self.assertIn("/api/performance/${capital}/${scenario}", html)
+        self.assertIn("/api/strategy-results/${capital}/${scenario}", html)
+        self.assertIn('strategy-results-v1', (Path(__file__).with_name('STRATEGY_RESULTS.md')).read_text(encoding='utf8'))
+        self.assertIn("/api/strategy-results/", studio)
         self.assertIn("self.path == '/api/performance-status'", studio)
 
     def test_latest_review_route_is_not_pinned_to_an_old_date(self):
