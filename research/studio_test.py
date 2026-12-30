@@ -86,6 +86,8 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('同期 benchmark', html)
         self.assertIn('id="homeFocus"', html)
         self.assertIn('id="homeAll"', html)
+        self.assertIn('id="homeStrategyCapital"', html)
+        self.assertIn('id="homeStrategyScenario"', html)
         self.assertIn('data-home-strategy', html)
         self.assertIn('coveredExperiments', html)
         self.assertIn('id="routeStrategySummary"', html)
