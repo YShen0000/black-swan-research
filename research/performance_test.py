@@ -139,6 +139,8 @@ class PerformanceTest(TestCase):
         self.assertEqual(result['benchmark_keys'], ['CN60:B'])
         self.assertEqual(result['records'][0]['series']['days'], ['20200103', '20200106'])
         self.assertAlmostEqual(result['records'][0]['metrics']['relative_final_nav'], -.1)
+        self.assertEqual(result['records'][0]['registry']['branch'], 'risk')
+        self.assertIn('decision', result['records'][0]['registry'])
         self.assertFalse(result['future_returns_recorded'])
 
     def test_result_contract_rejects_unaligned_benchmark(self):

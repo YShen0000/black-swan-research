@@ -1010,7 +1010,9 @@
               const registered = coverage.get(code)
               const metrics = record.metrics
               const relative = metrics.relative_final_nav
-              return `<tr><td><button class="chip" data-home-strategy="${esc(key)}">${esc(key)}</button><small>${esc(record.name)}</small></td>
+              const registry = record.registry || {}
+              const explanation = [registry.primary_baseline, registry.decision, registry.next_action].filter(Boolean).join(' · ')
+              return `<tr><td><button class="chip" title="${esc(explanation)}" data-home-strategy="${esc(key)}">${esc(key)}</button><small>${esc(record.name)} · ${esc(registry.branch || '未登记')}</small></td>
                 <td>${tag(record.status)}</td><td>${pct(metrics.cagr)}</td>
                 <td class="${metrics.max_drawdown > 0.15 ? 'risk' : ''}">${pct(metrics.max_drawdown)}</td>
                 <td class="${relative >= 0 ? '' : 'risk'}">${pct(relative)}</td>
@@ -1024,7 +1026,7 @@
                 <div class="row"><button class="chip" id="homeFocus">候选/探索</button><button class="chip" id="homeAll">全部曲线</button><button class="chip" id="openPerformance">查看完整策略页 →</button></div></div>
               <div class="row legend">${controls}</div><div id="homeOverviewPlot"></div><small id="homeOverviewCursor"></small>
               <div class="scroll"><table><thead><tr><th>策略</th><th>状态</th><th>年化</th><th>最大回撤</th><th>相对 benchmark</th><th>benchmark</th></tr></thead><tbody>${rows}</tbody></table></div>
-                <small>曲线是费后账户净值；橙色系曲线按各策略实际绑定的 benchmark 分组；点击策略编号可进入详细净值对比。相对 benchmark 为同期终值差，不把无曲线实验伪造为已回测结果。无曲线实验见下方“策略档案”。<a href="/docs/strategy-results" target="_blank">查看结果合同 ↗</a></small>`
+                <small>曲线是费后账户净值；橙色系曲线按各策略实际绑定的 benchmark 分组；策略编号悬停可查看 baseline、决策和下一步，点击进入详细净值对比。相对 benchmark 为同期终值差，不把无曲线实验伪造为已回测结果。无曲线实验见下方“策略档案”。<a href="/docs/strategy-results" target="_blank">查看结果合同 ↗</a></small>`
             const renderHomeCurves = () => {
               const visible = Object.fromEntries(Object.entries(series).filter(([key]) =>
                 key.startsWith('benchmark · ') || root.querySelector(`[data-home-curve="${CSS.escape(key)}"]`)?.checked

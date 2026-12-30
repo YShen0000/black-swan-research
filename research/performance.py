@@ -15,6 +15,7 @@ from .run import POSITION_FIELDS, metrics, reconcile
 
 
 STORE = ROOT/'studio'/'performance'
+HERE = Path(__file__).resolve().parent
 ARCHIVES = ('pool_cash', 'etf_timing', 'pool_backtest', 'etf_frequency', 'index_track',
             'index_support', index_volume.ARCHIVE_NAME, 'cn68')
 SCENARIOS = {settings: key for key, settings in lab.SCENARIOS.items()}
@@ -182,6 +183,13 @@ def result_contract(capital, scenario):
     """
     payload = read(capital, scenario)
     days = list(payload['days'])
+    registry = {}
+    registry_path = HERE/'experiments.json'
+    if registry_path.is_file():
+        registry = {
+            item['id']: item for item in
+            json.loads(registry_path.read_text(encoding='utf8')).get('experiments', [])
+        }
     records = []
     benchmark_keys = set()
     for key, metadata in payload.get('strategies', {}).items():
@@ -205,12 +213,22 @@ def result_contract(capital, scenario):
         if len(nav) != len(benchmark_nav) or len(nav) != len(days) - start_index:
             raise ValueError(f'{key} 与 benchmark 或交易日序列长度不一致')
         benchmark_keys.add(benchmark_key)
+        experiment = registry.get(key.split(':', 1)[0])
+        registry_record = None
+        if experiment:
+            registry_record = {
+                field: experiment.get(field) for field in (
+                    'branch', 'plan_file', 'result_file', 'data_snapshot',
+                    'evaluation_window', 'primary_baseline', 'decision', 'next_action',
+                )
+            }
         records.append({
             'key': key,
             'id': key.split(':', 1)[0],
             'name': metadata[0],
             'status': metadata[1],
             'benchmark': benchmark_key,
+            'registry': registry_record,
             'start': start,
             'end': days[-1],
             'metrics': {
