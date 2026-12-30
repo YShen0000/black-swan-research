@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import pandas as pd
@@ -8,6 +9,15 @@ from . import free_source_audit
 
 
 class FreeSourceAuditTest(unittest.TestCase):
+    def test_quark_root_auto_detects_documented_alternate_directory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            alternate = root / "a-stock-data"
+            (alternate / "reference").mkdir(parents=True)
+            with mock.patch.object(free_source_audit, "DEFAULT_QUARK_ROOT", root / "a-stock-quark-data"), \
+                    mock.patch.object(free_source_audit, "ALTERNATE_QUARK_ROOT", alternate):
+                self.assertEqual(free_source_audit.resolve_quark_root(), alternate)
+
     def test_missing_sources_fail_closed_and_are_read_only(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

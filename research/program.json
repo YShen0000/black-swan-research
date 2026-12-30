@@ -213,6 +213,11 @@
   "review_log": [
     {
       "date": "2026-12-31",
+      "change": "补强可选 a-stock-quark 外部补证源的本机目录发现：支持 ASTOCK_QUARK_ROOT，并自动识别 a-stock-quark-data/reference 与 a-stock-data/reference。",
+      "decision": "只读审计可以适配不同本机落地目录，但不下载、不修改、不接入 canonical，Route B Gate 继续 fail-closed。"
+    },
+    {
+      "date": "2026-12-31",
       "change": "为 strategy-results-v1 增加实验登记元数据：分支、计划/结果文档、数据快照、评估窗口、baseline、decision 和 next_action；首页策略表显示分支并支持悬停查看解释。",
       "decision": "策略曲线必须与研究语境一起展示；元数据只做追溯，不改变回测数值、准入 Gate 或未来收益记录。"
     },

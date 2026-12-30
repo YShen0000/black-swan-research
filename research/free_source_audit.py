@@ -14,6 +14,7 @@ import pyarrow.parquet as parquet
 HERE = Path(__file__).resolve().parent
 DEFAULT_FACTOR_REPO = HERE.parents[1] / "strat-factorResearch"
 DEFAULT_QUARK_ROOT = HERE.parents[1] / "a-stock-quark-data"
+ALTERNATE_QUARK_ROOT = HERE.parents[1] / "a-stock-data"
 SOURCE_SPECS = (
     {
         "id": "akshare_rights_issue",
@@ -83,6 +84,19 @@ QUARK_SOURCE_SPECS = (
     },
 )
 BAOSTOCK_DAILY_CACHE = "external/free/_cache"
+
+
+def resolve_quark_root(quark_root: Path | str | None = None) -> Path:
+    """Resolve the optional mirror root without downloading or mutating it."""
+    if quark_root:
+        return Path(quark_root).expanduser()
+    configured = os.environ.get("ASTOCK_QUARK_ROOT")
+    if configured:
+        return Path(configured).expanduser()
+    for candidate in (DEFAULT_QUARK_ROOT, ALTERNATE_QUARK_ROOT):
+        if (candidate / "reference").is_dir():
+            return candidate
+    return DEFAULT_QUARK_ROOT
 
 
 def _sha256(path: Path) -> str:
@@ -219,7 +233,7 @@ def audit(*, factor_repo: Path | str | None = None, quark_root: Path | str | Non
           at: str | None = None) -> dict:
     """Inspect optional free evidence, never treating it as Route B admission."""
     root = Path(factor_repo or os.environ.get("FACTOR_RESEARCH_REPO", DEFAULT_FACTOR_REPO)).expanduser()
-    quark = Path(quark_root or os.environ.get("ASTOCK_QUARK_ROOT", DEFAULT_QUARK_ROOT)).expanduser()
+    quark = resolve_quark_root(quark_root)
     checked_at = at or datetime.now().astimezone().isoformat(timespec="seconds")
     files = [_describe(root, spec) for spec in SOURCE_SPECS]
     files.append(_describe_baostock_daily_cache(root))

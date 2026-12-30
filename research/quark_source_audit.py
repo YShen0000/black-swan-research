@@ -6,14 +6,13 @@ the source canonical, generate a signal, or admit Route B stock returns.
 from __future__ import annotations
 
 import hashlib
-import os
 from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 import pyarrow.parquet as parquet
 
-from .free_source_audit import DEFAULT_QUARK_ROOT, QUARK_SOURCE_SPECS
+from .free_source_audit import QUARK_SOURCE_SPECS, resolve_quark_root
 
 
 CHECKS = {
@@ -126,7 +125,7 @@ def _check_file(root: Path, spec: dict) -> dict:
 
 
 def audit(*, quark_root: Path | str | None = None, at: str | None = None) -> dict:
-    root = Path(quark_root or os.environ.get("ASTOCK_QUARK_ROOT", DEFAULT_QUARK_ROOT)).expanduser()
+    root = resolve_quark_root(quark_root)
     checked_at = at or datetime.now().astimezone().isoformat(timespec="seconds")
     files = [_check_file(root, spec) for spec in QUARK_SOURCE_SPECS]
     available = [row for row in files if row["status"] == "available"]
