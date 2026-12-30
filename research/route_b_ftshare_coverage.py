@@ -53,6 +53,35 @@ def _sha256(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def _sample_sha256(pairs: tuple[tuple[str, str], ...]) -> str:
+    normalized = [[str(old).zfill(6), str(new).zfill(6)] for old, new in pairs]
+    payload = json.dumps(normalized, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf8")).hexdigest()
+
+
+def _input_manifest(path: Path, pairs: tuple[tuple[str, str], ...]) -> dict[str, Any]:
+    stat = path.stat()
+    return {
+        "schema_version": "route-b-ftshare-input-manifest-v1",
+        "database": {
+            "path": str(path),
+            "sha256": _sha256(path),
+            "size_bytes": stat.st_size,
+            "mtime_ns": stat.st_mtime_ns,
+        },
+        "module": {
+            "name": Path(__file__).name,
+            "sha256": _sha256(Path(__file__).resolve()),
+        },
+        "audit": {
+            "version": "route-b-ftshare-coverage-v1",
+            "required_tables": ["market_events", "security_status_events"],
+            "sample_pairs_sha256": _sample_sha256(pairs),
+            "sample_pairs": [[str(old).zfill(6), str(new).zfill(6)] for old, new in pairs],
+        },
+    }
+
+
 def _market_rows(connection: sqlite3.Connection, symbols: list[str]) -> dict[str, dict[str, Any]]:
     if not symbols:
         return {}
@@ -208,15 +237,20 @@ def audit(db: Path | str = DEFAULT_DB,
 
 def run(db: Path | str = DEFAULT_DB, output: Path = OUTPUT_DIR,
         pairs: tuple[tuple[str, str], ...] = SAMPLE_PAIRS) -> dict[str, Any]:
-    report = audit(db, pairs)
+    path = Path(db).expanduser()
+    report = audit(path, pairs)
+    manifest = _input_manifest(path, pairs)
     output.mkdir(parents=True, exist_ok=True)
     summary_path = output / "summary.json"
     csv_path = output / "coverage.csv"
+    manifest_path = output / "manifest.json"
     with csv_path.open("w", newline="", encoding="utf8") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(report["pairs"][0]))
         writer.writeheader()
         writer.writerows(report["pairs"])
     report["coverage_csv_sha256"] = _sha256(csv_path)
+    report["input_manifest"] = manifest
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
     summary_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
     return report
 

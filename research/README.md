@@ -23,7 +23,7 @@ FTShare 的 `stk_code_change_timeline` 和 `market_announcements` 作为补充�
 
 CN106 的 FTShare `report_announcement_list` 契约探针可用 `python3 -m research.route_b_report_contract` 复现。它固定比较 `stock_code`、`sec_code`、`trade_code` 和无过滤请求，验证返回代码是否真的等于目标证券；未知参数被 SDK 转发不等于服务端过滤生效。该探针只写证据报告，不写回测输入，也不解除 Route B Gate。
 
-CN107 的 FTShare 固定身份覆盖探针可用 `python3 -m research.route_b_ftshare_coverage` 复现。它批量查询固定 10 对旧/新代码在本机 catalog 的行情和证券状态行，保留零行并记录数据库哈希；行情覆盖不等于身份连续、公告 `available_at` 或持有人权益，因此只接入 Dashboard 证据层，不解除 Route B Gate。
+CN107 的 FTShare 固定身份覆盖探针可用 `python3 -m research.route_b_ftshare_coverage` 复现。它批量查询固定 10 对旧/新代码在本机 catalog 的行情和证券状态行，保留零行并记录数据库哈希；同时写出独立 `output/route_b_ftshare_coverage/manifest.json`，固定数据库指纹、审计代码指纹和样本集合。行情覆盖不等于身份连续、公告 `available_at` 或持有人权益，因此只接入 Dashboard 证据层，不解除 Route B Gate。
 
 固定路线 B 样本可用 `python3 -m research.instrument_sample_audit --announcements <sample parquet>` 汇总 10 条换码样本的公告标题证据。该命令只做证据统计，不构造经济证券 ID，也不会解除股票回测数据门。
 

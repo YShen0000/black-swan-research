@@ -1,9 +1,10 @@
 import sqlite3
 import tempfile
 import unittest
+import json
 from pathlib import Path
 
-from .route_b_ftshare_coverage import audit, _symbol_candidates
+from .route_b_ftshare_coverage import audit, run, _symbol_candidates
 
 
 class RouteBFtshareCoverageTest(unittest.TestCase):
@@ -39,6 +40,33 @@ class RouteBFtshareCoverageTest(unittest.TestCase):
             self.assertEqual(report["economic_continuity_verified"], 0)
             self.assertFalse(report["mapping_allowed"])
             self.assertFalse(report["route_b_admission"])
+
+    def test_run_writes_reproducible_input_manifest(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "market.sqlite3"
+            connection = sqlite3.connect(path)
+            connection.executescript("""
+                CREATE TABLE market_events (
+                    symbol TEXT, trade_date TEXT, event_time TEXT,
+                    source_published_at TEXT, received_at TEXT, effective_at TEXT
+                );
+                CREATE TABLE security_status_events (
+                    symbol TEXT, status_date TEXT, received_at TEXT,
+                    source_published_at TEXT
+                );
+            """)
+            connection.commit()
+            connection.close()
+
+            first = run(path, root / "one", pairs=(("600607", "000022"),))
+            second = run(path, root / "two", pairs=(("600607", "000022"),))
+            manifest_one = json.loads((root / "one" / "manifest.json").read_text())
+            manifest_two = json.loads((root / "two" / "manifest.json").read_text())
+            self.assertEqual(manifest_one, manifest_two)
+            self.assertEqual(first["coverage_csv_sha256"], second["coverage_csv_sha256"])
+            self.assertEqual(first["input_manifest"], manifest_one)
+            self.assertFalse(first["route_b_admission"])
 
 
 if __name__ == "__main__":
