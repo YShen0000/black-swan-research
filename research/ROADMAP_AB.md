@@ -2,6 +2,15 @@
 
 2026-12-18｜这是当前 A 股研究平台的工作路线，不是 Git 分支，也不是承诺上线的两个策略。
 
+## 2026-12-31 当前推进状态
+
+- 工作台已建立 `strategy-results-v1` 统一结果合同：每条已回放策略同时绑定状态、所属分支、baseline、数据快照、评估窗口、decision、next action、费后指标和同期 benchmark 曲线；首页不再只展示孤立净值图。
+- 当前控制面以 `/api/state` 为准：`9` 个分支、`141` 个路线节点、`81` 个实验；性能缓存 `9/9` 文件有效，统一结果接口返回 `53` 条逐日策略曲线。
+- Route A 两个 preflight 已在 `2026-12-31 01:04 Asia/Shanghai` 实际运行，均为 `wait`；合法封存窗口是 `2026-12-31 16:00 Asia/Shanghai`，在此之前不封存信号、不记录未来收益。
+- Route B 新增 BaoStock `query_stock_basic` 只读探针：当前返回 `5,568` 个股票型条目、`346` 个带 `outDate`；这只是当前接口快照，不能证明历史 `available_at`、经济证券连续性或持有人权益，Gate 继续 `blocked`。
+- 外部 a-stock-quark 审计支持 `ASTOCK_QUARK_ROOT`、`a-stock-quark-data/reference` 和 `a-stock-data/reference` 自动发现；本机参考 Parquet 仍缺失，不下载大数据、不接入 canonical。
+- 下一步：进入合法窗口后先运行两个 preflight；Route B 继续只补独立身份、可见时间、公司行为和权益证据，不运行股票收益、Barra、优化器、ML 或 Swan β 正式回测。
+
 ## 2026-12-26 当前状态复核
 
 ### CN112 评价合同已固定
