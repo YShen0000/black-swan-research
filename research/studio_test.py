@@ -281,6 +281,11 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('候选执行审计', html)
         self.assertIn("self.path == '/api/candidate-execution'", studio)
 
+    def test_factor_contract_window_mapping_is_renderable(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        self.assertIn('Array.isArray(data.evaluation_contract?.windows)', html)
+        self.assertIn('Object.keys(data.evaluation_contract?.windows || {})', html)
+
     def test_forward_status_is_read_only_and_home_visible(self):
         entry = {
             'days': ['20261231', '20270104', '20270105'],
