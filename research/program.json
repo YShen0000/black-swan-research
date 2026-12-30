@@ -541,6 +541,11 @@
       "date": "2026-12-31",
       "change": "为 `research.quark_source_audit` 增加显式 `--root` 与 `--at` 参数，并把调用方式写入 CN113 和工作台日常复核顺序。",
       "decision": "外部 a-stock-quark 镜像现在可以被指定目录、指定审计时间地重复核验；命令仍只读，不下载、不合并、不生成股票收益，也不单独解除 Route B Gate。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "补充 Route B 外部数据目录清单，登记历史 ST、更名、涨跌停、每日股本、复权因子和退市日线的后续证据需求。",
+      "decision": "目录清单只完善接入计划；本机仍无这些文件，未进入 canonical、固定样本矩阵或股票回测，Route B 继续 blocked。"
     }
   ]
 }

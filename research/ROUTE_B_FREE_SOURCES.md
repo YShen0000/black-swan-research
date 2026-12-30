@@ -59,3 +59,18 @@ CN106 固定查询 `20260714` / `600000` 的第一页 20 条记录：`stock_code
 公开数据说明显示，`a-stock-quark` 的参考层包括含退市证券主表、ST 区间、涨跌停价、交易日历、每日股本/市值和股本变更事件；`share_capital.parquet` 明确列出 `ann_date`、`available_date` 与 `change_date`。这使它成为当前最有价值的外部候选源，详细记录见 [`CN113.md`](CN113.md)。
 
 当前仍不接入回测：本机没有已登记参考表的本地镜像，远程网页说明没有提供本项目可验证的文件哈希、策略端历史可见性或个人持有人权益。文件出现后只能先进入 `free_source_audit` 和固定样本证据矩阵，不能直接解除 Route B Gate。
+
+## 2026-12-31 数据接入清单
+
+对照项目的公开目录，后续若能取得离线镜像，除上面三张表外还应核对以下文件；它们目前都没有进入本机 canonical 数据：
+
+| 文件 | 预期用途 | 当前状态 |
+|---|---|---|
+| `reference/name_history.parquet` | 历史简称和 ST/更名线索 | 未取得；不能替代经济证券 ID |
+| `reference/st_history.parquet` | 历史 ST 状态区间 | 未取得；必须与决策日和禁买规则逐项核验 |
+| `reference/price_limits/<YYYY>.parquet` | 历史涨跌停价 | 未取得；不能用当前规则回填历史 |
+| `reference/share_capital_daily/<YYYY>.parquet` | 每日股本/市值交叉核验 | 未取得；不能推出个人账户到账权益 |
+| `stock/adj_factor/<YYYY>.parquet` | 复权因子交叉核验 | 未取得；不能单独证明公司行为连续性 |
+| `stock/1d/<YYYY>.parquet` | 退市股票日线交叉核验 | 未取得；不能替代 FTShare canonical 行情 |
+
+接入顺序固定为：镜像清单和 SHA256 → 文件 schema/日期语义 → 固定身份样本 → CN43/CN44 公司行为矩阵 → `available_at` 证据 → 持有人权益证据。缺任何一层都保持 `Route B = blocked`。
