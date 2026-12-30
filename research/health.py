@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from . import (catalog, free_source_audit, forward_cn83, forward_status, ftshare_etf_coverage,
-               organization, performance, route_b_gate, sources)
+               ftshare_etf_live_probe, organization, performance, route_b_gate, sources)
 from .freeze import ROOT
 
 
@@ -140,24 +140,44 @@ def _route_b_holder_contract_summary() -> dict:
 
 def _route_a_etf_coverage_summary() -> dict:
     try:
-        report = ftshare_etf_coverage.audit()
+        catalog_report = ftshare_etf_coverage.audit()
     except (FileNotFoundError, OSError, ValueError) as error:
-        return {
+        catalog_report = {
             "status": "missing",
-            "read_only": True,
-            "coverage_status": "missing",
             "missing_at_asof": [],
-            "decision": f"FTShare ETF coverage unavailable: {type(error).__name__}: {error}",
+            "note": f"FTShare catalog coverage unavailable: {type(error).__name__}: {error}",
+        }
+    live_path = ftshare_etf_live_probe.OUTPUT
+    try:
+        live_report = json.loads(live_path.read_text(encoding="utf8"))
+        required = {"status", "symbols", "missing", "read_only", "historical_research_admission"}
+        missing = sorted(required - set(live_report))
+        if missing:
+            raise ValueError(f"missing fields: {missing}")
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
+        live_report = {
+            "status": "missing",
+            "symbols": [],
+            "missing": [],
+            "read_only": True,
+            "historical_research_admission": False,
+            "decision": f"FTShare live ETF probe unavailable: {type(error).__name__}: {error}",
         }
     return {
-        "status": report["status"],
-        "read_only": bool(report["read_only"]),
-        "coverage_status": report["status"],
-        "asof": report.get("asof"),
-        "latest_observed_trade_date": report.get("latest_observed_trade_date"),
-        "symbols": report.get("symbols", []),
-        "missing_at_asof": report.get("missing_at_asof", []),
-        "decision": report.get("note"),
+        "status": "ok",
+        "read_only": bool(live_report["read_only"]),
+        "coverage_status": live_report["status"],
+        "catalog_status": catalog_report["status"],
+        "asof": live_report.get("requested_end") or catalog_report.get("asof"),
+        "latest_observed_trade_date": catalog_report.get("latest_observed_trade_date"),
+        "symbols": live_report.get("symbols", []),
+        "missing_at_asof": catalog_report.get("missing_at_asof", []),
+        "endpoint_missing": live_report.get("missing", []),
+        "historical_research_admission": bool(live_report["historical_research_admission"]),
+        "decision": (
+            f"catalog={catalog_report['status']}; endpoint={live_report['status']}; "
+            "live coverage does not replace a frozen historical snapshot"
+        ),
     }
 
 
@@ -230,10 +250,13 @@ def audit() -> dict:
         "route_a_etf_coverage": {
             **etf_coverage_check,
             "coverage_status": (etf_coverage_report or {}).get("coverage_status", "missing"),
+            "catalog_status": (etf_coverage_report or {}).get("catalog_status", "missing"),
             "asof": (etf_coverage_report or {}).get("asof"),
             "latest_observed_trade_date": (etf_coverage_report or {}).get("latest_observed_trade_date"),
             "symbols": (etf_coverage_report or {}).get("symbols", []),
             "missing_at_asof": (etf_coverage_report or {}).get("missing_at_asof", []),
+            "endpoint_missing": (etf_coverage_report or {}).get("endpoint_missing", []),
+            "historical_research_admission": (etf_coverage_report or {}).get("historical_research_admission", False),
             "read_only": (etf_coverage_report or {}).get("read_only", True),
             "decision": (etf_coverage_report or {}).get("decision"),
         },
@@ -295,9 +318,11 @@ def audit() -> dict:
     if checks["route_a_candidate_forward"].get("recorded_count", 0) < checks["route_a_candidate_forward"].get("total", 0):
         next_actions.append("先运行：python3 -m research.forward_cn83_preflight；仅 ready 后封存 CN83")
     if checks["route_a_etf_coverage"].get("coverage_status") != "healthy":
-        missing = checks["route_a_etf_coverage"].get("missing_at_asof", [])
+        missing = checks["route_a_etf_coverage"].get("endpoint_missing", [])
         suffix = f"（缺失：{', '.join(missing)}）" if missing else ""
-        next_actions.append(f"补齐 Route A ETF 的 FTShare 行情覆盖{suffix}；不要静默替换数据源")
+        next_actions.append(f"补齐 Route A ETF 的 FTShare 实时接口覆盖{suffix}；不要静默替换数据源")
+    if checks["route_a_etf_coverage"].get("catalog_status") != "healthy":
+        next_actions.append("catalog 仍有 ETF 历史覆盖缺口；live probe 不能替代冻结历史快照")
     if not checks["route_b_gate"].get("allowed"):
         next_actions.append("继续补齐 Route B 身份、available_at、公司行为和持有人权益证据；不要运行股票收益回测")
 

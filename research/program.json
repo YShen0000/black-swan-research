@@ -526,6 +526,11 @@
       "date": "2026-12-31",
       "change": "把 Route A 六只 ETF 的 FTShare catalog 覆盖审计接入 `research.health` 和 Dashboard 路线卡片。",
       "decision": "截至 `20261230`，`510880.SH` 与 `511010.SH` 无 catalog 行情，状态显示为 `partial` 并生成补数下一动作；不静默替换冻结数据、不混入历史回测。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "新增 FTShare ETF 实时 endpoint 无价格覆盖探测，并在工作台区分 catalog 与 endpoint 状态。",
+      "decision": "`20261229–20261230` 六只 ETF 均返回实时行情；endpoint 为 healthy，但不替代历史冻结快照，不改变回测或 Route A 准入。"
     }
   ]
 }
