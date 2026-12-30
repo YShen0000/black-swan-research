@@ -13,3 +13,15 @@ class BaoStockProbeTest(unittest.TestCase):
         self.assertFalse(probe.probe.__doc__)
         self.assertFalse(probe.SAMPLES == ())
         self.assertFalse("available_at" in probe.FIELDS)
+
+    def test_stock_basic_summary_keeps_listing_fields_as_evidence_only(self):
+        fields = ["code", "code_name", "ipoDate", "outDate", "type", "status"]
+        rows = [
+            ["sh.600000", "A", "1999-11-10", "", "1", "1"],
+            ["sh.600001", "B", "1998-01-01", "2020-02-03", "1", "0"],
+            ["sh.000001", "index", "1991-07-15", "", "2", "1"],
+        ]
+        report = probe.stock_basic_summary(fields, rows, samples=("sh.600000", "sh.600001"))
+        self.assertEqual(report["stock_rows"], 2)
+        self.assertEqual(report["delisted_stock_rows"], 1)
+        self.assertEqual(report["matched_samples"]["sh.600001"]["outDate"], "2020-02-03")

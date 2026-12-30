@@ -213,6 +213,11 @@
   "review_log": [
     {
       "date": "2026-12-31",
+      "change": "扩展 BaoStock 固定只读探针，加入 query_stock_basic 的上市/退市字段摘要和固定样本匹配。",
+      "decision": "5,568 个股票型条目和 346 个带 outDate 的当前结果只能做交叉证据；没有历史版本链、available_at 或持有人权益，不解除 Route B Gate。"
+    },
+    {
+      "date": "2026-12-31",
       "change": "补强可选 a-stock-quark 外部补证源的本机目录发现：支持 ASTOCK_QUARK_ROOT，并自动识别 a-stock-quark-data/reference 与 a-stock-data/reference。",
       "decision": "只读审计可以适配不同本机落地目录，但不下载、不修改、不接入 canonical，Route B Gate 继续 fail-closed。"
     },

@@ -42,6 +42,28 @@ def is_stock_code(code: str) -> bool:
     return bool(STOCK.fullmatch(code)) and not code.startswith("sh.000")
 
 
+def stock_basic_summary(fields: list[str], rows: list[list[str]], samples=SAMPLES) -> dict:
+    """Summarize BaoStock's current stock-basic response without inferring identity."""
+    positions = {field: index for index, field in enumerate(fields)}
+    required = {"code", "ipoDate", "outDate", "type", "status"}
+    if not required <= positions.keys():
+        return {"fields": fields, "error": f"missing fields: {sorted(required - positions.keys())}"}
+    stock_rows = [row for row in rows if row and is_stock_code(row[positions["code"]])]
+    matched = {}
+    for code in samples:
+        row = next((row for row in stock_rows if row[positions["code"]] == code), None)
+        matched[code] = None if row is None else {
+            field: row[positions[field]] for field in ("code", "ipoDate", "outDate", "type", "status")
+        }
+    return {
+        "fields": fields,
+        "all_rows": len(rows),
+        "stock_rows": len(stock_rows),
+        "delisted_stock_rows": sum(bool(row[positions["outDate"]]) for row in stock_rows),
+        "matched_samples": matched,
+    }
+
+
 def probe() -> dict:
     import baostock as bs
 
@@ -69,6 +91,14 @@ def probe() -> dict:
             result = bs.query_adjust_factor(code=code, start_date=START, end_date=END)
             item["adjust_factor"] = _summary(result, _rows(result))
             report["samples"][code] = item
+
+        result = bs.query_stock_basic()
+        basic_rows = _rows(result)
+        report["stock_basic"] = {
+            "error": result.error_code,
+            "message": result.error_msg,
+            **stock_basic_summary(result.fields or [], basic_rows),
+        }
 
         for day in ("2017-01-03", "2018-02-28", "2018-03-30"):
             result = bs.query_all_stock(day=day)
