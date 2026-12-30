@@ -2002,6 +2002,7 @@
       "causal_evidence": {
         "status": "verified",
         "test": "research.cn115_test.CN115Test.test_future_exposure_suffix_does_not_change_prior_targets",
+        "artifact_path": "research/artifacts/cn115.json",
         "artifact_sha256": "70779adea82d5446a3ccae3d3c81725de9ab12622324a036d5ac5df19d8b0b00"
       }
     },

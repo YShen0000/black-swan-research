@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import re
 from datetime import date
 from pathlib import Path
@@ -68,9 +69,22 @@ def provenance_audit(registry: dict, *, root: Path = HERE) -> dict:
             evidence = record.get("causal_evidence")
             if (not isinstance(evidence, dict) or evidence.get("status") != "verified"
                     or not isinstance(evidence.get("test"), str) or not evidence["test"].strip()
+                    or not isinstance(evidence.get("artifact_path"), str)
+                    or not evidence["artifact_path"].strip()
                     or not isinstance(evidence.get("artifact_sha256"), str)
                     or not re.fullmatch(r"[0-9a-f]{64}", evidence["artifact_sha256"])):
                 errors.append("temporal=true lacks verified causal_evidence and artifact hash")
+            else:
+                repo_root = root.parent.resolve()
+                relative = Path(evidence["artifact_path"])
+                artifact = (repo_root / relative).resolve()
+                if (relative.is_absolute() or not artifact.is_relative_to(repo_root)
+                        or not artifact.is_file()):
+                    errors.append(f"causal artifact is missing or outside repository: {relative}")
+                else:
+                    digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+                    if digest != evidence["artifact_sha256"]:
+                        errors.append(f"causal artifact hash mismatch: {relative}")
         rows.append({"id": identifier, "status": record.get("status"), "errors": errors,
                      "promotion_allowed": not errors})
     blocked = [row for row in rows if not row["promotion_allowed"]]

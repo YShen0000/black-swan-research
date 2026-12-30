@@ -1,0 +1,55 @@
+{
+  "version": "CN115-v1",
+  "snapshot": {
+    "cn01.json": "0b1912b093db165cafb3acf5dcd423e40255eb7ae8a9fd2d0a9198c2cb976ac0",
+    "cn01.parquet": "1d8499bd5bf49ce122ab7864283b7998f802464c5b5d228e6c124968cf217dfb",
+    "recent_halts.json": "ff1706e345745a0aac9788d9c7d4f99785d672a998d644c347d2aafa2cbfd0d8",
+    "limits.parquet": "d8295c48c7adc6dd108bbaaf56012769a926a771dd444bfe8844e0c0bb790b86"
+  },
+  "assets": [
+    "510300.SH",
+    "510500.SH",
+    "159915.SZ",
+    "510880.SH",
+    "511010.SH",
+    "518880.SH"
+  ],
+  "comparison": [
+    "CN83:MOM3_VOL12",
+    "CN115:EXPOSURE_MATCHED_EQ6",
+    "CN115:FULL_EQ6"
+  ],
+  "fixed_rules": {
+    "cn83": "reuse CN83:MOM3_VOL12 unchanged",
+    "exposure_matched_eq6": "on each CN83 signal day, use the prior trading day's realized CN83 non-cash ETF exposure, split equally across all six ETFs, and leave the remainder cash",
+    "full_eq6": "reuse the existing CN80 six-ETF equal-weight monthly control"
+  },
+  "execution": "research.execution.simulate with lab.scenarios, existing fees, limits, and integer-lot rules",
+  "future_data_check": "the matched target reads only the prior trading day's realized CN83 account exposure; all three strategies execute through the existing delayed simulator",
+  "causal_check": "matched-plan construction is pointwise in signal order and ignores exposure on the signal day and all later days",
+  "attribution_check": "daily change, purchases, distributions, fees, and P&L reconcile to daily wealth change",
+  "fixed_evaluation": {
+    "segments": [
+      "early",
+      "late",
+      "ex2020"
+    ],
+    "holdout_start": "20230101",
+    "crisis_windows": "the fixed windows emitted by CN80._summary"
+  },
+  "route_b": "not used",
+  "decision": "diagnostic only; no live admission or parameter search",
+  "days": [
+    "20180131",
+    "20261215"
+  ],
+  "rows": 27,
+  "summary_sha256": "0a13adeb7ab14b432e737793787ecf67198cec09ebee56b8cbd1442e41fe44b4",
+  "exposure_sha256": "808dd365b4034d03233ff6a359a3917ab9072bd953eee07a9979d5be38c060b1",
+  "attribution_sha256": "d8a4cddeeb573aa36f07b57a766322638bff87829e1de5743eb66edbaea9f1ac",
+  "outputs": [
+    "cn115_summary.csv",
+    "cn115_daily_exposure.csv",
+    "cn115_daily_attribution.csv"
+  ]
+}

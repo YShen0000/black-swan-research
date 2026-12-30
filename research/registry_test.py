@@ -1,4 +1,7 @@
 import unittest
+import hashlib
+import tempfile
+from pathlib import Path
 
 from . import gates, registry
 
@@ -62,9 +65,35 @@ class RegistryTest(unittest.TestCase):
         record["source_commit"] = "1234567"
         record["causal_evidence"] = {
             "status": "verified", "test": "research.example_test",
+            "artifact_path": "research/artifacts/example.json",
             "artifact_sha256": "a" * 64,
         }
-        self.assertTrue(registry.provenance_audit(data)["promotion_allowed"])
+        self.assertFalse(registry.provenance_audit(data)["promotion_allowed"])
+
+    def test_provenance_gate_verifies_artifact_contents_and_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            research_root = repo / "research"
+            artifact = research_root / "artifacts" / "evidence.json"
+            artifact.parent.mkdir(parents=True)
+            artifact.write_text('{"ok": true}\n', encoding="utf8")
+            digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+            data = {"experiments": [{
+                "id": "X", "status": "candidate", "source_commit": "1234567",
+                "acceptance_gate": {"temporal": True},
+                "causal_evidence": {
+                    "status": "verified", "test": "research.example_test",
+                    "artifact_path": "research/artifacts/evidence.json",
+                    "artifact_sha256": digest,
+                },
+            }]}
+            self.assertTrue(registry.provenance_audit(data, root=research_root)["promotion_allowed"])
+            artifact.write_text('{"ok": false}\n', encoding="utf8")
+            self.assertFalse(registry.provenance_audit(data, root=research_root)["promotion_allowed"])
+            data["experiments"][0]["causal_evidence"]["artifact_path"] = "../outside.json"
+            self.assertFalse(registry.provenance_audit(data, root=research_root)["promotion_allowed"])
+            del data["experiments"][0]["causal_evidence"]["artifact_path"]
+            self.assertFalse(registry.provenance_audit(data, root=research_root)["promotion_allowed"])
 
 
 if __name__ == "__main__":
