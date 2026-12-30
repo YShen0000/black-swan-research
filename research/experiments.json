@@ -8,16 +8,28 @@
       "status": "blocked",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN107"],
+      "route_refs": [
+        "CN107"
+      ],
       "plan_file": "research/CN107-plan.md",
       "result_file": "research/CN107.md",
-      "depends_on": ["CN101", "CN103", "CN106"],
+      "depends_on": [
+        "CN101",
+        "CN103",
+        "CN106"
+      ],
       "data_snapshot": "本机 FTShare catalog market.sqlite3 and fixed 10-pair identity sample",
       "source_commit": "e40d3a5",
       "development_end": "2026-12-25",
       "evaluation_window": "read-only catalog coverage probe; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "route_b_gate fail-closed contract",
       "acceptance_gate": {
         "data": false,
@@ -242,7 +254,11 @@
       "id": "CN38",
       "branch": "risk",
       "status": "audited",
-      "performance_keys": ["CN38:P0", "CN38:P1", "CN38:P3"],
+      "performance_keys": [
+        "CN38:P0",
+        "CN38:P1",
+        "CN38:P3"
+      ],
       "benchmark": "CN60:B",
       "route_refs": [
         "CN38"
@@ -626,18 +642,37 @@
       "id": "CN44",
       "branch": "core",
       "status": "blocked",
-      "route_refs": ["CN44"],
+      "route_refs": [
+        "CN44"
+      ],
       "plan_file": "research/CN44-plan.md",
       "result_file": "research/CN44.md",
-      "depends_on": ["CN42", "CN43"],
+      "depends_on": [
+        "CN42",
+        "CN43"
+      ],
       "data_snapshot": "20261215 frozen panel and pinned local FTShare actions, factors and halts",
       "source_commit": "79b24ec",
       "development_end": "2026-12-15",
       "evaluation_window": "CN42 prior-close holdings through 2026-12-15; retrospective audit only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "double_cost", "one_day_delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "double_cost",
+        "one_day_delay"
+      ],
       "primary_baseline": "CN42 orders and CN43 same-day fills",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": false,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Quarantine six million-yuan stock and mixed paths; 600518 issuer-wide share creation is not holder entitlement.",
       "next_action": "Confirm holder-specific allocation, settlement and sellable dates and missing halt evidence before a new replay.",
       "stop_condition": "Stop before crediting unresolved stock actions; do not infer personal entitlements or change the ST prohibition."
@@ -646,18 +681,36 @@
       "id": "CN45",
       "branch": "risk",
       "status": "audited",
-      "route_refs": ["CN45"],
+      "route_refs": [
+        "CN45"
+      ],
       "plan_file": "research/CN45-plan.md",
       "result_file": "research/CN45.md",
-      "depends_on": ["CN38"],
+      "depends_on": [
+        "CN38"
+      ],
       "data_snapshot": "CN14 locked 20261215 ETF snapshot; six representative products only",
       "source_commit": "b27a48f",
       "development_end": "2026-12-15",
       "evaluation_window": "2017-12-29 close to 2026-12-15; retrospective diagnostics",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "P0 in each fixed and decision-date eligibility pool",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Defensive observation only: 18/18 paired improvements, but none of six 10k gains survive excluding the 2021-22 bear.",
       "next_action": "Refer to CN46 for verified 159915 suspension and the lower equity exposure control.",
       "stop_condition": "No live approval or parameter changes from retrospective product selection, stale prices or event dependence."
@@ -666,20 +719,42 @@
       "id": "CN46",
       "branch": "risk",
       "status": "audited",
-      "performance_keys": ["CN46:P0", "CN46:P3", "CN46:S75"],
+      "performance_keys": [
+        "CN46:P0",
+        "CN46:P3",
+        "CN46:S75"
+      ],
       "benchmark": "CN60:B",
-      "route_refs": ["CN46"],
+      "route_refs": [
+        "CN46"
+      ],
       "plan_file": "research/CN46-plan.md",
       "result_file": "research/CN46.md",
-      "depends_on": ["CN45"],
+      "depends_on": [
+        "CN45"
+      ],
       "data_snapshot": "CN14 locked 20261215 ETF panel plus confirmed 159915 suspension and resumption dates",
       "source_commit": "e786bf0",
       "development_end": "2026-12-15",
       "evaluation_window": "2017-12-29 through 2026-12-15; development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "S75 static equity haircut; also compare P0 in each pool",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Retain only the slow timing hypothesis: P3 beats S75 over the full period but only in one of five base stress windows in the halt-adjusted pool.",
       "next_action": "Attribute avoided losses, missed rebounds and re-entry costs by actual exit episode.",
       "stop_condition": "No window or haircut search, no live adoption from development data, no use of the resumption-day open."
@@ -688,18 +763,36 @@
       "id": "CN47",
       "branch": "risk",
       "status": "audited",
-      "route_refs": ["CN47"],
+      "route_refs": [
+        "CN47"
+      ],
       "plan_file": "research/CN47-plan.md",
       "result_file": "research/CN47.md",
-      "depends_on": ["CN46"],
+      "depends_on": [
+        "CN46"
+      ],
       "data_snapshot": "CN14 ETF snapshot and CN46 halt-adjusted targets and results pinned by SHA-256",
       "source_commit": "a4d62ef",
       "development_end": "2026-12-15",
       "evaluation_window": "2017-12-29 through 2026-12-15; retrospective event attribution only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "Undo one P3 exit at a time, compare full paths to P0 and S75",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Only three complete effective exits. Without the August 2021 decision 8/9 comparisons fail against P0 and 9/9 against S75.",
       "next_action": "Trace opposite September 2023 episode outcomes across account sizes without tuning P3.",
       "stop_condition": "Fewer than five complete effective exits and a single reversal rule out promotion. No tuning or forward lock."
@@ -708,18 +801,36 @@
       "id": "CN48",
       "branch": "risk",
       "status": "audited",
-      "route_refs": ["CN48"],
+      "route_refs": [
+        "CN48"
+      ],
       "plan_file": "research/CN48-plan.md",
       "result_file": "research/CN48.md",
-      "depends_on": ["CN47"],
+      "depends_on": [
+        "CN47"
+      ],
       "data_snapshot": "CN14 ETF snapshot and CN46-47 archived targets and exit attribution pinned by SHA-256",
       "source_commit": "f2e1bb4",
       "development_end": "2026-12-15",
       "evaluation_window": "2017-12-29 through 2026-12-15; three complete effective exit episodes, retrospective only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "Same individual exit withdrawal under crossed universe budgets and trading capital",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "September 2023 exit flips with pool alone in all six comparisons. No direct cost sign reversal or promotion.",
       "next_action": "Audit lower-lot defensive instruments for historical identity, liquidity and distribution coverage before further research.",
       "stop_condition": "Crossed accounts are diagnostic only. No extrapolation, tuning or live approval."
@@ -728,18 +839,36 @@
       "id": "CN49",
       "branch": "core",
       "status": "audited",
-      "route_refs": ["CN49"],
+      "route_refs": [
+        "CN49"
+      ],
       "plan_file": "research/CN49-plan.md",
       "result_file": "research/CN49.md",
-      "depends_on": ["CN33", "CN37", "CN48"],
+      "depends_on": [
+        "CN33",
+        "CN37",
+        "CN48"
+      ],
       "data_snapshot": "CN33 aggregate hashes and CN14 frozen calendar and quotes",
       "source_commit": "46a9fc5",
       "development_end": "2026-12-15",
       "evaluation_window": "2018-01-01 through 2026-12-15, 108 monthly decisions from 2017-12-29",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["fund one-lot buy at 10%, 30%, 50% slot budgets"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "fund one-lot buy at 10%, 30%, 50% slot budgets"
+      ],
       "primary_baseline": "CN33 reported coverage and one-lot costs against complete frozen ETF panel",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "No new cash substitute. Six common window ends explain overlapping aggregate discrepancies. No budget flips.",
       "next_action": "Separate intentional cash from implementation shortfall before considering new funds.",
       "stop_condition": "No expansion without trading identity, point-in-time history, distributions and execution checks."
@@ -748,18 +877,37 @@
       "id": "CN50",
       "branch": "risk",
       "status": "audited",
-      "route_refs": ["CN50"],
+      "route_refs": [
+        "CN50"
+      ],
       "plan_file": "research/CN50-plan.md",
       "result_file": "research/CN50.md",
-      "depends_on": ["CN46", "CN49"],
+      "depends_on": [
+        "CN46",
+        "CN49"
+      ],
       "data_snapshot": "CN46 halt-adjusted targets, CN14 market data and CN23 cash reconciliation",
       "source_commit": "8849170",
       "development_end": "2026-12-15",
       "evaluation_window": "2017-12-29 through 2026-12-15; daily balances only, development sample",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "P0 two-seat policy versus S75 and P3 under identical eligibility",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Mixed drivers: rounding dominates early capital gaps, target differences dominate later. Do not equate balances with gains.",
       "next_action": "Compare volatility scaling to a slow past-only exposure control, without tuning P3.",
       "stop_condition": "No inference of alpha from cash balances, no promotion or retroactive change to forward records."
@@ -768,18 +916,37 @@
       "id": "CN51",
       "branch": "risk",
       "status": "audited",
-      "route_refs": ["CN51"],
+      "route_refs": [
+        "CN51"
+      ],
       "plan_file": "research/CN51-plan.md",
       "result_file": "research/CN51.md",
-      "depends_on": ["CN46", "CN50"],
+      "depends_on": [
+        "CN46",
+        "CN50"
+      ],
       "data_snapshot": "CN14 market data, hash-pinned CN46 targets and accounts; supplementary deletions on pinned CN51 CSV",
       "source_commit": "d387af4",
       "development_end": "2026-12-15",
       "evaluation_window": "2017-12-29 through 2026-12-15; 108 months, development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "Same-seat expanding historical sizing H; unscaled R as secondary control",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "P0 beats H across five crises but actual exposure differences exceed 2pp in every capital profile. No independent timing claim.",
       "next_action": "Separate forecast, holding and execution risk without tuning the volatility target.",
       "stop_condition": "No new forward lock or live promotion from overlapping development periods or retrospective concentration tests."
@@ -788,18 +955,36 @@
       "id": "CN52",
       "branch": "risk",
       "status": "audited",
-      "route_refs": ["CN52"],
+      "route_refs": [
+        "CN52"
+      ],
       "plan_file": "research/CN52-plan.md",
       "result_file": "research/CN52.md",
-      "depends_on": ["CN51"],
+      "depends_on": [
+        "CN51"
+      ],
       "data_snapshot": "CN14 prices, CN46 eligibility and pinned CN51 monthly accounts",
       "source_commit": "afc6ac9",
       "development_end": "2026-12-15",
       "evaluation_window": "2018-01 through 2026-11; December partial separately, development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "P0 trailing risk versus next-month constant weight, drifting holdings and net account",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Estimation gap dominates monthly absolute errors in all prespecified slices. Not a drawdown bound.",
       "next_action": "Test one forecast against the same held targets before changing exposure.",
       "stop_condition": "Stop on any mismatch to CN46 or CN51 or incomplete month in the primary sample."
@@ -808,18 +993,34 @@
       "id": "CN53",
       "branch": "risk",
       "status": "audited",
-      "route_refs": ["CN53"],
+      "route_refs": [
+        "CN53"
+      ],
       "plan_file": "research/CN53-plan.md",
       "result_file": "research/CN53.md",
-      "depends_on": ["CN52"],
+      "depends_on": [
+        "CN52"
+      ],
       "data_snapshot": "CN14, CN46 targets, pinned CN52 constant-weight labels",
       "source_commit": "15d301b",
       "development_end": "2026-12-15",
       "evaluation_window": "2018-01 through 2026-11, active months only, development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["forecast-only; no execution"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "forecast-only; no execution"
+      ],
       "primary_baseline": "60-day volatility estimate at fixed P0 weights",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": false,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Blend lowers forecast errors, including leave-year-out checks. Small effect, not a strategy approval.",
       "next_action": "Separate sizing test CN54.",
       "stop_condition": "Do not optimize the windows or trade based on future high volatility labels."
@@ -828,18 +1029,37 @@
       "id": "CN54",
       "branch": "risk",
       "status": "rejected",
-      "route_refs": ["CN54"],
+      "route_refs": [
+        "CN54"
+      ],
       "plan_file": "research/CN54-plan.md",
       "result_file": "research/CN54.md",
-      "depends_on": ["CN51", "CN53"],
+      "depends_on": [
+        "CN51",
+        "CN53"
+      ],
       "data_snapshot": "CN14 prices, CN46 eligibility and pinned CN51 reference accounts",
       "source_commit": "1aca7b0",
       "development_end": "2026-12-15",
       "evaluation_window": "2017-12-29 through 2026-12-15; 107 complete risk months, development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "P0 versus 20/60 variance blend M, identical two-seat selection",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Reject M. Better normal full-sample results conceal worse subperiod drawdowns and small-account delay sensitivity.",
       "next_action": "Retain P0 as reference; revisit evidence for ranking in the trend branch.",
       "stop_condition": "No further sizing window search or promotion on this development sample."
@@ -848,18 +1068,37 @@
       "id": "CN55",
       "branch": "trend",
       "status": "rejected",
-      "route_refs": ["CN55"],
+      "route_refs": [
+        "CN55"
+      ],
       "plan_file": "research/CN55-plan.md",
       "result_file": "research/CN55.md",
-      "depends_on": ["CN46", "CN51"],
+      "depends_on": [
+        "CN46",
+        "CN51"
+      ],
       "data_snapshot": "CN14 market data, CN46 eligibility, CN51 reference accounts",
       "source_commit": "46a509b",
       "development_end": "2026-12-15",
       "evaluation_window": "2017-12-29 through 2026-12-15, 107 complete months for attribution; development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "P0 leaders vs all and weakest at equal total target; 199 random paths at base cost per capital",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Reject independent ranking claim. All profiles fail early theoretical spread and random rank.",
       "next_action": "Diagnose concentration of within-class selection conditional on P0 seats.",
       "stop_condition": "No window search, reverse ranking or live promotion."
@@ -868,18 +1107,34 @@
       "id": "CN56",
       "branch": "trend",
       "status": "audited",
-      "route_refs": ["CN56"],
+      "route_refs": [
+        "CN56"
+      ],
       "plan_file": "research/CN56-plan.md",
       "result_file": "research/CN56.md",
-      "depends_on": ["CN55"],
+      "depends_on": [
+        "CN55"
+      ],
       "data_snapshot": "Hash-pinned CN55 monthly candidates and holding returns",
       "source_commit": "f6babf5",
       "development_end": "2026-12-15",
       "evaluation_window": "2018-01 through 2026-11, 107 complete months; retrospective development attribution",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["attribution only; no execution"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "attribution only; no execution"
+      ],
       "primary_baseline": "Within-class equal weights at original P0 class totals",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": false,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Equity contribution remains positive when removing top three months, but shrinks by two thirds. Defense lacks coverage.",
       "next_action": "Test equity-only replacement under execution constraints.",
       "stop_condition": "Stop defense ranking work; no filter or parameter changes based on attribution."
@@ -888,78 +1143,158 @@
       "id": "CN57",
       "branch": "trend",
       "status": "rejected",
-      "route_refs": ["CN57"],
+      "route_refs": [
+        "CN57"
+      ],
       "plan_file": "research/CN57-plan.md",
       "result_file": "research/CN57.md",
-      "depends_on": ["CN55", "CN56"],
+      "depends_on": [
+        "CN55",
+        "CN56"
+      ],
       "data_snapshot": "CN14 market data, CN46 eligibility and hash-pinned CN55 and CN56 archives",
       "source_commit": "46e46ba",
       "development_end": "2026-12-15",
       "evaluation_window": "2017-12-29 through 2026-12-15, 50 equity choice months; development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "P0 equity selection versus eligible equity equal weights and equal-seat random paths, fixed defense",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Positive historical net spread, but all profiles win only two of five crises and fail a drawdown check.",
       "next_action": "Keep P0 as a reference and return to data and execution validation.",
       "stop_condition": "End this ranking iteration; no reverse ranking, window tuning or live promotion."
-    }
-    ,{
+    },
+    {
       "id": "CN60",
       "branch": "index",
       "status": "rejected",
-      "performance_keys": ["CN60:T", "CN60:CT"],
+      "performance_keys": [
+        "CN60:T",
+        "CN60:CT"
+      ],
       "benchmark": "CN60:B",
-      "route_refs": ["CN60"],
+      "route_refs": [
+        "CN60"
+      ],
       "plan_file": "research/CN60-plan.md",
       "result_file": "research/CN60.md",
-      "depends_on": ["CN14", "CN42"],
+      "depends_on": [
+        "CN14",
+        "CN42"
+      ],
       "data_snapshot": "CN14 frozen ETF panel, FTShare limits, and CN42 execution model",
       "source_commit": "97e0035",
       "development_end": "2026-12-17",
       "evaluation_window": "2017-12-29 signal through 2026-12-15; three fixed daily/monthly variants",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "510300.SH monthly buy-and-hold",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Keep as a broad-index benchmark; reject B, T, and CT as live candidates because returns are low and drawdown/cost gates fail.",
       "next_action": "Only reopen after point-in-time national-team events and minute-level ETF execution data are added.",
       "stop_condition": "Do not tune thresholds, expand the ETF pool, or infer national-team signals from later announcements."
-    },{
+    },
+    {
       "id": "CN59",
       "branch": "factor",
       "status": "audited",
-      "route_refs": ["CN59"],
+      "route_refs": [
+        "CN59"
+      ],
       "plan_file": "research/CN59-plan.md",
       "result_file": "research/CN59.md",
-      "depends_on": ["CN39", "CN41"],
+      "depends_on": [
+        "CN39",
+        "CN41"
+      ],
       "data_snapshot": "CN14 stock panel and hash-pinned strat-factorResearch factor registry and quality report",
       "source_commit": "1465382",
       "development_end": "2026-12-15",
       "evaluation_window": "2017-01-03 through 2026-12-15 input audit only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["not a return test"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "not a return test"
+      ],
       "primary_baseline": "Frozen point-in-time stock panel and explicit dependency classification",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "Allow price/trading inputs into a separately predeclared return test; keep missing and unverified factors out.",
       "next_action": "Predeclare CN61 factor definitions, baselines, time splits and execution gates.",
       "stop_condition": "Do not promote registry status to alpha, optimizer input or live signal."
-    },{
+    },
+    {
       "id": "CN58",
       "branch": "core",
       "status": "blocked",
-      "route_refs": ["CN58"],
+      "route_refs": [
+        "CN58"
+      ],
       "plan_file": "research/CN58-plan.md",
       "result_file": "research/CN58.md",
-      "depends_on": ["CN46", "CN49"],
+      "depends_on": [
+        "CN46",
+        "CN49"
+      ],
       "data_snapshot": "CN14 ETF panel, CN46 halt-clock targets and accounts, frozen limits",
       "source_commit": "84a78d2",
       "development_end": "2026-12-15",
       "evaluation_window": "2017-01-03 through 2026-12-15; 30 ETF events and 27 account paths",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay", "D+1/D+3/D+5/D+10/D+20/locked funding pressure"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay",
+        "D+1/D+3/D+5/D+10/D+20/locked funding pressure"
+      ],
       "primary_baseline": "CN46 original pre-open reservation and actual buy cost",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": false,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "D+1 through D+10 are funding-safe in the frozen replay, but distribution settlement is unverified; locked-cash stress fails on 18 paths.",
       "next_action": "Obtain independent ETF distribution identity and availability evidence before live use.",
       "stop_condition": "Do not rewrite CN14 or approve live execution from inferred ETF distributions."
@@ -968,18 +1303,37 @@
       "id": "CN67",
       "branch": "core",
       "status": "audited",
-      "route_refs": ["CN67"],
+      "route_refs": [
+        "CN67"
+      ],
       "plan_file": "research/CN67-plan.md",
       "result_file": "research/CN67.md",
-      "depends_on": ["CN40", "CN41"],
+      "depends_on": [
+        "CN40",
+        "CN41"
+      ],
       "data_snapshot": "CN40 orders, CN41 gap inventory and supplemental FTShare price limits",
       "source_commit": "d929418",
       "development_end": "2026-12-15",
       "evaluation_window": "CN40 fills and price-limit rejections through 2026-12-15",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "double_cost", "one_day_delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "double_cost",
+        "one_day_delay"
+      ],
       "primary_baseline": "CN41 frozen execution coverage",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": false,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "66 fills used an inactive code. Retire CN40 and CN65 from selection.",
       "next_action": "Audit historical identity changes, exits and remaining panel coverage.",
       "stop_condition": "Do not substitute successor limits or use order-selected evidence in simulations."
@@ -988,20 +1342,46 @@
       "id": "CN68",
       "branch": "factor",
       "status": "rejected",
-      "performance_keys": ["CN68:COMPOSITE20", "CN68:LOW_DOWN20", "CN68:LOW_RV20", "CN68:MOM20", "CN68:POOL20_EW", "CN68:TREND_COMPOSITE20"],
+      "performance_keys": [
+        "CN68:COMPOSITE20",
+        "CN68:LOW_DOWN20",
+        "CN68:LOW_RV20",
+        "CN68:MOM20",
+        "CN68:POOL20_EW",
+        "CN68:TREND_COMPOSITE20"
+      ],
       "benchmark": "B:20180131",
-      "route_refs": ["CN68"],
+      "route_refs": [
+        "CN68"
+      ],
       "plan_file": "research/CN68-plan.md",
       "result_file": "research/CN68.md",
-      "depends_on": ["CN65", "CN67"],
+      "depends_on": [
+        "CN65",
+        "CN67"
+      ],
       "data_snapshot": "Frozen CN65 inputs with separately reranked 2024 stock universe and 001314.SZ history",
       "source_commit": "d929418",
       "development_end": "2026-12-15",
       "evaluation_window": "2018-01-31 through 2026-12-15; corrected historical replay, not a fresh holdout",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "double_cost", "one_day_delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "double_cost",
+        "one_day_delay"
+      ],
       "primary_baseline": "Corrected POOL20_EW with non-subscription",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": false,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Only COMPOSITE20 at 100000 passed the relative gate. No variant passed all profiles.",
       "next_action": "Check identity history and affordable exposure before new experiments.",
       "stop_condition": "Do not tune on the corrected replay or infer protection from idle cash."
@@ -1010,18 +1390,36 @@
       "id": "CN66",
       "branch": "core",
       "status": "audited",
-      "route_refs": ["CN66"],
+      "route_refs": [
+        "CN66"
+      ],
       "plan_file": "research/CN66-plan.md",
       "result_file": "research/CN66.md",
-      "depends_on": ["CN58"],
+      "depends_on": [
+        "CN58"
+      ],
       "data_snapshot": "CN58 and six frozen SSE distribution notices",
       "source_commit": "6fbde3a",
       "development_end": "2026-12-15",
       "evaluation_window": "2018-01-02 through 2026-12-15, original reservation days",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "CN58 fixed orders and opening cash",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": false, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": false,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "All six announcements reconciled, one rate corrected for this check only. No reservation or spending shortfall under the post-payment assumption.",
       "next_action": "Verify account-specific cash availability before deployment.",
       "stop_condition": "Do not equate fund payment dates to available balance."
@@ -1030,18 +1428,36 @@
       "id": "CN65",
       "branch": "factor",
       "status": "rejected",
-      "route_refs": ["CN65"],
+      "route_refs": [
+        "CN65"
+      ],
       "plan_file": "research/CN65-plan.md",
       "result_file": "research/CN65.md",
-      "depends_on": ["CN61"],
+      "depends_on": [
+        "CN61"
+      ],
       "data_snapshot": "Frozen CN61 inputs plus two documented 2022 rights issues",
       "source_commit": "6fbde3a",
       "development_end": "2026-12-15",
       "evaluation_window": "2018-01-31 through 2026-12-15, four complete crisis windows",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "double_cost", "one_day_delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "double_cost",
+        "one_day_delay"
+      ],
       "primary_baseline": "POOL20_EW under uniform non-subscription",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": false,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "No variant passed all three capital profiles. Two validated lapses do not resolve historical execution coverage.",
       "next_action": "Retire the old pool after CN67. Use CN68 for corrected historical comparisons only.",
       "stop_condition": "Stop on unknown entitlements; do not tune on failed variants."
@@ -1050,18 +1466,38 @@
       "id": "CN61",
       "branch": "factor",
       "status": "blocked",
-      "route_refs": ["CN61"],
+      "route_refs": [
+        "CN61"
+      ],
       "plan_file": "research/CN61-plan.md",
       "result_file": "research/CN61.md",
-      "depends_on": ["CN59", "CN43", "CN44"],
+      "depends_on": [
+        "CN59",
+        "CN43",
+        "CN44"
+      ],
       "data_snapshot": "CN14 frozen stock panel, point-in-time annual pool, FTShare limits, and CN43/CN44 corporate-action audits",
       "source_commit": "b10fb59",
       "development_end": "2026-12-17",
       "evaluation_window": "2017-01-03 through 2026-12-15; fixed monthly signals and three capital profiles",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "double_cost", "one_day_delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "double_cost",
+        "one_day_delay"
+      ],
       "primary_baseline": "POOL20_EW fixed equal-weight stock basket",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "Block before return evaluation because a held 600030.SH adjustment event cannot be mapped to executable shares or cash from the frozen fields.",
       "next_action": "Keep the original blocked control. See CN65 for the separate non-subscription replay.",
       "stop_condition": "Do not infer rights, bonus shares, or cash from adj_factor alone; do not tune factor windows, seat count, or exclude the symbol to make the test pass."
@@ -1070,20 +1506,41 @@
       "id": "CN62",
       "branch": "index",
       "status": "rejected",
-      "performance_keys": ["CN62:S"],
+      "performance_keys": [
+        "CN62:S"
+      ],
       "benchmark": "CN60:B",
-      "route_refs": ["CN62"],
+      "route_refs": [
+        "CN62"
+      ],
       "plan_file": "research/CN62-plan.md",
       "result_file": "research/CN62.md",
-      "depends_on": ["CN60", "CN42"],
+      "depends_on": [
+        "CN60",
+        "CN42"
+      ],
       "data_snapshot": "CN14 frozen ETF panel, FTShare limits, and CN42 execution model",
       "source_commit": "73f7630",
       "development_end": "2026-12-18",
       "evaluation_window": "2018-01-11 through 2026-12-15; fixed stress-entry and daily T proxy",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "CN60 CT: 50% core plus daily tactical sleeve",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "The price-only stress proxy slightly lowers drawdown but lowers return and increases friction; it is not evidence of a national-team signal.",
       "next_action": "Keep as a transparent ETF control. Reopen only with point-in-time national-team events or minute-level executable T data.",
       "stop_condition": "Do not tune the stress threshold, moving-average windows, or T rules after seeing the result; do not label the proxy as observed national-team following."
@@ -1092,20 +1549,45 @@
       "id": "CN63",
       "branch": "index",
       "status": "rejected",
-      "performance_keys": ["CN63:P0_quarterly", "CN63:P0_semiannual", "CN63:P3_quarterly", "CN63:P3_semiannual"],
+      "performance_keys": [
+        "CN63:P0_quarterly",
+        "CN63:P0_semiannual",
+        "CN63:P3_quarterly",
+        "CN63:P3_semiannual"
+      ],
       "benchmark": "CN60:B",
-      "route_refs": ["CN63"],
+      "route_refs": [
+        "CN63"
+      ],
       "plan_file": "research/CN63-plan.md",
       "result_file": "research/CN63.md",
-      "depends_on": ["CN45", "CN46", "CN60"],
+      "depends_on": [
+        "CN45",
+        "CN46",
+        "CN60"
+      ],
       "data_snapshot": "CN14 frozen ETF panel, capital-specific ETF pools, FTShare limits, and CN42 execution model",
       "source_commit": "e3c2904",
       "development_end": "2026-12-18",
       "evaluation_window": "2018-01 through 2026-12; monthly, quarterly and semiannual fixed rebalance dates",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "CN45/CN46 monthly P0/P3",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Lower frequency saves trades but materially worsens drawdown and return; keep monthly as the default.",
       "next_action": "Use monthly signals in the paper-trading workflow and keep quarterly/semiannual only as controls.",
       "stop_condition": "Do not search intermediate frequencies or change the P3 confirmation rule to rescue low-frequency results."
@@ -1114,20 +1596,41 @@
       "id": "CN64",
       "branch": "index",
       "status": "audited",
-      "performance_keys": ["CN64:VP"],
+      "performance_keys": [
+        "CN64:VP"
+      ],
       "benchmark": "B:20171030",
-      "route_refs": ["CN64"],
+      "route_refs": [
+        "CN64"
+      ],
       "plan_file": "research/CN64-plan.md",
       "result_file": "research/INDEX_T.md",
-      "depends_on": ["CN60", "CN62"],
+      "depends_on": [
+        "CN60",
+        "CN62"
+      ],
       "data_snapshot": "CN14 frozen ETF panel and FTShare daily ETF coverage audit",
       "source_commit": "9cd0c83",
       "development_end": "2026-12-18",
       "evaluation_window": "VP v3: warmup from 2017-01-03; 2017-10-30 through 2026-12-15, daily proxy only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "CN60 CT: 50% core plus daily tactical sleeve",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "The fixed common-period comparison shows VP has lower drawdown but lower or equal CAGR than B across all capital profiles; its 22%–24% average exposure explains most of the protection. Retire threshold sensitivity and do not promote the proxy.",
       "next_action": "Keep VP as a documented negative control only. Move Route-A research to forward observation and independent ETF mechanisms; do not infer national-team activity or search turnover thresholds.",
       "stop_condition": "Do not infer real funding source from turnover, use later announcements, search thresholds after seeing returns, or label the daily overlay as intraday T+0."
@@ -1136,18 +1639,37 @@
       "id": "CN69",
       "branch": "factor",
       "status": "rejected",
-      "route_refs": ["CN69"],
+      "route_refs": [
+        "CN69"
+      ],
       "plan_file": "research/CN69-plan.md",
       "result_file": "research/CN69.md",
-      "depends_on": ["CN68", "CN61"],
+      "depends_on": [
+        "CN68",
+        "CN61"
+      ],
       "data_snapshot": "Corrected point-in-time stock panel with independently documented 600030.SH non-subscription rule",
       "source_commit": "016422d",
       "development_end": "2026-12-18",
       "evaluation_window": "2018-01-31 through 2026-12-15; monthly signal and next-open execution",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "double_cost", "one_day_delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "double_cost",
+        "one_day_delay"
+      ],
       "primary_baseline": "POOL20_EW",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "LOW_DOWN20 and COMPOSITE20 are the strongest fixed price-factor controls, but no method passes all capital profiles and the defensive drawdown target.",
       "next_action": "Do not tune factor windows or add an optimizer. If the stock execution evidence remains valid, compare one predeclared factor signal under Barra/MVO/HRP/HERC as a separate portfolio-construction experiment.",
       "stop_condition": "Do not use the 10000 yuan cash-heavy drawdown as evidence of factor protection; stop if unknown corporate actions, future data, or capital-specific cash dominate the result."
@@ -1156,18 +1678,38 @@
       "id": "CN70",
       "branch": "index",
       "status": "audited",
-      "route_refs": ["CN70"],
+      "route_refs": [
+        "CN70"
+      ],
       "plan_file": "research/CN70-plan.md",
       "result_file": "research/CN70.md",
-      "depends_on": ["CN46", "CN60", "CN62"],
+      "depends_on": [
+        "CN46",
+        "CN60",
+        "CN62"
+      ],
       "data_snapshot": "Performance accounts generated from the frozen CN14/FTShare snapshot",
       "source_commit": "working-tree",
       "development_end": "2026-12-18",
       "evaluation_window": "2017-12-29 through 2026-12-15; account-specific start dates",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "same executable 510300.SH account with previous-day exposure",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "CN46:P3 and CN21:V show protection beyond the simple cash/exposure explanation; CN60:T does not. Keep the first two as forward-observation controls, not live approval.",
       "next_action": "Lock CN46:P3 and CN21:V rules for a new-date forward observation and repeat the diagnostic without changing thresholds.",
       "stop_condition": "Do not treat the diagnostic as a tradable return series or use it to search exposure, trend, or risk-budget parameters."
@@ -1176,18 +1718,38 @@
       "id": "CN71",
       "branch": "index",
       "status": "audited",
-      "route_refs": ["CN71"],
+      "route_refs": [
+        "CN71"
+      ],
       "plan_file": "research/CN71-plan.md",
       "result_file": "research/CN71.md",
-      "depends_on": ["CN38", "CN46", "CN70"],
+      "depends_on": [
+        "CN38",
+        "CN46",
+        "CN70"
+      ],
       "data_snapshot": "CN14 frozen ETF panel and FTShare execution inputs through 2026-12-15",
       "source_commit": "working-tree",
       "development_end": "2026-12-23",
       "evaluation_window": "2018-01-31 through 2026-12-15; monthly P0/P3 signals with base, stress and one-day-delay execution",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "P0/P3 target weights versus lot-aware post-trade holdings",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "The diagnostic is internally reconciled and makes capital-specific implementation shortfall and cash exposure explicit; it does not promote either P0 or P3.",
       "next_action": "Use actual post-trade exposure in all ETF comparisons and keep CN46:P3/CN21:V as fixed forward-observation controls.",
       "stop_condition": "Do not redistribute unfilled targets, infer signal quality from theoretical weights, or tune products and thresholds from this diagnostic."
@@ -1196,18 +1758,35 @@
       "id": "CN72",
       "branch": "index",
       "status": "audited",
-      "route_refs": ["CN72"],
+      "route_refs": [
+        "CN72"
+      ],
       "plan_file": "research/CN72-plan.md",
       "result_file": "research/CN72.md",
-      "depends_on": ["CN71", "CN70"],
+      "depends_on": [
+        "CN71",
+        "CN70"
+      ],
       "data_snapshot": "FTShare ETF metadata and daily quotes through 2026-12-15",
       "source_commit": "working-tree",
       "development_end": "2026-12-23",
       "evaluation_window": "as-of 2026-12-15; technical capital screening only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base"
+      ],
       "primary_baseline": "fixed P0/P3 products; no substitution",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "The screen identifies technically affordable candidates but does not establish economic equivalence or admit a replacement product.",
       "next_action": "If needed, test one predeclared low-price bond candidate and one gold candidate as a separate capital-specific strategy, with actual post-trade exposure and no return-based product search.",
       "stop_condition": "Stop if the candidate lacks verified asset identity, introduces credit/equity risk inconsistent with the sleeve, or is selected from historical performance."
@@ -1216,18 +1795,36 @@
       "id": "CN73",
       "branch": "core",
       "status": "blocked",
-      "route_refs": ["CN73"],
+      "route_refs": [
+        "CN73"
+      ],
       "plan_file": "research/CN73-plan.md",
       "result_file": "research/CN73.md",
-      "depends_on": ["CN30", "CN66", "CN72"],
+      "depends_on": [
+        "CN30",
+        "CN66",
+        "CN72"
+      ],
       "data_snapshot": "FTShare attempted refresh through 2026-12-23; isolated ETF increment compared with accepted 2026-12-15 snapshot",
       "source_commit": "working-tree",
       "development_end": "2026-12-23",
       "evaluation_window": "ETF raw bars and adjustment factors through 2026-12-23; no strategy return calculation",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base"
+      ],
       "primary_baseline": "accepted 2026-12-15 ETF prefix and six-symbol raw increment",
-      "acceptance_gate": {"data": false, "temporal": true, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": true,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "The full snapshot is not admitted because stock company-action identity is unresolved; the isolated ETF increment is internally consistent but not merged into research inputs.",
       "next_action": "Keep the ETF increment isolated until cash settlement evidence is complete; use the announcement evidence layer to resolve dividend conflicts without heuristic amount rewriting.",
       "stop_condition": "Do not append the partial ETF increment to performance accounts, change the 2026-12-15 development cutoff, or deduplicate conflicting company actions by heuristic."
@@ -1236,18 +1833,35 @@
       "id": "CN74",
       "branch": "index",
       "status": "audited",
-      "route_refs": ["CN74"],
+      "route_refs": [
+        "CN74"
+      ],
       "plan_file": "research/CN74-plan.md",
       "result_file": "research/CN74.md",
-      "depends_on": ["CN72", "CN73"],
+      "depends_on": [
+        "CN72",
+        "CN73"
+      ],
       "data_snapshot": "FTShare read-only ETF candidate archive through 2026-12-15",
       "source_commit": "working-tree",
       "development_end": "2026-12-15",
       "evaluation_window": "2017-01-03 through 2026-12-15; candidate input audit only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base"
+      ],
       "primary_baseline": "isolated four-product candidate archive; no product substitution",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "The candidate input archive and fixed 50/50 diagnostic are reproducible and isolated; no candidate is admitted as a国债 or cash substitute.",
       "next_action": "Keep the four products as labeled diagnostics and design capital-adaptive targets before any further product comparison.",
       "stop_condition": "Do not rank or admit candidates by historical return, merge them into the formal snapshot, or relabel credit/convertible risk as cash or government bonds."
@@ -1256,20 +1870,40 @@
       "id": "CN75",
       "branch": "index",
       "status": "candidate",
-      "performance_keys": ["CN75:R1"],
+      "performance_keys": [
+        "CN75:R1"
+      ],
       "benchmark": "B:20180131",
-      "route_refs": ["CN75"],
+      "route_refs": [
+        "CN75"
+      ],
       "plan_file": "research/CN75-plan.md",
       "result_file": "research/CN75.md",
-      "depends_on": ["CN74"],
+      "depends_on": [
+        "CN74"
+      ],
       "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15 plus isolated CN74 candidate archive",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "2018-01-31 through 2026-12-15; development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "CN46/P0 and P3 actual post-trade exposure; no product substitution",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "The fixed replay is internally reconciled, but the 50/25/25 mix still has about 19% maximum drawdown at 1 million yuan; CN75 remains a diagnostic baseline, not a formal strategy.",
       "next_action": "Compare a lower-equity risk budget and explicit cash gate against this fixed baseline without changing the product rule from the result.",
       "stop_condition": "Stop if the apparent protection is only uninvested cash, or if the rule requires relabeling credit or convertible products as government bonds or cash."
@@ -1278,20 +1912,43 @@
       "id": "CN76",
       "branch": "index",
       "status": "candidate",
-      "performance_keys": ["CN76:EQ25", "CN76:EQ50", "CN76:EQ75", "CN76:GATE50"],
+      "performance_keys": [
+        "CN76:EQ25",
+        "CN76:EQ50",
+        "CN76:EQ75",
+        "CN76:GATE50"
+      ],
       "benchmark": "B:20180131",
-      "route_refs": ["CN76"],
+      "route_refs": [
+        "CN76"
+      ],
       "plan_file": "research/CN76-plan.md",
       "result_file": "research/CN76.md",
-      "depends_on": ["CN75"],
+      "depends_on": [
+        "CN75"
+      ],
       "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed CN76 variants",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "2018-01-31 through 2026-12-15; development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "CN75 fixed 50/25/25 replay and 510300.SH buy-and-hold benchmark",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Keep the fixed variants as dashboard diagnostics. The 2023-01-01 holdout confirms that EQ25 still has about 20% drawdown while GATE50 reaches about 15.7% only by giving up relative return; no variant is admitted.",
       "next_action": "Attribute stock, bond, gold and cash contributions, then move to Route B data repair without tuning the tested weights or gate.",
       "stop_condition": "Do not tune the ten-month gate, change the equity weights after seeing results, or treat cash created by the gate as alpha."
@@ -1300,20 +1957,43 @@
       "id": "CN77",
       "branch": "index",
       "status": "exploration",
-      "performance_keys": ["CN77:RP", "CN77:FIXED", "CN77:BUYHOLD"],
+      "performance_keys": [
+        "CN77:RP",
+        "CN77:FIXED",
+        "CN77:BUYHOLD"
+      ],
       "benchmark": "B:20180131",
-      "route_refs": ["CN77"],
+      "route_refs": [
+        "CN77"
+      ],
       "plan_file": "research/CN77-plan.md",
       "result_file": "research/CN77.md",
-      "depends_on": ["CN75", "CN76"],
+      "depends_on": [
+        "CN75",
+        "CN76"
+      ],
       "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed 252-session inverse-volatility rule",
       "source_commit": "ad44de3",
       "development_end": "2026-12-15",
       "evaluation_window": "2018-01-31 through 2026-12-15; development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "CN75 fixed 50/25/25 and 510300.SH monthly buy-and-hold controls",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "The fixed component test is reproducible but not admitted: low drawdown is explained by high government-bond exposure and small-capital cash, while return remains modest.",
       "next_action": "Keep the rule frozen; compare only a pre-registered equity-risk-budget version and opportunity-cost attribution before considering a blended sleeve.",
       "stop_condition": "Do not tune the 252-session window, add weight caps after seeing results, or call the low-drawdown outcome stock alpha."
@@ -1322,20 +2002,42 @@
       "id": "CN78",
       "branch": "index",
       "status": "rejected",
-      "performance_keys": ["CN78:RB25", "CN78:RB50", "CN78:RB75"],
+      "performance_keys": [
+        "CN78:RB25",
+        "CN78:RB50",
+        "CN78:RB75"
+      ],
       "benchmark": "B:20180131",
-      "route_refs": ["CN78"],
+      "route_refs": [
+        "CN78"
+      ],
       "plan_file": "research/CN78-plan.md",
       "result_file": "research/CN78.md",
-      "depends_on": ["CN77"],
+      "depends_on": [
+        "CN77"
+      ],
       "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed 252-session diagonal risk-budget proxy",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "2018-01-31 through 2026-12-15; development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "CN75 fixed 50/25/25, CN76 stock budgets and CN77 inverse-volatility control",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "RB25/RB50 的低回撤主要来自国债和现金；RB75 的百万档年化约4.60%、最大回撤约11.88%，仍不构成健康的收益/风险 trade-off。保留为诊断，不进入正式策略。",
       "next_action": "停止在三 ETF 配权层继续调参；转向路线 B 数据门和独立 ETF 状态/趋势机制，只有独立机制通过后再考虑组合。",
       "stop_condition": "Do not search the lookback, alter the three budgets after seeing results, use leverage, or call cash-created protection alpha."
@@ -1344,20 +2046,42 @@
       "id": "CN79",
       "branch": "index",
       "status": "rejected",
-      "performance_keys": ["CN79:ABS10", "CN79:REL12_TOP2", "CN79:FIXED"],
+      "performance_keys": [
+        "CN79:ABS10",
+        "CN79:REL12_TOP2",
+        "CN79:FIXED"
+      ],
       "benchmark": "B:20180131",
-      "route_refs": ["CN79"],
+      "route_refs": [
+        "CN79"
+      ],
       "plan_file": "research/CN79-plan.md",
       "result_file": "research/CN79.md",
-      "depends_on": ["CN78"],
+      "depends_on": [
+        "CN78"
+      ],
       "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed monthly state rules on three ETFs",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "2018-01-31 through 2026-12-15; development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "CN75 fixed 50/25/25 and CN78 explicit equity risk budgets",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "ABS10 降低回撤但主要靠现金且年化约2.99%；REL12_TOP2 年化约6.58%但最大回撤约21.25%。两者都没有形成满足防御定位的收益/风险 trade-off，保留为诊断。",
       "next_action": "停止在10/12个月窗口上调参；继续测试具有独立经济逻辑的 ETF 状态机制，并保持真实资产暴露归因。",
       "stop_condition": "Do not tune the ten- or twelve-month windows, reallocate removed weights after seeing results, or call cash-created protection ETF alpha."
@@ -1366,20 +2090,41 @@
       "id": "CN80",
       "branch": "index",
       "status": "rejected",
-      "performance_keys": ["CN80:DUAL6", "CN80:EQ6_CONTROL"],
+      "performance_keys": [
+        "CN80:DUAL6",
+        "CN80:EQ6_CONTROL"
+      ],
       "benchmark": "B:20180131",
-      "route_refs": ["CN80"],
+      "route_refs": [
+        "CN80"
+      ],
       "plan_file": "research/CN80-plan.md",
       "result_file": "research/CN80.md",
-      "depends_on": ["CN79"],
+      "depends_on": [
+        "CN79"
+      ],
       "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed six-ETF monthly momentum and breadth rule",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "2018-01-31 through 2026-12-15; development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "CN80:EQ6_CONTROL and CN79 independent ETF state rules",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "DUAL6 的百万档年化约5.28%、最大回撤约23.03%，不如等权控制的5.71%和20.88%；更高现金没有带来更好的防御，三档资金结论一致。",
       "next_action": "停止在相近的动量窗口和广度阈值上调参；转向独立风险控制机制或重新评估防御目标。",
       "stop_condition": "Do not tune the six-month window or three-of-six gates, add reallocation after seeing results, or call cash-created protection alpha."
@@ -1388,20 +2133,41 @@
       "id": "CN81",
       "branch": "index",
       "status": "exploration",
-      "performance_keys": ["CN81:MARKET_BRAKE", "CN81:EQ6_CONTROL"],
+      "performance_keys": [
+        "CN81:MARKET_BRAKE",
+        "CN81:EQ6_CONTROL"
+      ],
       "benchmark": "B:20180131",
-      "route_refs": ["CN81"],
+      "route_refs": [
+        "CN81"
+      ],
       "plan_file": "research/CN81-plan.md",
       "result_file": "research/CN81.md",
-      "depends_on": ["CN80"],
+      "depends_on": [
+        "CN80"
+      ],
       "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed market-level monthly brake",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "2018-01-31 through 2026-12-15; development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "CN81:EQ6_CONTROL and CN80 dual momentum breadth gate",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "市场级刹车确实降低回撤：百万档约14.84%，但年化约3.05%、平均现金约48.7%，机会成本显著。保留为风险控制候选，不作为独立收益策略。",
       "next_action": "不再调10个月均线；若未来组合使用，先把它作为明确的仓位上限组件并单独报告机会成本。",
       "stop_condition": "Do not tune the ten-month window, add hidden hysteresis after seeing results, or call cash-created protection alpha."
@@ -1410,20 +2176,41 @@
       "id": "CN82",
       "branch": "index",
       "status": "candidate",
-      "performance_keys": ["CN82:VOL12_60", "CN82:EQ6_CONTROL"],
+      "performance_keys": [
+        "CN82:VOL12_60",
+        "CN82:EQ6_CONTROL"
+      ],
       "benchmark": "B:20180131",
-      "route_refs": ["CN82"],
+      "route_refs": [
+        "CN82"
+      ],
       "plan_file": "research/CN82-plan.md",
       "result_file": "research/CN82.md",
-      "depends_on": ["CN81"],
+      "depends_on": [
+        "CN81"
+      ],
       "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed unlevered 60-session volatility budget",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "2018-01-31 through 2026-12-15; development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "CN82:EQ6_CONTROL and CN81 market-level brake",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "固定12%波动目标和60日窗口在10万/100万档略优于等权，但1万档受整手约束反而更差；百万档约5.95%年化、19.60%最大回撤。优势小，暂列候选而非正式策略。",
       "next_action": "不采用1万档；其余资金档进入前瞻纸面观察，不搜索新的目标波动率或窗口。",
       "stop_condition": "Do not search the 60-session window or 12% target, add leverage, or promote the small historical advantage without a prospective observation."
@@ -1432,20 +2219,42 @@
       "id": "CN83",
       "branch": "index",
       "status": "candidate",
-      "performance_keys": ["CN83:MOM3_VOL12", "CN83:CN82_CONTROL"],
+      "performance_keys": [
+        "CN83:MOM3_VOL12",
+        "CN83:CN82_CONTROL"
+      ],
       "benchmark": "B:20180131",
-      "route_refs": ["CN83"],
+      "route_refs": [
+        "CN83"
+      ],
       "plan_file": "research/CN83-plan.md",
       "result_file": "research/CN83.md",
-      "depends_on": ["CN82", "CN80"],
+      "depends_on": [
+        "CN82",
+        "CN80"
+      ],
       "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed CN80 momentum/breadth plus CN82 unlevered volatility budget",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "2018-01-31 through 2026-12-15; development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "CN83:CN82_CONTROL and B:20180131",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "固定动量前三叠加12%波动预算在百万档约5.47%年化、12.59%最大回撤，但平均现金约51.6%，低回撤主要由低仓位解释；暂列候选。",
       "next_action": "现金/选择归因已完成；保持规则不变，继续前瞻纸面观察，不搜索相近参数。",
       "stop_condition": "Do not tune momentum, breadth, top-N, volatility window, or target after seeing the replay; do not call cash-created protection alpha."
@@ -1454,20 +2263,41 @@
       "id": "CN84",
       "branch": "index",
       "status": "exploration",
-      "performance_keys": ["CN84:MIX50"],
+      "performance_keys": [
+        "CN84:MIX50"
+      ],
       "benchmark": "B:20180131",
-      "route_refs": ["CN84"],
+      "route_refs": [
+        "CN84"
+      ],
       "plan_file": "research/CN84-plan.md",
       "result_file": "research/CN84.md",
-      "depends_on": ["CN82", "CN83"],
+      "depends_on": [
+        "CN82",
+        "CN83"
+      ],
       "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed equal-capital blend of frozen CN82 and CN83 accounts",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "2018-01-31 through 2026-12-15; development only",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "CN82:VOL12_60, CN83:MOM3_VOL12 and B:20180131",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "固定50/50融合在百万档约5.72%年化、14.58%最大回撤；回撤低于CN82但未超过CN83，双费/延迟下约15.10%/15.09%。保留为组合构建对照，不进入实盘准入。",
       "next_action": "停止搜索融合权重、再平衡频率和成员参数；只有新的独立子策略通过数据门后才重做等资本组合。",
       "stop_condition": "Do not search the blend weight, rebalance frequency, or member parameters after seeing the result; reject if the benefit is only cash stacking or one short period."
@@ -1478,18 +2308,37 @@
       "status": "blocked",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN85"],
+      "route_refs": [
+        "CN85"
+      ],
       "plan_file": "research/CN85-plan.md",
       "result_file": "research/CN85.md",
-      "depends_on": ["CN39", "CN43", "CN44", "CN68"],
+      "depends_on": [
+        "CN39",
+        "CN43",
+        "CN44",
+        "CN68"
+      ],
       "data_snapshot": "FTShare identity, company-action and holder-rights audit reports through 2026-12-15",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "admission audit only; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "identity_gate + CN43 + CN44",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "集中式 Route B Gate 已接入股票因子回测并失败关闭；当前快照不允许产生新的股票收益结论。",
       "next_action": "补齐固定样本的经济证券连续性、真实 available_at、公司行为语义和持有人权益后，才重跑固定 CN40；不调因子、优化器或 ML。",
       "stop_condition": "Do not permit stock return, Barra, optimizer, ML, or Swan Beta backtests while any identity, timing, corporate-action, or holder-rights gate is unresolved."
@@ -1500,18 +2349,35 @@
       "status": "audited",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN86"],
+      "route_refs": [
+        "CN86"
+      ],
       "plan_file": "research/CN86-plan.md",
       "result_file": "research/CN86.md",
-      "depends_on": ["CN85", "CN40"],
+      "depends_on": [
+        "CN85",
+        "CN40"
+      ],
       "data_snapshot": "CN40 selected securities and FTShare audit inputs through 2026-12-15",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "scoped data coverage audit only; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "CN40 selected universe + CN85 Route-B admission Gate",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "384 个 CN40 涉券代码已分类；107 个仅表示本层无已知阻塞，252 个需隔离，25 个直接阻塞。全局股票收益 Gate 仍关闭。",
       "next_action": "只对 107 个候选和 252 个隔离代码补逐代码身份、公司行为、公告可见时间和限价证据；不扩大股票范围、不调模型。",
       "stop_condition": "Do not treat the admit bucket as a return-backtest admission; any unresolved event remains isolated or blocked."
@@ -1522,18 +2388,35 @@
       "status": "audited",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN87"],
+      "route_refs": [
+        "CN87"
+      ],
       "plan_file": "research/CN87-plan.md",
       "result_file": "research/CN87.md",
-      "depends_on": ["CN85", "CN86"],
+      "depends_on": [
+        "CN85",
+        "CN86"
+      ],
       "data_snapshot": "CN40 selected securities and FTShare event extracts through 2026-12-15",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "event evidence ledger only; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "CN86 scoped coverage audit",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "384 个 CN40 涉券代码已生成 79,568 行事件证据账本；available_at 仍为 0，旧新代码未合并，股票收益 Gate 仍关闭。",
       "next_action": "从账本中固定抽取换码、公司行为和持仓命中的小样本，逐条补公告正文、可见时间、权益资格和可卖日证据。",
       "stop_condition": "Do not infer availability, holder entitlement, or economic continuity from source dates or aggregate share changes."
@@ -1544,18 +2427,34 @@
       "status": "audited",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN88"],
+      "route_refs": [
+        "CN88"
+      ],
       "plan_file": "research/CN88-plan.md",
       "result_file": "research/CN88.md",
-      "depends_on": ["CN87"],
+      "depends_on": [
+        "CN87"
+      ],
       "data_snapshot": "CN44 large events and FTShare dividend URLs through 2026-12-15",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "official URL candidate audit only; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "CN44 unresolved large corporate-action events",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "15 个大事件中 8 个有 14 日内官方 PDF URL 候选；候选不证明可见时间或持有人权益，CN85 继续阻塞。",
       "next_action": "对候选 PDF 做人工/正文字段核验，优先补事件类型、登记日、分配资格、到账日和可卖日；不自动写回回测。",
       "stop_condition": "Do not turn URL reachability or date proximity into an available_at timestamp or holder entitlement."
@@ -1566,18 +2465,35 @@
       "status": "audited",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN89"],
+      "route_refs": [
+        "CN89"
+      ],
       "plan_file": "research/CN89-plan.md",
       "result_file": "research/CN89.md",
-      "depends_on": ["CN87", "CN88"],
+      "depends_on": [
+        "CN87",
+        "CN88"
+      ],
       "data_snapshot": "CN44 large events, fixed identity sample, and existing FTShare/free evidence through 2026-12-15",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "evidence index only; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "CN87 event ledger + CN88 official URL candidates",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "9,281 rows were normalized with source hashes; available_at remains 0, allocation_shares remains empty, and old/new codes remain separate. Route B remains blocked.",
       "next_action": "Only obtain independently verifiable announcement visibility, holder eligibility, credited shares, credit date, and sellable date; do not start stock return research before those fields are proven.",
       "stop_condition": "Do not infer point-in-time availability, personal allocation, or economic continuity from date-only announcements, rights ratios, or company-level share changes."
@@ -1588,18 +2504,34 @@
       "status": "audited",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN90"],
+      "route_refs": [
+        "CN90"
+      ],
       "plan_file": "research/CN90-plan.md",
       "result_file": "research/CN90.md",
-      "depends_on": ["CN89"],
+      "depends_on": [
+        "CN89"
+      ],
       "data_snapshot": "strat-factorResearch factorlab source audit through 2026-12-24",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "component and leakage-boundary audit only; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "local FTShare snapshot and Route B Gate",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "factorlab interfaces are suitable for a future offline factor-layer cross-check, but do not prove available_at, data-version stability, identity continuity, or personal corporate-action rights; no direct integration is admitted.",
       "next_action": "If Route B passes, build a narrow adapter that binds input hashes, snapshot, decision cutoff, factor version and Gate result before comparing factorlab with the local implementation.",
       "stop_condition": "Do not use factorlab data or causality checks as a substitute for point-in-time, identity, corporate-action, or A-share execution evidence."
@@ -1610,18 +2542,35 @@
       "status": "audited",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN91"],
+      "route_refs": [
+        "CN91"
+      ],
       "plan_file": "research/CN91-plan.md",
       "result_file": "research/CN91.md",
-      "depends_on": ["CN88", "CN90"],
+      "depends_on": [
+        "CN88",
+        "CN90"
+      ],
       "data_snapshot": "CN88 official URL candidates and one read-only response probe through 2026-12-24",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "official response evidence only; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "CN88 official URL candidates",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "5 of 9 URL candidates returned verifiable PDF bytes; 4 returned HTML responses; this proves response availability only and does not prove historical visibility or holder rights.",
       "next_action": "Parse the five verified PDFs for event fields and independently prove historical publication visibility; keep all unresolved events outside return research.",
       "stop_condition": "Do not convert probe time, HTTP success, announcement date, or PDF presence into available_at, holder entitlement, settlement, or sellability."
@@ -1632,18 +2581,37 @@
       "status": "audited",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN92"],
+      "route_refs": [
+        "CN92"
+      ],
       "plan_file": "research/CN92-plan.md",
       "result_file": "research/CN92.md",
-      "depends_on": ["CN82", "CN83"],
+      "depends_on": [
+        "CN82",
+        "CN83"
+      ],
       "data_snapshot": "hash-validated performance accounts through 2026-12-15",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "full, early/late, annual omission, and five fixed crisis windows",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "double_cost", "one_day_delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "double_cost",
+        "one_day_delay"
+      ],
       "primary_baseline": "CN82/CN83 fixed control pairs",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "CN83 is a lower-exposure defensive component, not stable return alpha; CN82 is not stable across segments. No parameter search or live admission.",
       "next_action": "Keep CN83 as a bounded Route-A component and focus on forward observation and capital-aware execution; do not tune windows from CN92.",
       "stop_condition": "If future observation does not add an independent return source, stop expanding volatility-budget variants and do not use cash-driven results as alpha evidence."
@@ -1654,18 +2622,34 @@
       "status": "audited",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN93"],
+      "route_refs": [
+        "CN93"
+      ],
       "plan_file": "research/CN93-plan.md",
       "result_file": "research/CN93.md",
-      "depends_on": ["CN91"],
+      "depends_on": [
+        "CN91"
+      ],
       "data_snapshot": "CN91 verified PDF URL candidates and Internet Archive CDX response through 2026-12-24",
       "source_commit": "working-tree",
       "development_end": "2026-12-24",
       "evaluation_window": "archive visibility supplement only; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "CN91 verified official PDF responses",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "No historical archive captures were found for five verified PDF URLs; this adds no point-in-time visibility proof. Route B remains blocked.",
       "next_action": "Keep archive results as negative supplementary evidence and seek an independent publication/version chain; do not admit stock return research.",
       "stop_condition": "Do not treat missing archive capture as proof of non-visibility or use CDX query time as available_at."
@@ -1676,18 +2660,36 @@
       "status": "blocked",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN94"],
+      "route_refs": [
+        "CN94"
+      ],
       "plan_file": "research/CN94-plan.md",
       "result_file": "research/CN94.md",
-      "depends_on": ["CN43", "CN44", "CN93"],
+      "depends_on": [
+        "CN43",
+        "CN44",
+        "CN93"
+      ],
       "data_snapshot": "CN43/CN44 frozen event evidence through 2026-12-15",
       "source_commit": "working-tree",
       "development_end": "2026-12-25",
       "evaluation_window": "single 600518.SH corporate-action evidence audit; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "CN43/CN44 held-action evidence and archived official announcement",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "Existing announcements explain the event but do not prove personal holder entitlement, receipt date, sellable date, or economic-security continuity; keep 600518 isolated and do not run stock returns.",
       "next_action": "Only seek independent account-level allocation and sellability evidence; if unavailable, leave Route B blocked and do not alter historical prices or holdings.",
       "stop_condition": "Do not map total conversion shares or the 1.8 split field to a personal position, and do not use announcement date as available_at or sellability."
@@ -1698,18 +2700,37 @@
       "status": "audited",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN99"],
+      "route_refs": [
+        "CN99"
+      ],
       "plan_file": "research/CN99-plan.md",
       "result_file": "research/CN99.md",
-      "depends_on": ["CN92", "CN76"],
+      "depends_on": [
+        "CN92",
+        "CN76"
+      ],
       "data_snapshot": "CN99 hash-validated Route A ETF replay through 2026-12-15",
       "source_commit": "working-tree",
       "development_end": "2026-12-25",
       "evaluation_window": "2018-01-31 through 2026-12-15; strict versus capital-adaptive whole-lot execution",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "double_cost", "one_day_delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "double_cost",
+        "one_day_delay"
+      ],
       "primary_baseline": "Existing Route A fixed ETF target rules with strict whole-lot execution",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Capital adaptation is an execution convenience for small accounts, not a return signal or risk-control layer. Keep strict execution as the formal control and expose adaptive execution only as a diagnostic.",
       "next_action": "Use the dashboard to monitor lot feasibility and cash drag; do not tune ETF rules from CN99 and do not admit the adaptive variant as a separate strategy.",
       "stop_condition": "If adaptive gains disappear outside the 10000 yuan profile or are explained by lower exposure, keep it as an execution report only."
@@ -1720,18 +2741,35 @@
       "status": "blocked",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN100"],
+      "route_refs": [
+        "CN100"
+      ],
       "plan_file": "research/CN100-plan.md",
       "result_file": "research/CN100.md",
-      "depends_on": ["CN94", "CN90"],
+      "depends_on": [
+        "CN94",
+        "CN90"
+      ],
       "data_snapshot": "CN40 selection, identity events, CN43/CN44 and 20261215 limits",
       "source_commit": "working-tree",
       "development_end": "2026-12-25",
       "evaluation_window": "evidence-only field-level Route B admission audit",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "route_b_gate fail-closed contract",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "Route B remains blocked: available_at is missing on 9772 selected event rows, 25 securities are blocked and 252 are isolated. This audit improves diagnosis but does not admit a stock return backtest.",
       "next_action": "Obtain point-in-time visible timestamps, stable economic-security identity and holder-rights evidence from FTShare or a versioned free source; then run a small Gate smoke test before any factor or optimizer research.",
       "stop_condition": "Do not use future mappings, announcement dates, adjustment factors or aggregate share changes as substitutes for available_at, personal entitlement, settlement or sellability."
@@ -1742,18 +2780,35 @@
       "status": "blocked",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN101"],
+      "route_refs": [
+        "CN101"
+      ],
       "plan_file": "research/CN101-plan.md",
       "result_file": "research/CN101.md",
-      "depends_on": ["CN100", "CN90"],
+      "depends_on": [
+        "CN100",
+        "CN90"
+      ],
       "data_snapshot": "local FTShare catalog read-only audit through 2026-12-25",
       "source_commit": "working-tree",
       "development_end": "2026-12-25",
       "evaluation_window": "catalog coverage audit only; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "route_b_gate fail-closed contract",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "Local FTShare catalog is useful for recent/live data but does not cover the historical Route B period or prove holder-rights and economic-security continuity. Keep Route B blocked.",
       "next_action": "Use the catalog for future paper/live data only after a separate point-in-time contract; seek a historical versioned source before stock factor, Barra, optimizer, ML or Swan Beta return research.",
       "stop_condition": "Do not turn received_at, source_published_at, effective_at, current snapshots or recent fundamental available_at into historical event visibility or personal holder rights."
@@ -1764,18 +2819,35 @@
       "status": "blocked",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN102"],
+      "route_refs": [
+        "CN102"
+      ],
       "plan_file": "research/CN102-plan.md",
       "result_file": "research/CN102.md",
-      "depends_on": ["CN101", "CN89"],
+      "depends_on": [
+        "CN101",
+        "CN89"
+      ],
       "data_snapshot": "local strat-factorResearch external/free inventory through 2026-12-25",
       "source_commit": "working-tree",
       "development_end": "2026-12-25",
       "evaluation_window": "free-source capability audit only; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "route_b_gate fail-closed contract",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "AKShare/Eastmoney files add company-level rights/share-change evidence, but no listed free file proves historical available_at, holder entitlement and economic-security continuity. Keep Route B blocked.",
       "next_action": "Run the audit after each external refresh, pin file hashes, and use the fixed identity/event samples for manual evidence closure before any stock factor backtest.",
       "stop_condition": "Do not admit external files to returns, factor, Barra, optimizer, ML or Swan Beta research solely because they have dates, adjustment factors or complete rows."
@@ -1786,18 +2858,35 @@
       "status": "blocked",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN103"],
+      "route_refs": [
+        "CN103"
+      ],
       "plan_file": "research/CN103-plan.md",
       "result_file": "research/CN103.md",
-      "depends_on": ["CN102", "CN89"],
+      "depends_on": [
+        "CN102",
+        "CN89"
+      ],
       "data_snapshot": "BaoStock fixed identity sample probe on 2026-12-25",
       "source_commit": "working-tree",
       "development_end": "2026-12-25",
       "evaluation_window": "2017-01-01 through 2018-03-31 daily field probe; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "route_b_gate fail-closed contract",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "BaoStock returns asymmetric old/new code coverage and a fully identical old/new price sequence for 000022/001872; treat this as code-level backfill risk, not economic-security continuity.",
       "next_action": "Obtain independent official code-change and entitlement evidence before considering BaoStock for any historical stock panel.",
       "stop_condition": "Do not merge old/new codes or use identical vendor histories as proof of a continuous security, available_at or holder entitlement."
@@ -1808,18 +2897,35 @@
       "status": "blocked",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN105"],
+      "route_refs": [
+        "CN105"
+      ],
       "plan_file": "research/CN105-plan.md",
       "result_file": "research/CN105.md",
-      "depends_on": ["CN103", "CN104"],
+      "depends_on": [
+        "CN103",
+        "CN104"
+      ],
       "data_snapshot": "BaoStock fixed identity sample and 2017-01-01 through 2018-03-31 probe on 2026-12-25",
       "source_commit": "working-tree",
       "development_end": "2026-12-25",
       "evaluation_window": "2017-01-01 through 2018-03-31 source capability probe; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "route_b_gate fail-closed contract",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "BaoStock supplies partial code-level bars, ST/tradestatus and adjustment-factor evidence, but coverage is asymmetric and it does not prove available_at, holder entitlement or economic-security continuity. Keep Route B blocked.",
       "next_action": "Use BaoStock only as a cross-check while looking for a source with stable identity and point-in-time visibility; do not admit its daily bars to canonical stock returns.",
       "stop_condition": "Do not merge old/new codes, infer economic continuity from prices, or use query_all_stock as historical index membership."
@@ -1830,18 +2936,35 @@
       "status": "blocked",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN104"],
+      "route_refs": [
+        "CN104"
+      ],
       "plan_file": "research/CN104-plan.md",
       "result_file": "research/CN104.md",
-      "depends_on": ["CN103", "CN91"],
+      "depends_on": [
+        "CN103",
+        "CN91"
+      ],
       "data_snapshot": "AKShare fixed 600518 announcement probe on 2026-12-25",
       "source_commit": "working-tree",
       "development_end": "2026-12-25",
       "evaluation_window": "2021-12-01 through 2021-12-31 announcement index probe; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "route_b_gate fail-closed contract",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "AKShare supplies an announcement index with date-only timestamps and dynamic HTML URLs, not independently verifiable publication time or a stable document revision chain. Keep Route B blocked.",
       "next_action": "Use official exchange/CNINFO document evidence only if it provides content hash, publication time and a reproducible historical visibility rule; otherwise stop source expansion.",
       "stop_condition": "Do not convert date-only announcement timestamps, HTTP response time or dynamic page URLs into available_at or holder entitlement."
@@ -1852,18 +2975,36 @@
       "status": "blocked",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN106"],
+      "route_refs": [
+        "CN106"
+      ],
       "plan_file": "research/CN106-plan.md",
       "result_file": "research/CN106.md",
-      "depends_on": ["CN101", "CN104", "CN105"],
+      "depends_on": [
+        "CN101",
+        "CN104",
+        "CN105"
+      ],
       "data_snapshot": "FTShare report_announcement_list fixed 20260714/600000 contract probe",
       "source_commit": "working-tree",
       "development_end": "2026-12-25",
       "evaluation_window": "single report_announcement_list date/filter contract probe; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "route_b_gate fail-closed contract",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "stock_code returned zero rows while sec_code, trade_code and no-code returned the same 2129-record result with no target code in the first page; the service-side security filter contract is not verified. Keep Route B blocked.",
       "next_action": "Treat report_announcement_list as evidence-only; seek an independently verifiable official announcement source and do not expand source scope until the filter, publication time and document revision contract are proven.",
       "stop_condition": "Do not use forwarded unknown parameters, announcement_time, created_at, processed_at or probe time as available_at, holder entitlement, settlement or sellability."
@@ -1874,18 +3015,36 @@
       "status": "blocked",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN108"],
+      "route_refs": [
+        "CN108"
+      ],
       "plan_file": "research/CN108-plan.md",
       "result_file": "research/CN108.md",
-      "depends_on": ["CN101", "CN106", "CN107"],
+      "depends_on": [
+        "CN101",
+        "CN106",
+        "CN107"
+      ],
       "data_snapshot": "FTShare read-only announcement contract probe for 600518.SH, requested 2021-12-01 through 2021-12-31",
       "source_commit": "bb79105",
       "development_end": "2026-12-26",
       "evaluation_window": "announcement contract audit only; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "route_b_gate fail-closed contract",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "FTShare market_announcements respected the requested window but exposed date-only timestamps; stock_announcements returned 2026 records for a 2021 request, so the service-side time/filter contract is not safe for historical available_at. Keep Route B blocked.",
       "next_action": "Keep the result as evidence-only. Require a reproducible server-side filter, historical publication visibility and holder-rights/identity evidence before any stock return research.",
       "stop_condition": "Do not use SDK request parameters, announcement_time, response time, record date, ex-date or listing date as available_at, entitlement, settlement or sellability; do not import this probe into canonical data."
@@ -1896,18 +3055,35 @@
       "status": "blocked",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN109"],
+      "route_refs": [
+        "CN109"
+      ],
       "plan_file": "research/CN109-plan.md",
       "result_file": "research/CN109.md",
-      "depends_on": ["CN94", "CN108"],
+      "depends_on": [
+        "CN94",
+        "CN108"
+      ],
       "data_snapshot": "FTShare read-only stock_share and stock_share_chg probe for 600518.SH on 2021-12-15",
       "source_commit": "a74e678",
       "development_end": "2026-12-26",
       "evaluation_window": "single company-share and public-holder contract probe; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "route_b_gate fail-closed contract",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "stock_share is an issuer-level share-capital snapshot and stock_share_chg is a public holder transaction record. Neither proves personal allocation, credit, settlement, sellability or available_at; keep Route B blocked.",
       "next_action": "Keep the result as evidence-only. Seek account-level allocation and sellability evidence only if a canonical source exposes it; otherwise record the historical data limitation and do not run stock models.",
       "stop_condition": "Do not convert company share-capital changes, public-holder transactions, announcement dates or change dates into personal entitlement, settlement, sellability or available_at; do not import this probe into canonical data."
@@ -1918,18 +3094,35 @@
       "status": "audited",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN110"],
+      "route_refs": [
+        "CN110"
+      ],
       "plan_file": "research/CN110-plan.md",
       "result_file": "research/CN110.md",
-      "depends_on": ["CN101", "CN109"],
+      "depends_on": [
+        "CN101",
+        "CN109"
+      ],
       "data_snapshot": "Frozen CN01 stock panel 20261215 and factor registry",
       "source_commit": "working-tree",
       "development_end": "2026-12-26",
       "evaluation_window": "decision-cutoff input contract audit; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "factor input audit v1",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "The reusable cutoff contract passes its unit tests and the frozen panel has zero invalid-date and future-feature rows. This is an input-boundary result only; keep Route B blocked.",
       "next_action": "Use the contract in every future factor decision builder, while continuing the independent available_at, identity, corporate-action and holder-rights evidence work.",
       "stop_condition": "Do not treat a clean panel date boundary as proof of historical information availability; do not run stock performance research until the Route B global gate passes."
@@ -1940,18 +3133,34 @@
       "status": "audited",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN111"],
+      "route_refs": [
+        "CN111"
+      ],
       "plan_file": "research/CN111-plan.md",
       "result_file": "research/CN111.md",
-      "depends_on": ["CN110"],
+      "depends_on": [
+        "CN110"
+      ],
       "data_snapshot": "factor_registry.json from strat-factorResearch",
       "source_commit": "working-tree",
       "development_end": "2026-12-26",
       "evaluation_window": "factor metadata timing contract audit; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "factor input audit v1 + decision-cutoff-v1",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "The main repository now provides an explicit, registry-hash-bound timing contract for all 34 factors. This is methodology evidence only; it does not prove historical available_at or admit Route B performance research.",
       "next_action": "Require the same explicit contract for every new factor and keep the independent available_at, identity, corporate-action and holder-rights gates closed until proven.",
       "stop_condition": "Do not treat the timing overlay, registry presence, warmup or raw price dependencies as proof of historical information availability or point-in-time eligibility."
@@ -1962,18 +3171,37 @@
       "status": "audited",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN112"],
+      "route_refs": [
+        "CN112"
+      ],
       "plan_file": "research/CN112-plan.md",
       "result_file": "research/CN112.md",
-      "depends_on": ["CN110", "CN111"],
+      "depends_on": [
+        "CN110",
+        "CN111"
+      ],
       "data_snapshot": "Frozen CN01 stock panel 20261215; pre-registered evaluation contract",
       "source_commit": "working-tree",
       "development_end": "2026-12-26",
       "evaluation_window": "fixed evaluation contract; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "factor evaluation contract v1",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": false, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": false,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "The fixed evaluation contract is structurally valid and rejects missing windows, wrong capital tiers and empty crisis definitions. It standardizes future comparisons but does not admit Route B performance research.",
       "next_action": "Reuse this contract after the Route B Global Gate passes; continue independent available_at, identity, corporate-action and holder-rights evidence work.",
       "stop_condition": "Do not run or report stock factor performance while the Route B Global Gate is blocked; do not alter the contract after seeing crisis or COVID results."
@@ -1984,21 +3212,46 @@
       "status": "audited",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN115"],
+      "route_refs": [
+        "CN115"
+      ],
       "plan_file": "research/CN115-plan.md",
       "result_file": "research/CN115.md",
-      "depends_on": ["CN82", "CN83", "CN92"],
+      "depends_on": [
+        "CN82",
+        "CN83",
+        "CN92"
+      ],
       "data_snapshot": "CN82/CN83 hash-validated ETF replay through 2026-12-15",
-      "source_commit": "working-tree",
+      "source_commit": "1ddc537",
       "development_end": "2026-12-30",
       "evaluation_window": "2018-01-31 through 2026-12-15; full, early, late, ex2020, 2023 holdout and fixed crisis windows",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["base", "stress", "delay"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "base",
+        "stress",
+        "delay"
+      ],
       "primary_baseline": "CN83:MOM3_VOL12 and full six-ETF equal-weight control",
-      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "acceptance_gate": {
+        "data": true,
+        "temporal": true,
+        "execution": true,
+        "capital": true,
+        "robustness": false
+      },
       "decision": "Exposure-matched EQ6 shows that much of CN83's drawdown reduction comes from lower non-cash exposure and cash. CN83 retains a small selection increment but does not beat the full EQ6 control in long-run return; keep diagnostic-only.",
       "next_action": "Use CN115 as the exposure-control contract for future trend research, accumulate CN14 forward observations, and do not search nearby CN83 parameters.",
-      "stop_condition": "Do not call cash or lower exposure alpha; do not retune CN83 from any capital tier, crisis window, or COVID result; reopen only for a pre-registered mechanism with the same exposure-matched control."
+      "stop_condition": "Do not call cash or lower exposure alpha; do not retune CN83 from any capital tier, crisis window, or COVID result; reopen only for a pre-registered mechanism with the same exposure-matched control.",
+      "causal_evidence": {
+        "status": "verified",
+        "test": "research.cn115_test.CN115Test.test_future_exposure_suffix_does_not_change_prior_targets",
+        "artifact_sha256": "70779adea82d5446a3ccae3d3c81725de9ab12622324a036d5ac5df19d8b0b00"
+      }
     },
     {
       "id": "CN116",
@@ -2006,18 +3259,36 @@
       "status": "audited",
       "performance_keys": [],
       "benchmark": "B:20180131",
-      "route_refs": ["CN116"],
+      "route_refs": [
+        "CN116"
+      ],
       "plan_file": "research/CN116-plan.md",
       "result_file": "research/CN116.md",
-      "depends_on": ["CN100", "CN107", "CN108"],
+      "depends_on": [
+        "CN100",
+        "CN107",
+        "CN108"
+      ],
       "data_snapshot": "FTShare external evidence directory audited on 2026-12-30; fixed ten-pair Route-B sample",
-      "source_commit": "working-tree",
+      "source_commit": "1ddc537",
       "development_end": "2026-12-30",
       "evaluation_window": "six evidence tables and ten fixed identity pairs; no stock return backtest",
-      "capital_profiles": ["10000", "100000", "1000000"],
-      "cost_scenarios": ["audit-only"],
+      "capital_profiles": [
+        "10000",
+        "100000",
+        "1000000"
+      ],
+      "cost_scenarios": [
+        "audit-only"
+      ],
       "primary_baseline": "Route B Global Gate available_at contract",
-      "acceptance_gate": {"data": false, "temporal": false, "execution": false, "capital": false, "robustness": false},
+      "acceptance_gate": {
+        "data": false,
+        "temporal": false,
+        "execution": false,
+        "capital": false,
+        "robustness": false
+      },
       "decision": "All six FTShare external evidence tables lack an explicit available_at field. The fixed ten identity pairs match code-change rows, but the evidence cannot prove what was visible at a historical decision time; keep Route B blocked.",
       "next_action": "Only inspect a new source if it provides an explicit, hashable, row-level source chain and repeatable available_at ordering; do not run stock models while the gate is closed.",
       "stop_condition": "Do not substitute effective_at, event_time, source_published_at, announcement_time or current state for available_at, and do not use this audit to admit stock return, Barra, optimizer, ML or Swan Beta backtests."
