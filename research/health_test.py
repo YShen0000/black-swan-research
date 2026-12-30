@@ -12,6 +12,9 @@ class HealthTest(unittest.TestCase):
         self.assertFalse(report["future_returns_recorded"])
         self.assertFalse(report["broker_order_submitted"])
         self.assertIn("route_a_forward", report["checks"])
+        self.assertIn("route_a_etf_coverage", report["checks"])
+        self.assertTrue(report["checks"]["route_a_etf_coverage"]["read_only"])
+        self.assertIn("coverage_status", report["checks"]["route_a_etf_coverage"])
         self.assertIn("route_b_gate", report["checks"])
         freshness = report["checks"]["catalog"]["freshness"]
         self.assertEqual(freshness["mode"], "frozen")

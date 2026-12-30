@@ -521,6 +521,11 @@
       "date": "2026-12-31",
       "change": "修复 FTShare ETF 覆盖审计及测试中的 SQLite 连接生命周期问题。",
       "decision": "`sqlite3.Connection` 改用显式 `closing(...)` 关闭；ResourceWarning 严格模式下 334 个测试通过，未改变数据、策略、Gate 或执行状态。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "把 Route A 六只 ETF 的 FTShare catalog 覆盖审计接入 `research.health` 和 Dashboard 路线卡片。",
+      "decision": "截至 `20261230`，`510880.SH` 与 `511010.SH` 无 catalog 行情，状态显示为 `partial` 并生成补数下一动作；不静默替换冻结数据、不混入历史回测。"
     }
   ]
 }

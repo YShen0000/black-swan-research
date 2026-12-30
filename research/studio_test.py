@@ -118,6 +118,8 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('id="routeStatus"', html)
         self.assertIn('路线 A · ETF / 指数 / 风险预算', html)
         self.assertIn('路线 B · 股票 / 多因子 / Swan β', html)
+        self.assertIn('route_a_etf_coverage', html)
+        self.assertIn('FTShare ETF 覆盖', html)
         self.assertIn('available_at', html)
         self.assertIn('/api/route-b-source-audit', html)
         self.assertIn('/api/route-b-free-sources', html)

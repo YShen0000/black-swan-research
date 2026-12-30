@@ -8,8 +8,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import (catalog, free_source_audit, forward_cn83, forward_status, organization, performance,
-               route_b_gate, sources)
+from . import (catalog, free_source_audit, forward_cn83, forward_status, ftshare_etf_coverage,
+               organization, performance, route_b_gate, sources)
 from .freeze import ROOT
 
 
@@ -138,6 +138,29 @@ def _route_b_holder_contract_summary() -> dict:
     }
 
 
+def _route_a_etf_coverage_summary() -> dict:
+    try:
+        report = ftshare_etf_coverage.audit()
+    except (FileNotFoundError, OSError, ValueError) as error:
+        return {
+            "status": "missing",
+            "read_only": True,
+            "coverage_status": "missing",
+            "missing_at_asof": [],
+            "decision": f"FTShare ETF coverage unavailable: {type(error).__name__}: {error}",
+        }
+    return {
+        "status": report["status"],
+        "read_only": bool(report["read_only"]),
+        "coverage_status": report["status"],
+        "asof": report.get("asof"),
+        "latest_observed_trade_date": report.get("latest_observed_trade_date"),
+        "symbols": report.get("symbols", []),
+        "missing_at_asof": report.get("missing_at_asof", []),
+        "decision": report.get("note"),
+    }
+
+
 def audit() -> dict:
     """Return a compact, machine-readable view of the current workbench state."""
     organization_check, organization_report = _check("organization", organization.audit)
@@ -155,11 +178,13 @@ def audit() -> dict:
     )
     gate_check, gate_report = _check("route_b_gate", route_b_gate.evaluate)
     free_check, free_report = _check("free_sources", free_source_audit.audit)
+    etf_coverage_check, etf_coverage_report = _check(
+        "route_a_etf_coverage", _route_a_etf_coverage_summary
+    )
 
     operational = [organization_check, catalog_check, sources_check, performance_check, forward_check,
                    candidate_forward_check, scoped_route_b_check, ftshare_contract_check,
-                   holder_contract_check,
-                   gate_check, free_check]
+                   holder_contract_check, gate_check, free_check, etf_coverage_check]
     status = "ready" if all(item["status"] == "ok" for item in operational) else "degraded"
 
     checks = {
@@ -201,6 +226,16 @@ def audit() -> dict:
             "total": len((candidate_forward_report or {}).get("months", [])),
             "next_action": (candidate_forward_report or {}).get("next_action"),
             "future_returns_recorded": (candidate_forward_report or {}).get("future_returns_recorded", False),
+        },
+        "route_a_etf_coverage": {
+            **etf_coverage_check,
+            "coverage_status": (etf_coverage_report or {}).get("coverage_status", "missing"),
+            "asof": (etf_coverage_report or {}).get("asof"),
+            "latest_observed_trade_date": (etf_coverage_report or {}).get("latest_observed_trade_date"),
+            "symbols": (etf_coverage_report or {}).get("symbols", []),
+            "missing_at_asof": (etf_coverage_report or {}).get("missing_at_asof", []),
+            "read_only": (etf_coverage_report or {}).get("read_only", True),
+            "decision": (etf_coverage_report or {}).get("decision"),
         },
         "route_b_gate": {
             **gate_check,
@@ -259,6 +294,10 @@ def audit() -> dict:
         next_actions.append("在合法封存窗口后运行：python3 -m research.forward_preflight")
     if checks["route_a_candidate_forward"].get("recorded_count", 0) < checks["route_a_candidate_forward"].get("total", 0):
         next_actions.append("先运行：python3 -m research.forward_cn83_preflight；仅 ready 后封存 CN83")
+    if checks["route_a_etf_coverage"].get("coverage_status") != "healthy":
+        missing = checks["route_a_etf_coverage"].get("missing_at_asof", [])
+        suffix = f"（缺失：{', '.join(missing)}）" if missing else ""
+        next_actions.append(f"补齐 Route A ETF 的 FTShare 行情覆盖{suffix}；不要静默替换数据源")
     if not checks["route_b_gate"].get("allowed"):
         next_actions.append("继续补齐 Route B 身份、available_at、公司行为和持有人权益证据；不要运行股票收益回测")
 
