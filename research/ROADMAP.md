@@ -1,0 +1,54 @@
+# 研究路线图
+
+这是项目的**单一方向索引**：记录走过的策略大类、当前状态、停止原因和下一步，避免重复搜索相同或相近的路径。它不复制每个实验的完整方法和结果；完整证据仍以 `CNxx-plan.md`、`CNxx.md`、`experiments.json` 和 `routes.json` 为准。
+
+## 当前快照
+
+- **当前主线**：先维护点时数据、整手执行、现金账和资金适配；Route A 继续前瞻观察，Route B 股票研究保持失败关闭。
+- **首页展示**：只显示 `active`、`baseline`、`forward_observation` 和最近的 `diagnostic`；被拒绝、阻塞和旧策略保留在路线图与原始复盘中，不挤占首页。
+- **动态索引**：运行 `python3 -m research.roadmap`，生成 `research/roadmap_index.json`。它从 `branches.json`、`routes.json`、`experiments.json` 自动汇总当前数量、状态、路线节点和实验索引。
+- **机器接口**：工作台提供只读 `GET /api/roadmap`，不会生成信号、收益或订单。
+
+## 方向地图
+
+| 大类 | 当前状态 | 核心结论 | 下一步 |
+|---|---|---|---|
+| core 数据与交易验证 | active | 数据和撮合正确性先于模型收益 | 维护公共 Gate 和资金档执行 |
+| trend 趋势与轮动 | forward_observation | 低回撤必须拆出现金贡献 | 固定 CN82/CN83/CN84，积累 CN14 前瞻 |
+| factor 多因子与因子库 | blocked | Swan Beta/Barra/优化器受 Route B Gate 阻塞 | 补 `available_at`、身份、公司行为、持有人权益 |
+| dividend 红利与现金流 | blocked | 字段和公告可见性尚未形成点时闭环 | 等历史版本链补齐 |
+| reversal 反转与流动性 | deferred | 尚未形成独立执行合同 | 不提前扫参数 |
+| learning 机器学习增量 | deferred | 模型不是当前瓶颈 | 先固定特征、标签和盲测协议 |
+| risk 风险预算与防御 | forward_observation | 风险预算有效不等于 alpha | 保留 CN99/CN115 诊断 |
+| blend 多策略融合 | deferred | 同源现金策略不能伪装成分散 | 等独立子策略过 Gate |
+| index 指数跟踪与交易机制 | active | ETF 是小资金基准，放量只是代理 | 保留 CN60/CN62/CN64，补事件/分钟链 |
+
+## 关键主线
+
+- `MVO2`：原始 Swan Beta/MVO2 基线，保留为历史基准。
+- `SWAN_BETA`：从独立策略降级为风险/选股因子候选，不再假设单独产生稳定超额。
+- `D0_R1`：纯股票防御/收益双轨，已被回撤和收益结果取代。
+- `BARRA_HRP_HERC`：方法上仍有价值，但在 Route B Gate 通过前不报告股票收益结论。
+- `CN83_CN115`：拆分动量选择和现金/暴露贡献，只是诊断线。
+- `CN14`：规则冻结后的真实前瞻观察，不用历史回放替代。
+- `CN99`：小资金整手执行诊断，不是信号。
+- `ROUTE_B_GATE`：股票收益研究的总闸门，当前 blocked。
+- `INDEX_VOLUME`：宽基放量共振代理，不等于国家队事实。
+
+## 不重复研究规则
+
+1. CN82/CN83 不再搜索相近均线、动量窗口或波动窗口，除非出现新的数据、执行或可证伪机制。
+2. Route B Gate 未通过前，不运行股票收益、Barra、MVO、HRP、HERC、Swan Beta 或 ML 的正式回测。
+3. 新变体必须在看到结果前固定规则，并同时报告双子区间、剔除 2020、固定危机窗口、三档资金和成本压力。
+4. 低回撤必须同时报告现金比例、实际风险暴露和机会成本，不能把空仓贡献写成 alpha。
+5. 被拒绝的路径不删除；只有数据、定义或执行边界发生实质变化时才重开，并在新实验中引用旧节点。
+6. 多策略融合必须先证明子策略机制独立，不能把同源现金策略平均后当作分散。
+7. 国家队结论必须有可验证的事件链；成交额放量只能写成代理信号。
+
+## 如何查路线
+
+- 看当前分支：本页方向地图。
+- 看全部路线节点：`routes.json` 或 `GET /api/roadmap` 的 `route_nodes`。
+- 看实验合同和停止条件：`experiments.json` 或 `GET /api/roadmap` 的 `experiments`。
+- 看完整证据：对应的 `research/CNxx-plan.md` 和 `research/CNxx.md`。
+- 看历史长日志：[`ROADMAP_AB.md`](ROADMAP_AB.md)。它保留时间线，不与本页合并。

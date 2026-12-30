@@ -4,7 +4,7 @@
 
 最新阶段复盘 / 最新校验附录：[`REVIEW_2026-12-31.md`](REVIEW_2026-12-31.md)；历史校验附录：[`REVIEW_2026-12-25.md`](REVIEW_2026-12-25.md)、[`REVIEW_2026-12-26.md`](REVIEW_2026-12-26.md)。复盘记录当前代码、工作台状态和研究结论；它们都不替代各个实验的原始复盘。Route A 当前候选选择见[`ROUTE_A_SELECTION.md`](ROUTE_A_SELECTION.md)。
 
-当前控制面快照：`9` 个分支、`141` 个路线节点、`81` 个实验；最近登记 `CN114`，已同步到 Dashboard、健康检查和 GitHub `main`。
+当前控制面快照：`9` 个分支、`142` 个路线节点、`82` 个实验；最近登记 `CN115`，已同步到 Dashboard、健康检查和 GitHub `main`。
 
 ## 当前状态
 
@@ -149,6 +149,7 @@ python3 -m research.paper_account show
 ## 研究记录位置
 
 - 总体目标、里程碑和复盘：`program.json`、`PROGRAM.md`
+- 所有方向、状态、停止原因和去重边界：`ROADMAP.md`、`roadmap.json`、`roadmap.py`；动态接口为 `GET /api/roadmap`
 - Route A 当前候选选择：`ROUTE_A_SELECTION.md`
 - 路线和分支边界：`ROADMAP_AB.md`、`branches.json`、`routes.json`
 - 实验登记和停止条件：`experiments.json`、`PROTOCOL.md`

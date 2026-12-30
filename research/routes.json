@@ -1266,5 +1266,14 @@
     "finding": "固定 20180131–20261215、三档资金、base/stress/delay、full/early/late/ex_covid/holdout 和五个危机窗口；程序拒绝缺少窗口、错误资金档或空危机表。该合同只固定比较方法，不产生收益结论。",
     "source": "research/CN112.md",
     "methods": ["pre-registered evaluation contract", "资金档与成本情景隔离", "危机窗口固定", "malformed contract fail-closed", "不运行收益回测"]
+  },
+  {
+    "id": "CN115",
+    "family": "趋势与轮动",
+    "title": "CN83 的现金贡献与动量选择贡献能否分离",
+    "verdict": "诊断完成，不升级为策略",
+    "finding": "暴露匹配控制组证明 CN83 的低回撤主要来自低暴露和现金；动量前三有小幅选择增量，但长期收益没有超过满仓六 ETF 控制组。",
+    "source": "research/CN115.md",
+    "methods": ["CN83 原样复用", "前一交易日实际暴露匹配", "六 ETF 满仓等权控制", "三档资金", "base/stress/delay", "early/late/ex2020", "2023 holdout", "逐日归因对账"]
   }
 ]

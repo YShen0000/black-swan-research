@@ -13,13 +13,14 @@ from tempfile import NamedTemporaryFile
 from threading import Lock
 from urllib.parse import unquote
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
 from . import (attribution, candidate_attribution, candidate_execution, catalog, cn61, cn65, cn66, cn67, cn68, defensive_gate, equity_rank, etf_capital, etf_frequency, etf_funding, etf_timing, events, exit_capital, exit_events, exposure_audit, factor_gate, factor_input_audit, index_support, index_track, lab, pool_budget, pool_cash, pool_clock,
                index_volume, paper_index, pool_rank, pool_risk, provenance, rank_pairs, registry as experiment_registry, risk_forecast, risk_order, risk_replay, rv60, sources,
                limit_gaps, paper_etf, performance, free_source_audit, route_b_official_extract, route_b_source_audit, route_b_visibility, strategy_catalog, swan_history, swan_increment, forward_status, forward_preflight, forward_cn83,
-               cn92, organization, program, route_b_gate, identity_evidence_matrix, health,
+               cn92, organization, program, roadmap, route_b_gate, identity_evidence_matrix, health,
                route_b_corporate_action_matrix,
                route_b_ftshare_coverage,
                cn76_holdout, paper_snapshot, paper_account)
@@ -29,6 +30,7 @@ from .freeze import ROOT, digest
 HERE = Path(__file__).resolve().parent
 STORE = ROOT/'studio'
 HOST = '127.0.0.1:8876'
+TARGET_ZONE = ZoneInfo('Asia/Shanghai')
 ALLOWED_HOSTS = {HOST, 'localhost:8876', '[::1]:8876'}
 ALLOWED_ORIGINS = {'http://'+host for host in ALLOWED_HOSTS if not host.startswith('[')}
 POOL = ThreadPoolExecutor(max_workers=1)
@@ -56,6 +58,7 @@ VERSION = checksum({path.name: digest(path) for path in [*HERE.glob('*.py'), *HE
                                                        HERE/'RESEARCH_PLAYBOOK.md',
                                                        HERE/'ROUTE_A_SELECTION.md',
                                                        HERE/'PROGRAM.md', HERE/'program.json',
+                                                       HERE/'ROADMAP.md', HERE/'roadmap.json', HERE/'roadmap.py',
                                                        HERE/'strategy_catalog.json', HERE/'routes.json',
                                                        HERE/'branches.json', HERE/'experiments.json',
                                                        HERE/'etf_distributions.csv', HERE/'dividend_notices.csv', HERE/'factor_input_audit.py',
@@ -113,9 +116,41 @@ def records(prefix):
                   key=lambda row: row['created'], reverse=True)
 
 
+def _paper_target_metadata(snapshot, generated_at, source_hash, kind, capital, policy,
+                           signal, execution, weights, rows):
+    identity = {
+        'asof': snapshot,
+        'capital': capital,
+        'execution': execution,
+        'kind': kind,
+        'policy': policy,
+        'rows': rows,
+        'signal': signal,
+        'source_hash': source_hash,
+        'weights': weights,
+    }
+    return {
+        'asof': snapshot,
+        'generated_at': generated_at,
+        'source_hash': source_hash,
+        'freshness': 'frozen',
+        'target_id': f'{kind}:{checksum(identity)}',
+    }
+
+
+def _frozen_source_hash(snapshot):
+    _, manifest, source = paper_snapshot.frozen_snapshot(snapshot)
+    source_hash = manifest.get('sha256')
+    if not source_hash or digest(source) != source_hash:
+        raise ValueError('Frozen paper target source hash mismatch')
+    return source_hash
+
+
 @lru_cache(maxsize=1)
 def paper_targets():
     snapshot = lab.validation.DEVELOPMENT_END
+    generated_at = datetime.now(TARGET_ZONE).isoformat(timespec='seconds')
+    source_hash = _frozen_source_hash(snapshot)
     targets = []
     for capital in lab.CAPITALS:
         for policy in ('P0', 'P3'):
@@ -130,7 +165,7 @@ def paper_targets():
                     'cost': float(row.cost),
                     'status': str(row.status),
                 })
-            targets.append({
+            target = {
                 'capital': capital,
                 'policy': policy,
                 'signal': report['signal'],
@@ -141,8 +176,15 @@ def paper_targets():
                 'reason_code': report.get('reason_code'),
                 'reason': report.get('reason'),
                 'rows': rows,
-            })
-    return {'snapshot': snapshot, 'read_only': True, 'broker_order_submitted': False,
+            }
+            target.update(_paper_target_metadata(
+                snapshot, generated_at, source_hash, 'etf', capital, policy,
+                target['signal'], target['execution'], target['weights'], rows,
+            ))
+            targets.append(target)
+    return {'snapshot': snapshot, 'asof': snapshot, 'generated_at': generated_at,
+            'source_hash': source_hash, 'freshness': 'frozen', 'read_only': True,
+            'broker_order_submitted': False,
             'targets': targets,
             'note': '冻结快照纸面目标；不代表当前行情，不连接券商，不提交订单。'}
 
@@ -150,6 +192,8 @@ def paper_targets():
 @lru_cache(maxsize=1)
 def paper_index_targets():
     snapshot = lab.validation.DEVELOPMENT_END
+    generated_at = datetime.now(TARGET_ZONE).isoformat(timespec='seconds')
+    source_hash = _frozen_source_hash(snapshot)
     policies = ('B', 'T', 'CT', 'S', 'VP')
     targets = []
     for capital in lab.CAPITALS:
@@ -165,7 +209,7 @@ def paper_index_targets():
                     'cost': float(row.cost),
                     'status': str(row.status),
                 })
-            targets.append({
+            target = {
                 'capital': capital,
                 'policy': report['policy'],
                 'signal': report['signal'],
@@ -177,9 +221,18 @@ def paper_index_targets():
                 'reason': report.get('reason'),
                 'policy_rule': report.get('policy_rule'),
                 'rows': rows,
-            })
+            }
+            target.update(_paper_target_metadata(
+                snapshot, generated_at, source_hash, 'index', capital, report['policy'],
+                target['signal'], target['execution'], target['weights'], rows,
+            ))
+            targets.append(target)
     return {
         'snapshot': snapshot,
+        'asof': snapshot,
+        'generated_at': generated_at,
+        'source_hash': source_hash,
+        'freshness': 'frozen',
         'read_only': True,
         'broker_order_submitted': False,
         'targets': targets,
@@ -624,6 +677,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(self.server.factor_input_audit)
         if self.path == '/api/organization':
             return self.send(self.server.organization)
+        if self.path == '/api/roadmap':
+            return self.send(self.server.roadmap)
         if self.path == '/api/cn92':
             return self.send(self.server.cn92)
         if self.path == '/api/state':
@@ -646,6 +701,7 @@ class Handler(BaseHTTPRequestHandler):
                                   health=self.server.health,
                                   factor_input_audit=self.server.factor_input_audit,
                                   organization=self.server.organization,
+                                  roadmap=self.server.roadmap,
                                   route_a_status=route_a_status(),
                                   cn92=self.server.cn92,
                                   candidate_observation=self.server.candidate_observation, models=lab.MODELS,
@@ -822,6 +878,7 @@ def main():
         if errors:
             raise ValueError("\n".join(errors))
         server.organization = organization.audit(HERE)
+        server.roadmap = roadmap.load(HERE)
         server.data_health = catalog.inspect()
         server.source_health = sources.inspect()
         try:
@@ -944,6 +1001,7 @@ def main():
                        '/route-a-selection': HERE/'ROUTE_A_SELECTION.md',
                        '/review/latest': reviews[-1],
                        '/program': HERE/'PROGRAM.md',
+                       '/roadmap': HERE/'ROADMAP.md',
                        '/plans/CN51-sensitivity': HERE/'CN51-sensitivity-plan.md',
                        '/paper-etf': HERE/'PAPER_ETF.md', '/paper-index': HERE/'PAPER_INDEX.md',
                        '/index-events': HERE/'INDEX_EVENTS.md', '/docs/FACTOR_DATA': HERE/'FACTOR_DATA.md',

@@ -656,7 +656,8 @@
       ><a href="/workbench" target="_blank">工作台说明 ↗</a
       ><a href="/review/latest" target="_blank">最新复盘 ↗</a
       ><a href="/platform-comparison" target="_blank">架构取舍 ↗</a
-      ><a href="/roadmap-ab" target="_blank">路线 A/B ↗</a
+          ><a href="/roadmap" target="_blank">研究路线图 ↗</a
+          ><a href="/roadmap-ab" target="_blank">路线 A/B ↗</a
       ><a href="/archive/index.html" target="_blank">历史回测 ↗</a
       ><a href="/archive/forward.html" target="_blank">前瞻档案 ↗</a
       ><small style="margin-left: auto"><span class="dot">●</span> 本机模拟 · 不连接券商</small>
@@ -888,7 +889,7 @@
           const candidate = routeA.candidate || {}
           const etfCoverage = ((state.health || {}).checks || {}).route_a_etf_coverage || {}
           const readinessLabel = {wait:'等待首次封存', blocked:'存在漏月', complete:'档案完成'}[routeA.readiness] || '状态不可用'
-          root.innerHTML = `<div class="row spread"><div><h2>研究路线状态</h2><small>路线状态先于收益排名；受阻分支不会生成伪回测结果。</small></div><a href="/roadmap-ab" target="_blank">查看路线图 ↗</a></div>
+          root.innerHTML = `<div class="row spread"><div><h2>研究路线状态</h2><small>路线状态先于收益排名；受阻分支不会生成伪回测结果。</small></div><div class="row"><a href="/api/roadmap" target="_blank">路线索引 API ↗</a><a href="/roadmap-ab" target="_blank">查看历史日志 ↗</a></div></div>
             <div class="route-grid">
               <article class="route-card"><div class="row spread"><h3>路线 A · ETF / 指数 / 风险预算</h3>${tag('前瞻观察')}</div>
                 <div class="route-kpi">${candidates.length ? candidates.map(item => esc(item.id)).join(' · ') : '候选尚未登记'}</div>

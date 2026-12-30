@@ -1977,6 +1977,28 @@
       "decision": "The fixed evaluation contract is structurally valid and rejects missing windows, wrong capital tiers and empty crisis definitions. It standardizes future comparisons but does not admit Route B performance research.",
       "next_action": "Reuse this contract after the Route B Global Gate passes; continue independent available_at, identity, corporate-action and holder-rights evidence work.",
       "stop_condition": "Do not run or report stock factor performance while the Route B Global Gate is blocked; do not alter the contract after seeing crisis or COVID results."
+    },
+    {
+      "id": "CN115",
+      "branch": "trend",
+      "status": "audited",
+      "performance_keys": [],
+      "benchmark": "B:20180131",
+      "route_refs": ["CN115"],
+      "plan_file": "research/CN115-plan.md",
+      "result_file": "research/CN115.md",
+      "depends_on": ["CN82", "CN83", "CN92"],
+      "data_snapshot": "CN82/CN83 hash-validated ETF replay through 2026-12-15",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-30",
+      "evaluation_window": "2018-01-31 through 2026-12-15; full, early, late, ex2020, 2023 holdout and fixed crisis windows",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base", "stress", "delay"],
+      "primary_baseline": "CN83:MOM3_VOL12 and full six-ETF equal-weight control",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "Exposure-matched EQ6 shows that much of CN83's drawdown reduction comes from lower non-cash exposure and cash. CN83 retains a small selection increment but does not beat the full EQ6 control in long-run return; keep diagnostic-only.",
+      "next_action": "Use CN115 as the exposure-control contract for future trend research, accumulate CN14 forward observations, and do not search nearby CN83 parameters.",
+      "stop_condition": "Do not call cash or lower exposure alpha; do not retune CN83 from any capital tier, crisis window, or COVID result; reopen only for a pre-registered mechanism with the same exposure-matched control."
     }
   ]
 }

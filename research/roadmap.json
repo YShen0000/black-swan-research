@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "description": "Research roadmap metadata. Detailed route nodes and experiment records are derived from routes.json and experiments.json.",
+  "as_of": "2026-12-30",
+  "status_definitions": {
+    "active": "当前仍在推进",
+    "baseline": "固定参照，不代表已通过实盘准入",
+    "forward_observation": "规则已冻结，只等待真实前瞻样本",
+    "diagnostic": "只用于拆解机制或执行，不是候选策略",
+    "candidate": "存在候选价值，但尚未通过稳定性或前瞻 Gate",
+    "blocked": "数据、身份、时点或执行证据不足，失败关闭",
+    "rejected": "在当前数据和定义下否决，不再做相近参数搜索",
+    "superseded": "被后续版本替代，保留历史记录",
+    "deferred": "有逻辑价值，但等待前置条件",
+    "archived": "仅作历史档案，不进入工作台主视图"
+  },
+  "branch_status": {
+    "core": {"status": "active", "decision": "先保证点时数据、整手撮合、现金账和资金适配正确，再评价信号。", "next_action": "维护公共数据与执行 Gate，禁止用模型结果掩盖执行缺口。"},
+    "trend": {"status": "forward_observation", "decision": "趋势和轮动保留为 ETF 基线及风险组件；不把现金导致的低回撤称为 alpha。", "next_action": "保持 CN82/CN83/CN84 规则冻结，优先积累 CN14 真实前瞻样本。"},
+    "factor": {"status": "blocked", "decision": "股票因子、Swan Beta、Barra 和优化器收益回测受 Route B Global Gate 阻塞。", "next_action": "只补 available_at、身份连续性、公司行为和持有人权益证据。"},
+    "dividend": {"status": "blocked", "decision": "公告和分红字段不能替代点时版本链，暂不把红利因子纳入收益结论。", "next_action": "等待可验证的历史公告可见性和权益到账链。"},
+    "reversal": {"status": "deferred", "decision": "反转与流动性方向尚未形成独立、可执行且不泄露的合同。", "next_action": "等公共股票数据 Gate 通过后再立项，不提前扫参数。"},
+    "learning": {"status": "deferred", "decision": "机器学习不是当前瓶颈；在数据和基线未闭环前不增加模型复杂度。", "next_action": "先固定特征、标签和盲测协议，再决定是否重开。"},
+    "risk": {"status": "forward_observation", "decision": "风险预算和防御能改善回撤，但必须拆分暴露、现金和选择贡献。", "next_action": "保留 CN99/CN115 诊断，不把低暴露结果升级为收益策略。"},
+    "blend": {"status": "deferred", "decision": "不同子策略尚未证明机制独立，暂不做平均或复杂融合。", "next_action": "只有独立子策略分别通过历史、执行和前瞻 Gate 后才融合。"},
+    "index": {"status": "active", "decision": "宽基 ETF 是小资金可执行基准；成交额放量只能作为国家队压力代理，不能当作国家队持仓证据。", "next_action": "保留 CN60/CN62/CN64 的基准和数据补证，暂不做缺少分钟链的历史 T 回测。"}
+  },
+  "canonical_lines": [
+    {"id": "MVO2", "family": "core", "status": "baseline", "objective": "原始股票 Swan Beta/MVO2 基线，作为历史方法参照。", "decision": "保留原版与 v2 修复记录，不作为当前 A 股实盘候选。"},
+    {"id": "SWAN_BETA", "family": "factor", "status": "diagnostic", "objective": "用历史危机暴露描述个股风险。", "decision": "只作为风险/选股因子候选，不再假设其单独产生稳定 alpha。"},
+    {"id": "D0_R1", "family": "factor", "status": "superseded", "objective": "防御与收益双轨选股。", "decision": "被纯股票回撤和收益结果否决，保留历史档案。"},
+    {"id": "BARRA_HRP_HERC", "family": "factor", "status": "blocked", "objective": "因子风险模型与组合优化。", "decision": "逻辑可复用，但 Route B Gate 通过前不报告股票收益结论。"},
+    {"id": "CN83_CN115", "family": "risk", "status": "diagnostic", "objective": "区分动量选择贡献和现金/暴露贡献。", "decision": "CN115 只做机制拆解，不升级为实盘策略。"},
+    {"id": "CN14", "family": "trend", "status": "forward_observation", "objective": "记录冻结规则在真实月末的前瞻目标。", "decision": "未获得足够前瞻收益前不改变规则。"},
+    {"id": "CN99", "family": "core", "status": "diagnostic", "objective": "检查小资金整手约束下的资本自适应执行。", "decision": "是执行便利，不是 alpha 或风控信号。"},
+    {"id": "ROUTE_B_GATE", "family": "core", "status": "blocked", "objective": "为股票收益研究建立身份、时点、公司行为和权益证据门。", "decision": "Gate 未通过前禁止股票因子、Swan Beta、Barra、MVO/HRP/HERC 和 ML 正式收益回测。"},
+    {"id": "INDEX_VOLUME", "family": "index", "status": "diagnostic", "objective": "研究宽基 ETF 放量共振是否能作为压力区代理。", "decision": "不把代理解释为国家队事实；缺分钟和事件链时只做日线诊断。"}
+  ],
+  "search_boundaries": [
+    "CN83/CN82 不再搜索相近均线、动量窗口或波动窗口；先完成现金贡献拆解和 CN14 前瞻观察。",
+    "Route B Global Gate 未通过前，不运行股票收益、Barra、MVO、HRP、HERC、Swan Beta 或 ML 的正式回测。",
+    "不因为 COVID 单一窗口改规则；所有新变体必须事先固定规则、双子区间、剔除 2020、危机窗口、三档资金和成本压力。",
+    "低回撤必须报告现金比例、股票/ETF 暴露和机会成本，不能把空仓贡献写成 alpha。",
+    "同一机制只保留一个基线和必要的控制组；被拒绝路径除非数据、定义或执行边界发生实质变化，否则不重复测试。",
+    "多策略融合必须先证明子策略机制独立，不能把同源现金策略平均后当作分散。",
+    "国家队只允许使用可验证的事件链；成交额放量只能标记为代理信号。"
+  ],
+  "dashboard_policy": {
+    "show_on_home": ["active", "baseline", "forward_observation", "diagnostic"],
+    "hide_from_home": ["rejected", "blocked", "superseded", "archived"],
+    "history_access": "ROADMAP.md、/api/roadmap 和各 CNxx 复盘保留完整历史；首页只显示摘要与统计。"
+  }
+}

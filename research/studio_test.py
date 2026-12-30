@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 import tempfile
 import unittest
 from datetime import datetime
@@ -32,6 +33,29 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertEqual({row['capital'] for row in report['targets']}, {10000, 100000, 1000000})
         self.assertEqual({row['policy'] for row in report['targets']}, {'P0', 'P3'})
         self.assertTrue(all(row['reason_code'] and row['reason'] for row in report['targets']))
+
+    def test_paper_targets_have_stable_read_only_link_metadata(self):
+        paper_targets.cache_clear()
+        paper_index_targets.cache_clear()
+        first = paper_targets()
+        first_index = paper_index_targets()
+        paper_targets.cache_clear()
+        paper_index_targets.cache_clear()
+        second = paper_targets()
+        second_index = paper_index_targets()
+
+        for report, repeat in ((first, second), (first_index, second_index)):
+            self.assertEqual(report['asof'], report['snapshot'])
+            self.assertEqual(report['freshness'], 'frozen')
+            self.assertRegex(report['generated_at'], r'^\d{4}-\d{2}-\d{2}T')
+            self.assertRegex(report['source_hash'], r'^[0-9a-f]{64}$')
+            self.assertEqual(report['source_hash'], repeat['source_hash'])
+            for row, repeated in zip(report['targets'], repeat['targets'], strict=True):
+                self.assertRegex(row['target_id'], r'^(etf|index):[0-9a-f]{64}$')
+                self.assertEqual(row['target_id'], repeated['target_id'])
+                for field in ('capital', 'policy', 'signal', 'execution', 'weights',
+                              'cash_weight', 'rows'):
+                    self.assertEqual(row[field], repeated[field])
 
     def test_home_renders_paper_target_card_and_api_fallback(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
@@ -257,6 +281,14 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('组织一致性', html)
         self.assertIn("self.path == '/api/organization'", studio)
         self.assertIn('organization=self.server.organization', studio)
+
+    def test_roadmap_is_wired_as_read_only_index(self):
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn('研究路线图', html)
+        self.assertIn("self.path == '/api/roadmap'", studio)
+        self.assertIn('roadmap=self.server.roadmap', studio)
+        self.assertIn("'/roadmap': HERE/'ROADMAP.md'", studio)
 
     def test_home_renders_cn76_holdout_diagnostic(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
