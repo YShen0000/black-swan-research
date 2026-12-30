@@ -226,6 +226,9 @@ def audit(*, factor_repo: Path | str | None = None, quark_root: Path | str | Non
     for item in [_describe(quark, spec) for spec in QUARK_SOURCE_SPECS]:
         item["root"] = str(quark)
         files.append(item)
+    from . import quark_source_audit
+
+    quark_semantic = quark_source_audit.audit(quark_root=quark, at=checked_at)
     available = [item for item in files if item["status"] == "available"]
     invalid = [item for item in files if item["status"] == "invalid"]
     return {
@@ -240,6 +243,7 @@ def audit(*, factor_repo: Path | str | None = None, quark_root: Path | str | Non
         "files": files,
         "available_count": len(available),
         "invalid_count": len(invalid),
+        "quark_semantic": quark_semantic,
         "decision": (
             "free files are useful cross-checks, but Route B remains blocked: "
             "no listed source proves historical available_at, holder entitlement and economic-security continuity"

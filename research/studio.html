@@ -896,7 +896,7 @@
                 <small>身份样本 ${Number(gate.verified || 0)}/${Number(gate.sample_pairs || 0)} 已验证；缺少点时可得性、经济证券连续性和持有人权益证据。</small>
                 <small>FTShare 目录审计：${esc(sourceAudit.status || '未生成')} · 行情 ${esc(marketSource.event_time?.[0]?.slice(0, 10) || '—')} → ${esc(marketSource.event_time?.[1]?.slice(0, 10) || '—')} · 基本面点时 ${esc(fundamentalSource.point_in_time_period_range?.[0] || '—')} → ${esc(fundamentalSource.point_in_time_period_range?.[1] || '—')}</small>
                 <small>Schema：${Number(schema.table_count || 0)} 张表 · 候选字段 ${esc(candidateFields)} · 指纹 ${esc(String(schema.schema_sha256 || '').slice(0, 12) || '—')}</small>
-                <small>免费补证源：${esc(freeSources.status || '未审计')} · ${Number(freeSources.available_count || 0)}/${Number((freeSources.files || []).length || 0)} 个文件可用；仍不证明 available_at 或持有人权益</small>
+                <small>免费补证源：${esc(freeSources.status || '未审计')} · ${Number(freeSources.available_count || 0)}/${Number((freeSources.files || []).length || 0)} 个文件可用；a-stock-quark 语义审计 ${esc((freeSources.quark_semantic || {}).status || '未运行')}；仍不证明 available_at 或持有人权益</small>
                 <small>Global Gate：${esc(stockGate.decision || '未生成')}<br>${(stockGate.reasons || []).slice(0, 4).map(reason => `· ${esc(reason)}`).join('<br>') || '· 无阻塞原因'}</small>
                 <small>样本证据审计：${Number(scopedRouteB.selected_symbols || 0)} 个证券 · ${esc(JSON.stringify(scopedRouteB.decisions || {}))}<br>available_at 缺失 ${Number((scopedRouteB.gap_counts || {}).available_at_missing || 0).toLocaleString()} 条 · 公司行为缺口 ${Number((scopedRouteB.gap_counts || {}).corporate_action_missing || 0).toLocaleString()} 条</small>
                 <a class="chip" href="/api/route-b-source-audit" target="_blank">查看 FTShare 数据审计 ↗</a>

@@ -246,6 +246,8 @@ def audit() -> dict:
             "available_count": (free_report or {}).get("available_count", 0),
             "file_count": len((free_report or {}).get("files", [])),
             "route_b_admission": (free_report or {}).get("route_b_admission", False),
+            "quark_semantic_status": ((free_report or {}).get("quark_semantic") or {}).get("status"),
+            "quark_semantic_ready": ((free_report or {}).get("quark_semantic") or {}).get("semantic_ready", False),
         },
         "factor_input_audit": _factor_summary(),
     }
