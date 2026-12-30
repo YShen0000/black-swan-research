@@ -743,7 +743,8 @@
         adaptivePolicy = 'R',
         timer,
         epoch = 0,
-        strategyRecords = []
+        strategyRecords = [],
+        strategySummaryToken = 0
       const current = () => state.jobs.find((job) => job.id === jobId),
         route = () => state.routes.find((item) => item.id === node),
         names = (key) => ({MIX:'自定组合', MLC:'学习留现', FIXC:'固定留现'}[key] || state.models[key])
@@ -976,10 +977,10 @@
         }
         async function strategySummaryView() {
           const root = $('strategySummary')
-          const token = epoch
+          const token = ++strategySummaryToken
           try {
             const data = await api(`/api/strategy-results/${capital}/${scenario}`)
-            if (token !== epoch || !root.isConnected) return
+            if (token !== strategySummaryToken || !root.isConnected) return
             const records = data.records || []
             strategyRecords = records
             strategyArchiveView()
@@ -1064,7 +1065,7 @@
             root.querySelectorAll('[data-home-curve]').forEach(box => box.onchange = renderHomeCurves)
             renderHomeCurves()
           } catch (reason) {
-            if (token === epoch && root.isConnected) root.innerHTML = `<div class="hint"><b>策略净值总览暂不可用</b> · ${esc(reason.message)}<br>请运行 <code>python3 -m research.performance</code> 重建净值缓存。</div>`
+            if (token === strategySummaryToken && root.isConnected) root.innerHTML = `<div class="hint"><b>策略净值总览暂不可用</b> · ${esc(reason.message)}<br>请运行 <code>python3 -m research.performance</code> 重建净值缓存。</div>`
           }
         }
         function factorInputAuditView() {

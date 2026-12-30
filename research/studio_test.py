@@ -88,6 +88,7 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('id="homeAll"', html)
         self.assertIn('id="homeStrategyCapital"', html)
         self.assertIn('id="homeStrategyScenario"', html)
+        self.assertIn('strategySummaryToken', html)
         self.assertIn('data-home-strategy', html)
         self.assertIn('coveredExperiments', html)
         self.assertIn('id="routeStrategySummary"', html)
