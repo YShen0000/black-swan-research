@@ -40,3 +40,26 @@ class RouteBAvailableAtTest(unittest.TestCase):
         self.assertEqual(names["available_at_non_null"], 1)
         self.assertEqual(report["decision"].split(";")[0], "evidence-only")
 
+    def test_future_available_at_suffix_is_excluded_by_cutoff(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            pd.DataFrame({
+                "available_at": ["2026-01-01 10:00:00", "2026-02-01 10:00:00"],
+                "effective_at": ["2026-01-02", "2026-02-02"],
+            }).to_parquet(root / "names.parquet")
+            before = audit(root, root / "before", as_of="2026-01-31")
+            pd.DataFrame({
+                "available_at": ["2026-01-01 10:00:00", "2026-02-01 10:00:00", "2026-03-01 10:00:00"],
+                "effective_at": ["2026-01-02", "2026-02-02", "2026-03-02"],
+            }).to_parquet(root / "names.parquet")
+            after = audit(root, root / "after", as_of="2026-01-31")
+
+        before_names = next(row for row in before["tables"] if row["table"] == "names")
+        after_names = next(row for row in after["tables"] if row["table"] == "names")
+        self.assertEqual(before_names["rows"], after_names["rows"])
+        self.assertEqual(before_names["available_at_non_null"], after_names["available_at_non_null"])
+        self.assertEqual(after_names["source_rows"], 3)
+        self.assertTrue(after_names["cutoff_applied"])
+        self.assertEqual(before["available_at_rows"], after["available_at_rows"])
+        self.assertFalse(after["decision"].startswith("passed"))
+

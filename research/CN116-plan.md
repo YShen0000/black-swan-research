@@ -16,6 +16,7 @@
 - 只有显式名为 `available_at` 的字段才能计入可见性覆盖。
 - `effective_at`、`event_time`、`source_published_at`、`announcement_time` 和当前状态不能替代 `available_at`。
 - 缺失、只有日期精度或无法验证来源顺序的记录只标记为阻塞。
+- `--as-of` 只对显式 `available_at` 做机械截止；没有该字段的表保持未封存，不把其他时间字段变成可见性证据。
 - 不调用股票收益、Barra、MVO、HRP、HERC、ML 或 Swan Beta 回测入口。
 
 ## 验收标准
@@ -25,6 +26,7 @@
 3. 明确报告每张表的 `available_at` 字段和非空覆盖率。
 4. 即使出现显式 `available_at`，也不能单独解除 Route B Global Gate。
 5. `route_b_gate.allowed` 继续为 `false`。
+6. 未来 `available_at` 尾部追加后，截止日前的统计和 Gate 结论不变。
 
 ## 产物
 
