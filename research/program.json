@@ -618,6 +618,11 @@
       "date": "2026-12-31",
       "change": "为 experiment_runner 增加只读 plan 命令，批量检查所有登记实验的状态、源码、Gate、依赖、输入和 receipt 状态。",
       "decision": "plan 只输出 run/reuse/blocked，不执行策略、不写 receipt、不自动晋级；失效或残缺 receipt fail-closed。候选生成和自动淘汰仍需先登记固定评价合同。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "将 experiment_plan 接入 Dashboard 的状态、只读 API 和首页准入卡片。",
+      "decision": "CLI 与 Dashboard 共享启动时准入快照；控制面 stale 时必须重启，卡片只展示执行准入，不解释为收益、前瞻或上线资格。"
     }
   ]
 }

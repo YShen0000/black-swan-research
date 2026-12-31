@@ -472,6 +472,7 @@ def _state_payload(server):
                 factor_input_audit=server.factor_input_audit,
                 organization=server.organization,
                 research_runs=server.research_runs,
+                experiment_plan=server.experiment_plan,
                 roadmap=server.roadmap,
                 route_a_status=server.route_a_status,
                 cn92=server.cn92,
@@ -829,6 +830,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(self.server.organization)
         if self.path == '/api/research-runs':
             return self.send(self.server.research_runs)
+        if self.path == '/api/experiment-plan':
+            return self.send(self.server.experiment_plan)
         if self.path == '/api/roadmap':
             return self.send(self.server.roadmap)
         if self.path == '/api/cn92':
@@ -1019,6 +1022,17 @@ def main(argv=None):
             raise ValueError("\n".join(errors))
         server.organization = organization.audit(HERE)
         server.research_runs = research_runs()
+        try:
+            server.experiment_plan = experiment_runner.plan()
+        except experiment_runner.RunnerError as error:
+            server.experiment_plan = {
+                'version': 'experiment-runner-plan-v1',
+                'read_only': True,
+                'ready': 0,
+                'blocked': len(server.experiments),
+                'experiments': [],
+                'error': str(error),
+            }
         server.roadmap = roadmap.load(HERE)
         server.control_plane_hash = control_plane_fingerprint()
         server.control_plane_loaded_at = stamp()

@@ -807,6 +807,7 @@
           <section id="strategySummary" class="panel" aria-label="已测试策略总览"><div class="hint">正在读取策略净值总览…</div></section>
           <section id="strategyArchive" class="panel" aria-label="策略档案"><div class="hint">正在读取策略记录…</div></section>
           <section id="researchRuns" class="panel" aria-label="研究运行审计"><div class="hint">正在读取研究运行记录…</div></section>
+          <section id="experimentPlan" class="panel" aria-label="研究工厂准入预检"><div class="hint">正在读取研究工厂准入预检…</div></section>
           <section id="cn92Audit" class="panel" aria-label="A线年度稳健性"><div class="hint">正在读取 A 线年度稳健性…</div></section>
           <section id="performance" class="panel" aria-label="策略表现"><div class="hint">正在读取策略净值与同期基准…</div></section>
           <section id="candidateObservation" class="panel" aria-label="候选前瞻快照"><div class="hint">正在读取候选前瞻快照…</div></section>
@@ -840,6 +841,7 @@
         routeStatusView()
         strategySummaryView()
         strategyArchiveView()
+        factoryPlanView()
         cn92AuditView()
         performanceView()
         candidateObservationView()
@@ -1681,6 +1683,25 @@
         } catch (reason) {
           root.innerHTML = `<div class="hint"><b>研究运行记录暂不可用</b> · ${esc(reason.message)}</div>`
         }
+      }
+      function factoryPlanView() {
+        const root = $('experimentPlan')
+        const data = state.experiment_plan || {}
+        const rows = Array.isArray(data.experiments) ? data.experiments : []
+        const actions = rows.reduce((counts, row) => {
+          const key = row.action || (row.runnable ? 'run' : 'blocked')
+          counts[key] = (counts[key] || 0) + 1
+          return counts
+        }, {})
+        const blockers = rows.filter(row => !row.runnable && row.reason).reduce((counts, row) => {
+          counts[row.reason] = (counts[row.reason] || 0) + 1
+          return counts
+        }, {})
+        const topBlockers = Object.entries(blockers).sort((left, right) => right[1] - left[1]).slice(0, 4)
+        root.innerHTML = `<div class="row spread"><div><h2>研究工厂准入预检 · ${rows.length || state.experiments.length}</h2><small>只读检查，不执行策略、不写 receipt、不自动晋级</small></div><a href="/api/experiment-plan" target="_blank">查看完整 JSON ↗</a></div>
+          <div class="metrics"><div><b>${data.ready ?? actions.run ?? 0}</b><small>可运行</small></div><div><b>${actions.reuse || 0}</b><small>可复用 receipt</small></div><div><b>${data.blocked ?? actions.blocked ?? 0}</b><small>受阻</small></div></div>
+          <small>工作树：${data.working_tree_dirty ? '<span class="risk">有未提交改动，全部执行均被阻止</span>' : '干净'} · 源码 ${esc(String(data.source_commit || '—').slice(0, 12))}</small>
+          ${data.error ? `<p class="hint">准入预检不可用：${esc(data.error)}</p>` : topBlockers.length ? `<details><summary>主要阻塞原因</summary><ul>${topBlockers.map(([reason, count]) => `<li>${count} 项 · ${esc(reason)}</li>`).join('')}</ul></details>` : '<p class="hint">当前没有阻塞原因。</p>'}`
       }
       function notes(parent, needs = []) {
         const select = needs.length ? `<select id="need" class="full bar" aria-label="笔记关联项"><option value="">一般复盘</option>${needs.map((need, index) => `<option value="${esc(need)}">补证 ${index+1} · ${esc(need)}</option>`).join('')}</select>` : ''

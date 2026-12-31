@@ -369,6 +369,13 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn("self.path == '/api/organization'", studio)
         self.assertIn('organization=server.organization', studio)
 
+    def test_experiment_plan_is_wired_into_state_and_api(self):
+        studio = Path('research/studio.py').read_text(encoding='utf8')
+        html = Path('research/studio.html').read_text(encoding='utf8')
+        self.assertIn("self.path == '/api/experiment-plan'", studio)
+        self.assertIn('experiment_plan=server.experiment_plan', studio)
+        self.assertIn('experimentPlan', html)
+
     def test_roadmap_is_wired_as_read_only_index(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
