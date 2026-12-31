@@ -638,6 +638,11 @@
       "date": "2026-12-31",
       "change": "在当前 runner release 重跑 CN117 并生成新的可验证执行 receipt。",
       "decision": "将新 receipt 设为 CN117 canonical，旧 receipt 保留；结果仅为执行容量证据，不是收益或前瞻样本。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "修复 runner run_id 绑定当前 HEAD 导致控制面文档更新重复执行的问题。",
+      "decision": "run fingerprint 绑定显式 source_commit、runner 声明和冻结输入；代码 release 仍需重新 pin，控制面文档不再制造新 run。"
     }
   ]
 }
