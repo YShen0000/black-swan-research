@@ -26,7 +26,7 @@
 ### 已经不是主要问题的部分
 
 - 研究控制面、实验登记、路线图、资金档、结果合同和 Dashboard 已经建立。
-- 研究代码目前有 `354` 个测试通过。
+- 研究代码目前有 `404` 个测试可发现，最近全量运行通过。
 - 当前登记规模为 `9` 个分支、`147` 个路线节点、`87` 个实验（以 `python3 -m research.organization` 的当前读数为准）。
 - ETF/指数路线已有可冻结规则、整手执行审计、纸面目标和前瞻 preflight。
 
@@ -35,8 +35,8 @@
 1. **Route B 不是策略公式坏掉，而是历史数据证据不够。** 本机 FTShare 外部目录没有足以证明历史决策时点可见性的 `available_at`，也没有完整的经济证券连续性、公司行为权益和账户可卖时间闭环。因此股票收益、Swan Beta、Barra、MVO/HRP/HERC 和 ML 的正式性能结论必须保持关闭。
 2. **Route A 有候选但缺真实前瞻样本。** 历史曲线只能说明规则在历史数据上的行为；只有冻结信号、执行记录和未来收益到期后，才能增加独立样本外证据。
 3. **Dashboard 当前是按需启动的本地工作台，不是常驻服务。** 进程未运行不是策略失败，但启动、健康检查和数据刷新仍需要形成固定操作链。
-4. **本地 `main` 曾有未推送提交。** 从本计划开始，每次实际更新都必须完成 `commit → push → 远端核验`，不能只留在本地。
-5. **研究工厂还缺执行闭环。** registry 已登记实验，但此前没有统一入口把依赖、Gate、数据 hash、源码 commit、命令和产物 hash 绑定到不可变 run manifest；在该闭环完成前，实验仍需人工执行和复盘。
+4. **发布纪律已经固化。** 每次实际更新必须完成 `commit → push → 远端核验`，工作台控制面变化后还必须重启并核验 `stale=false`。
+5. **研究工厂已具备执行闭环，但还没有候选生成/批量淘汰闭环。** `experiment_runner` 已把依赖、Gate、数据 hash、源码 commit、命令和产物 hash 绑定到不可变 run manifest；新增的只读 `runner plan` 可以批量预检 `run/reuse/blocked`，下一阶段才考虑受限的候选生成和固定评价，不直接做无边界参数搜索。
 
 ### 当前决定
 
@@ -64,6 +64,7 @@
 - 在不改变证据语义的前提下，健康审计只并行三个互相独立的只读重项；冷路径约 `5.8s`，热路径约 `0.02s`。不并行写入、网络、seal 或 Gate 评估之外的副作用操作。
 - Dashboard health 现在带控制面哈希新鲜度；cycle 遇到旧进程或缺字段时必须先重启工作台，禁止把旧版本 404/缓存结果当作当前代码证据。
 - Studio 支持隔离回环端口；更新后的工作台应先在独立端口完成真实 HTTP health/preflight 验证，再决定是否重启默认端口。
+- `experiment_runner plan` 已作为研究工厂的只读批量准入层：它不会执行模块、写 receipt 或自动晋级；invalid/incomplete receipt 会 fail-closed，防止把残缺文件当成可复用结果。
 - Route A 当前仍只有纸面/历史回放，没有真实前瞻 receipt；冻结快照落后于 catalog，且两只 ETF 有局部历史覆盖缺口。下一步是单次只读 preflight，不能直接 seal 或把 live coverage 当成回测数据。
 - 本次 CN83 preflight 已执行一次并被 FTShare 限流；系统保留结构化 `retry_after_seconds=69065`，在 `2027-01-01 14:50:37 Asia/Shanghai` 前不再请求。限流期间继续做本地基建，不伪造前瞻样本。
 
@@ -284,7 +285,7 @@ Dashboard 的健康状态不是策略准入。`ready` 只表示系统可运行�
 
 1. 等待本机 FTShare 冷却保护到期后，只运行/核验一次 Route A 两个真实 preflight；合法窗口前不 seal，不把 `--at` 演练当真实样本。冷却期间禁止手工绕过 `research.ftshare_guard` 重试。
 2. 启动 Dashboard，核验 `/api/health`、`/api/organization`、`/api/state` 和策略结果页；进程不常驻时记录为运行方式，不解释为策略故障。
-3. 完成当前本地 12 个提交的普通 `push`，核验 `origin/main` 与本地一致。
+3. 每次更新完成普通 `push`，核验 `origin/main` 与本地一致。
 4. 建立最小外部身份参考表审计入口；不下载约 42GB 全量数据，先验证 schema、日期语义、固定样本和 hash。
 5. 继续 Route B Gate 审计；只要 `available_at`、身份连续性或权益链缺一，保持 `blocked`。
 6. Route A 前瞻样本达到预注册要求后，更新候选状态和风险/现金归因；没有独立贡献的方向直接归档。

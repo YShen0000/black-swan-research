@@ -24,6 +24,11 @@
 4. 外部项目只接入明确边界内的组件：PyPortfolioOpt 已复用，factorlab 条件接入，Qlib/QuantDinger 只借鉴架构。
 5. 每完成一个阶段，更新 `program.json`、相应 CN 复盘和 Dashboard；失败路径保留，不用新参数覆盖旧结论。
 
+## 研究工厂当前边界
+
+- `python3 -m research.experiment_runner plan` 是只读的批量准入预检，统一输出 `run`、`reuse` 和 `blocked`；它不执行策略、不写 receipt、不自动晋级。
+- 只有在候选生成规则、固定评价合同和去重边界先登记后，才允许增加自动候选生成；Route B 关闭期间不得用股票回测结果伪造工厂进展。
+
 ## 解释口径
 
 以后解释任何模块，固定按以下顺序：

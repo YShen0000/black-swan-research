@@ -25,7 +25,10 @@
 python3 -m research.experiment_runner run <EXPERIMENT_ID>
 python3 -m research.experiment_runner verify research/runs/<EXPERIMENT_ID>/<RUN_ID>/run_manifest.json
 python3 -m research.experiment_runner summary
+python3 -m research.experiment_runner plan
 ```
+
+`plan` 是只读的批量准入预检：它逐项检查状态、源码、Gate、依赖、冻结输入和输出合同，并计算幂等 `run_id`；已有有效 receipt 标记为 `reuse`，其他可运行项标记为 `run`，被阻塞项保留原因。它不会执行模块、写入 receipt 或自动晋级。
 
 同一个实验、源码、声明和输入快照会得到同一个 `run_id`。已有 manifest 只会被验证和复用，不能覆盖。命令失败、产物缺失、hash 不一致或记录未来收益都会写成失败/无效状态。
 

@@ -613,6 +613,11 @@
       "date": "2026-12-31",
       "change": "将 Route A 主候选 CN82 接入固定 experiment_runner，绑定源码、冻结输入和隔离输出。",
       "decision": "CN82 现在可以生成不可变审计 receipt；robustness Gate 仍未通过，因此不会自动晋级、进入前瞻收益或改变策略展示。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "为 experiment_runner 增加只读 plan 命令，批量检查所有登记实验的状态、源码、Gate、依赖、输入和 receipt 状态。",
+      "decision": "plan 只输出 run/reuse/blocked，不执行策略、不写 receipt、不自动晋级；失效或残缺 receipt fail-closed。候选生成和自动淘汰仍需先登记固定评价合同。"
     }
   ]
 }

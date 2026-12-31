@@ -116,6 +116,25 @@ class ExperimentRunnerTest(unittest.TestCase):
         with self.assertRaises(experiment_runner.RunnerError):
             experiment_runner.verify_manifest(path)
 
+    def test_plan_is_read_only_and_reports_ready_experiment(self):
+        self.make_registry()
+        with patch.object(experiment_runner, "_git_state", return_value=(self.current_commit, False)):
+            result = experiment_runner.plan(registry_path=self.registry, root=self.root, runs_dir=self.runs)
+        self.assertEqual(result["ready"], 1)
+        self.assertEqual(result["blocked"], 0)
+        self.assertTrue(result["experiments"][0]["runnable"])
+        self.assertEqual(result["experiments"][0]["action"], "run")
+        self.assertFalse(self.runs.exists())
+
+    def test_plan_keeps_gate_blocked_without_running(self):
+        self.make_registry(acceptance_gate={name: False for name in experiment_runner.gates.COMMON_GATES})
+        with patch.object(experiment_runner, "_git_state", return_value=(self.current_commit, False)):
+            result = experiment_runner.plan(registry_path=self.registry, root=self.root, runs_dir=self.runs)
+        self.assertEqual(result["ready"], 0)
+        self.assertEqual(result["blocked"], 1)
+        self.assertIn("has not passed", result["experiments"][0]["reason"])
+        self.assertFalse(self.runs.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

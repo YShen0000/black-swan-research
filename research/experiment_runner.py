@@ -379,6 +379,63 @@ def summary(runs_dir: Path = DEFAULT_RUNS) -> dict[str, Any]:
             "valid": sum(row["status"] != "invalid" for row in rows)}
 
 
+def plan(*, registry_path: Path = DEFAULT_REGISTRY, root: Path = REPO,
+         runs_dir: Path = DEFAULT_RUNS, now: datetime | None = None) -> dict[str, Any]:
+    """Audit every registered experiment without executing or mutating anything."""
+    root = root.resolve()
+    runs_dir = runs_dir.resolve()
+    try:
+        registry = json.loads(registry_path.read_text(encoding="utf8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise RunnerError(f"cannot read registry: {error}") from error
+    records = registry.get("experiments")
+    if not isinstance(records, list):
+        raise RunnerError("registry.experiments must be a list")
+    record_map = {row.get("id"): row for row in records if isinstance(row, dict)}
+    current_commit, dirty = _git_state(root)
+    today = (now or datetime.now(timezone.utc)).date().isoformat()
+    rows = []
+    for record in sorted((row for row in records if isinstance(row, dict)),
+                         key=lambda row: str(row.get("id", ""))):
+        experiment_id = record.get("id", "<missing>")
+        row = {"experiment_id": experiment_id, "registry_status": record.get("status"),
+               "runnable": False, "existing_receipt": False}
+        try:
+            declaration = _validate_record(record, record_map, root, current_commit, dirty, today)
+            data = _data_records(root, declaration["data_files"])
+            fingerprint = _json_digest({
+                "experiment_id": experiment_id,
+                "source_commit": current_commit,
+                "declaration": declaration,
+                "data": data,
+            })
+            run_id = f"{experiment_id}-{fingerprint[:16]}"
+            manifest_path = runs_dir / experiment_id / run_id / MANIFEST_NAME
+            row.update({"runnable": True, "run_id": run_id,
+                        "manifest_path": str(manifest_path), "existing_receipt": False})
+            if manifest_path.is_file():
+                try:
+                    verify_manifest(manifest_path)
+                except RunnerError as error:
+                    row.update({"runnable": False, "action": "invalid_receipt",
+                                "reason": str(error)})
+                else:
+                    row.update({"existing_receipt": True, "action": "reuse"})
+            elif manifest_path.parent.exists():
+                row.update({"runnable": False, "action": "incomplete_run",
+                            "reason": "run directory exists without a manifest"})
+            else:
+                row["action"] = "run"
+        except RunnerError as error:
+            row["reason"] = str(error)
+        rows.append(row)
+    return {"version": "experiment-runner-plan-v1", "read_only": True,
+            "source_commit": current_commit, "working_tree_dirty": dirty,
+            "experiments": rows,
+            "ready": sum(row["runnable"] for row in rows),
+            "blocked": sum(not row["runnable"] for row in rows)}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="action", required=True)
@@ -391,6 +448,10 @@ def main() -> None:
     verify_parser.add_argument("manifest", type=Path)
     summary_parser = subparsers.add_parser("summary")
     summary_parser.add_argument("--runs", type=Path, default=DEFAULT_RUNS)
+    plan_parser = subparsers.add_parser("plan")
+    plan_parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
+    plan_parser.add_argument("--root", type=Path, default=REPO)
+    plan_parser.add_argument("--runs", type=Path, default=DEFAULT_RUNS)
     args = parser.parse_args()
     if args.action == "run":
         print(json.dumps(run_experiment(args.experiment_id, registry_path=args.registry,
@@ -398,7 +459,11 @@ def main() -> None:
     elif args.action == "verify":
         print(json.dumps(verify_manifest(args.manifest), ensure_ascii=False, indent=2))
     else:
-        print(json.dumps(summary(args.runs), ensure_ascii=False, indent=2))
+        if args.action == "summary":
+            result = summary(args.runs)
+        else:
+            result = plan(registry_path=args.registry, root=args.root, runs_dir=args.runs)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

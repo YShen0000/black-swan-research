@@ -121,6 +121,7 @@ python3 -m research.forward_preflight
 - `/api/state` 在工作台启动时构造并按控制面 fingerprint 缓存序列化状态；控制面变化会标记 `stale=true`，必须重启后才采用，不会把旧进程或旧状态误当作最新控制面；
 - Dashboard 对大 JSON 结果仅在客户端明确声明 gzip 时压缩传输；不支持压缩的客户端收到原始 JSON，响应内容合同不变；
 - 新实验先登记 runner 并用 `python3 -m research.experiment_runner run <ID>` 执行，再用 `verify` 检查 receipt；历史 `working-tree` 记录只读展示，不得补写成正式来源；
+- 批量开始前先运行 `python3 -m research.experiment_runner plan`；它只读检查所有登记实验，明确 `run/reuse/blocked`，避免逐个试错和重复执行。
 - `cycle` 是只读递归控制面入口，组合 `health`、路线索引、Dashboard health 和两个前瞻 preflight，并输出下一动作；它不会 seal、生成信号、记录未来收益或提交订单；
 - `cycle` 还会拒绝没有控制面新鲜度的旧 Dashboard；这条检查用于防止代码已更新但 8876 端口仍服务旧进程时误读结果。
 
