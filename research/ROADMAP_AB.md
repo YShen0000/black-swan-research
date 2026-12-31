@@ -5,7 +5,7 @@
 ## 2026-12-31 当前推进状态
 
 - 工作台已建立 `strategy-results-v1` 统一结果合同：每条已回放策略同时绑定状态、所属分支、baseline、数据快照、评估窗口、decision、next action、费后指标和同期 benchmark 曲线；首页不再只展示孤立净值图。
-- 当前控制面以 `/api/state` 为准：`9` 个分支、`143` 个路线节点、`83` 个实验；性能缓存 `9/9` 文件有效，统一结果接口返回 `53` 条逐日策略曲线。
+- 当前控制面以 `/api/state` 为准：`9` 个分支、`146` 个路线节点、`86` 个实验；性能缓存 `9/9` 文件有效，统一结果接口返回 `53` 条逐日策略曲线。
 - Route A 两个 preflight 已在 `2026-12-31 01:04 Asia/Shanghai` 实际运行，均为 `wait`；合法封存窗口是 `2026-12-31 16:00 Asia/Shanghai`，在此之前不封存信号、不记录未来收益。
 - Route B 新增 BaoStock `query_stock_basic` 只读探针：当前返回 `5,568` 个股票型条目、`346` 个带 `outDate`；这只是当前接口快照，不能证明历史 `available_at`、经济证券连续性或持有人权益，Gate 继续 `blocked`。
 - 外部 a-stock-quark 审计支持 `ASTOCK_QUARK_ROOT`、`a-stock-quark-data/reference` 和 `a-stock-data/reference` 自动发现；本机参考 Parquet 仍缺失，不下载大数据、不接入 canonical。
@@ -32,7 +32,7 @@
 - 重新运行 `python3 -m research.route_b_gate`：Route B 仍为 `allowed=false`；固定身份样本 `verified=0/10`，`136,432` 条身份事件缺少 `available_at`，CN43/CN44 仍未通过。
 - FTShare catalog 只读复核仍显示：`market_events` 从 `2021-02-25` 开始，`fundamental_events` 点时期间从 `2026-10-12` 开始，`security_status_events` 只有 `2026-07-14`；免费补证文件只能交叉核验，不能证明历史可见时间、持有人权益或经济证券连续性。
 - Route B schema inventory 已纳入审计：当前 catalog 共 34 张表，候选时点字段只有 `fundamental_events.available_at` 和 `market_events.effective_at`；schema 指纹为 `2c72551b48466ef49fc69d6bb7b509660620e53e59ba1de77036213ac2c94347`。这证明扫描范围完整，但不把字段语义扩大为公告可见时间或账户权益。
-- Dashboard 当前实际加载 `83` 个实验、`143` 个路线节点和 `9` 个分支；这些数量以 `/api/state` 当前返回为准，历史日期段中的旧数量不回写。
+- Dashboard 当前实际加载 `86` 个实验、`146` 个路线节点和 `9` 个分支；这些数量以 `/api/state` 当前返回为准，历史日期段中的旧数量不回写。
 - 最新 FTShare 只读纸面预演曾因 Arrow 数值/字符串列未归一化而失败；现已在 `index_volume` 公共计算入口修复并加入回归测试。`VP/1 万元`与`S/10 万元`预演均成功，分别返回全现金和 `50% 510300.SH + 50% 现金`，均未下单。
 - 修复源码后已重建性能缓存：9 个情景文件通过指纹校验，Dashboard `/api/performance-status` 返回 `ready=true`，当前有 19 个实验组、53 条策略账户逐日曲线；这是派生缓存恢复，不是新增收益样本。
 - CN64 重跑后与 `INDEX_T.md` 完全一致：VP v3 的 210 个共振日和三档基础结果未改变；确认类型修复没有引入策略变化，停止继续搜索成交额阈值、共振数量或冷却期。
