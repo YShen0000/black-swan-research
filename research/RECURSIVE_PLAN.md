@@ -60,6 +60,7 @@
 - FTShare catalog 补查发现 `fundamental_events` 有显式 `available_at`，但该字段只覆盖 `2026-10-12` 之后，且固定身份样本没有对应行；因此它只能进入证据层，不能替代身份连续性、公告可见时间或持有人权益。Route B 继续 `blocked`，不重复运行股票收益实验。
 - 健康合同已接入 `route_b_ftshare_coverage/summary.json`，Dashboard 可以同时显示“FTShare 有证据”和“Route B 仍不准入”，避免把系统 `ready` 误读为股票研究可用。定向 `6` 项和 research 全量测试通过；下一步仍是补身份/权益/历史可见性最小证据，不扩大模型实验。
 - 现有 `route_b_source_audit.py` 已覆盖本地 FTShare catalog 的只读审计，因此不再新增重复入口。最新基线显示市场事件从 `2021-02-25` 起、基本面显式可用时间从 `2026-10-12` 起，仍不足以解除 Route B；后续转向外部身份参考源的最小 schema/固定样本审计。
+- 健康审计的重复 SQLite/Parquet 扫描已按文件签名缓存，热路径约 `0.021s`，但冷启动仍保留完整审计；不为了速度引入可能陈旧的无签名摘要。
 
 ## 3. 系统总架构
 

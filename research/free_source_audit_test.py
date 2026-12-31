@@ -72,6 +72,39 @@ class FreeSourceAuditTest(unittest.TestCase):
             self.assertTrue(all(value == 0 for value in item["quality"].values()))
             self.assertFalse(report["route_b_admission"])
 
+    def test_cache_reuses_unchanged_inventory_and_invalidates_after_write(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cache = root / "external/free/_cache"
+            cache.mkdir(parents=True)
+            frame = pd.DataFrame({
+                "date": ["2020-01-02"], "code": ["sh.600000"], "close": [10.],
+                "volume": [100], "tradestatus": [1], "isST": [0],
+            })
+            path = cache / "sh.600000.parquet"
+            frame.to_parquet(path, index=False)
+            with mock.patch.object(free_source_audit, "_describe_baostock_daily_cache",
+                                   wraps=free_source_audit._describe_baostock_daily_cache) as describe:
+                first = free_source_audit.audit(factor_repo=root, quark_root=root / "quark",
+                                                at="2026-12-25T00:00:00+00:00")
+                second = free_source_audit.audit(factor_repo=root, quark_root=root / "quark",
+                                                 at="2026-12-25T00:00:00+00:00")
+                self.assertEqual(describe.call_count, 1)
+                second_daily = next(row for row in second["files"] if row["id"] == "baostock_daily_cache")
+                second_daily["rows"] = 0
+                cached = free_source_audit.audit(
+                    factor_repo=root, quark_root=root / "quark", at="2026-12-25T00:00:00+00:00"
+                )
+                cached_daily = next(row for row in cached["files"] if row["id"] == "baostock_daily_cache")
+                first_daily = next(row for row in first["files"] if row["id"] == "baostock_daily_cache")
+                self.assertEqual(cached_daily["rows"], first_daily["rows"])
+                frame.loc[1] = frame.iloc[0]
+                frame.loc[1, "date"] = "2020-01-03"
+                frame.to_parquet(path, index=False)
+                free_source_audit.audit(factor_repo=root, quark_root=root / "quark",
+                                        at="2026-12-25T00:00:00+00:00")
+                self.assertEqual(describe.call_count, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

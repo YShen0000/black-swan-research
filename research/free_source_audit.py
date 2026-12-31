@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import copy
 from datetime import datetime
 from pathlib import Path
 
@@ -84,6 +85,7 @@ QUARK_SOURCE_SPECS = (
     },
 )
 BAOSTOCK_DAILY_CACHE = "external/free/_cache"
+_AUDIT_CACHE = {}
 
 
 def resolve_quark_root(quark_root: Path | str | None = None) -> Path:
@@ -229,12 +231,35 @@ def _describe_baostock_daily_cache(root: Path) -> dict:
     return result
 
 
+def _input_signature(root: Path, quark: Path) -> tuple:
+    paths = [root / spec["path"] for spec in SOURCE_SPECS]
+    paths.extend(quark / spec["path"] for spec in QUARK_SOURCE_SPECS)
+    cache = root / BAOSTOCK_DAILY_CACHE
+    if cache.is_dir():
+        paths.extend(sorted(cache.glob("*.parquet")))
+    signature = []
+    for path in paths:
+        if not path.exists():
+            signature.append((str(path), None))
+            continue
+        stat = path.stat()
+        signature.append((str(path), stat.st_ino, stat.st_mtime_ns, stat.st_size))
+    return tuple(signature)
+
+
 def audit(*, factor_repo: Path | str | None = None, quark_root: Path | str | None = None,
           at: str | None = None) -> dict:
     """Inspect optional free evidence, never treating it as Route B admission."""
     root = Path(factor_repo or os.environ.get("FACTOR_RESEARCH_REPO", DEFAULT_FACTOR_REPO)).expanduser()
     quark = resolve_quark_root(quark_root)
     checked_at = at or datetime.now().astimezone().isoformat(timespec="seconds")
+    cache_key = (str(root), str(quark), at, _input_signature(root, quark))
+    cached = _AUDIT_CACHE.get(cache_key)
+    if cached is not None:
+        report = copy.deepcopy(cached)
+        if at is None:
+            report["checked_at"] = checked_at
+        return report
     files = [_describe(root, spec) for spec in SOURCE_SPECS]
     files.append(_describe_baostock_daily_cache(root))
     for item in [_describe(quark, spec) for spec in QUARK_SOURCE_SPECS]:
@@ -245,7 +270,7 @@ def audit(*, factor_repo: Path | str | None = None, quark_root: Path | str | Non
     quark_semantic = quark_source_audit.audit(quark_root=quark, at=checked_at)
     available = [item for item in files if item["status"] == "available"]
     invalid = [item for item in files if item["status"] == "invalid"]
-    return {
+    report = {
         "version": "route-b-free-source-audit-v1",
         "status": "partial" if available else "missing",
         "read_only": True,
@@ -270,6 +295,8 @@ def audit(*, factor_repo: Path | str | None = None, quark_root: Path | str | Non
             "任何外部文件都必须绑定快照哈希、决策截止日和独立 Gate 后才能进入收益回测。",
         ],
     }
+    _AUDIT_CACHE[cache_key] = report
+    return copy.deepcopy(report)
 
 
 def main() -> None:

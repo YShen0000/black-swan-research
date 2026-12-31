@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import sqlite3
 from contextlib import closing
@@ -10,6 +11,7 @@ from pathlib import Path
 
 DEFAULT_DB = Path.home() / "Library/Application Support/FTShareV6/live-main/catalog/market.sqlite3"
 DEFAULT_SYMBOLS = ("510300.SH", "510500.SH", "159915.SZ", "510880.SH", "511010.SH", "518880.SH")
+_AUDIT_CACHE = {}
 
 
 def db_symbol(symbol: str) -> str:
@@ -50,6 +52,11 @@ def audit(db: Path = DEFAULT_DB, symbols=DEFAULT_SYMBOLS, asof: str | None = Non
     requested = tuple(dict.fromkeys(str(symbol).upper().strip() for symbol in symbols if str(symbol).strip()))
     if not requested:
         raise ValueError("at least one ETF symbol is required")
+    stat = db.stat()
+    cache_key = (str(db), stat.st_ino, stat.st_mtime_ns, stat.st_size, requested, asof)
+    cached = _AUDIT_CACHE.get(cache_key)
+    if cached is not None:
+        return copy.deepcopy(cached)
     uri = f"file:{db}?mode=ro"
     with closing(sqlite3.connect(uri, uri=True)) as connection:
         table = connection.execute(
@@ -62,7 +69,7 @@ def audit(db: Path = DEFAULT_DB, symbols=DEFAULT_SYMBOLS, asof: str | None = Non
     latest = max((row["last_trade_date"] for row in rows if row["last_trade_date"]), default=None)
     target = asof or latest
     missing = [row["symbol"] for row in rows if not row["last_trade_date"] or (target and row["last_trade_date"] < target)]
-    return {
+    report = {
         "version": "ftshare-etf-coverage-v1",
         "source_layer": "FTShare catalog.tencent_bars",
         "database": str(db),
@@ -74,6 +81,8 @@ def audit(db: Path = DEFAULT_DB, symbols=DEFAULT_SYMBOLS, asof: str | None = Non
         "read_only": True,
         "note": "Catalog coverage only; the live ETF endpoint is audited by research.paper.market_inputs. This audit never supplies prices, fills gaps, or changes the frozen research snapshot.",
     }
+    _AUDIT_CACHE[cache_key] = report
+    return copy.deepcopy(report)
 
 
 def main() -> None:
