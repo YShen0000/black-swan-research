@@ -2132,6 +2132,41 @@
         "required_gates": ["data", "temporal", "execution", "capital"],
         "timeout_seconds": 1800
       }
+    },
+    {
+      "id": "CN120",
+      "branch": "index",
+      "status": "exploration",
+      "performance_keys": [],
+      "benchmark": "execution-only",
+      "route_refs": ["CN120"],
+      "plan_file": "research/CN120-plan.md",
+      "result_file": "research/CN120.md",
+      "depends_on": ["CN118"],
+      "data_snapshot": "Frozen FTShare ETF snapshot 2026-12-15 with cn01, halts and limits hashes",
+      "source_commit": "1649954",
+      "development_end": "2026-12-31",
+      "evaluation_window": "CN118 month-end universe with fixed 0/1/2/3 retry days; execution feasibility only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["half", "base", "double", "delay-1", "delay-2", "delay-3"],
+      "primary_baseline": "CN118 single-submission execution with unchanged CN82/CN83 targets",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "Compare fixed multi-session retry horizons without changing signals; do not infer return or strategy admission.",
+      "next_action": "Run the registered receipt and compare fill rate, unfilled attempts, cash and rejection reasons across every capital/cost/delay cell.",
+      "stop_condition": "Retire if improvement is not cross-cell stable, if the horizon is selected after results, or if any lot, limit, cash, temporal or reconciliation invariant fails.",
+      "runner": {
+        "module": "research.cn120",
+        "args": ["--output", "{run_dir}"],
+        "outputs": ["{run_dir}/orders.csv", "{run_dir}/report.json"],
+        "data_files": [
+          "research/output/cache/20261215/cn01.json",
+          "research/output/cache/20261215/cn01.parquet",
+          "research/output/cache/20261215/recent_halts.json",
+          "research/output/cache/20261215/limits.parquet"
+        ],
+        "required_gates": ["data", "temporal", "execution", "capital"],
+        "timeout_seconds": 1800
+      }
     }
   ]
 }
