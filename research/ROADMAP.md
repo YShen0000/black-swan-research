@@ -85,6 +85,11 @@
 - **验证**：定向测试 `6` 项、research 全量测试通过，`git diff --check` 通过；健康聚合只读，不会把诊断证据误变成策略输入。
 - **决定**：系统健康 `ready` 与 Route B 策略准入继续分离；在身份连续性、历史可见时间和公司行为/持有人权益闭环补齐前，禁止运行股票收益、Barra、MVO、HRP、HERC、Swan Beta 或 ML 正式回测。
 
+## 2026-12-31 增量复盘：免费源审计基线确认
+- **事实**：现有 `research/route_b_source_audit.py` 已提供本地 FTShare catalog 的只读 schema/覆盖审计，无需重复开发同类入口。当前 `market_events` 从 `2021-02-25` 开始，`fundamental_events` 的显式可用时间仅覆盖 `2026-10-12` 至 `2026-12-31`，`security_status_events` 只有 `2026-07-14`，均不足以覆盖 Route B 要求的 `2017-12-29` 起点。
+- **验证**：审计报告版本 `route-b-ftshare-source-audit-v1`，状态 `audited`，只读，未访问交易接口、未生成收益、未改变 Gate；当前结论仍是 `blocked`。
+- **决定**：下一步只做外部身份参考源的 schema/日期语义/固定样本审计，不下载大型全量库，不把当前快照、`received_at` 或 `source_published_at` 解释成历史 `available_at`。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。

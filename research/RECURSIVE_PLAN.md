@@ -59,6 +59,7 @@
 - 进一步剖析确认瓶颈是性能 payload 的重复 JSON checksum；现在只缓存已验证 payload，源码或文件元数据变化即失效。冷路径约减半、热路径降至约 `0.009s`，且重建后 `9/9` 缓存有效；未改变任何策略准入或净值规则。
 - FTShare catalog 补查发现 `fundamental_events` 有显式 `available_at`，但该字段只覆盖 `2026-10-12` 之后，且固定身份样本没有对应行；因此它只能进入证据层，不能替代身份连续性、公告可见时间或持有人权益。Route B 继续 `blocked`，不重复运行股票收益实验。
 - 健康合同已接入 `route_b_ftshare_coverage/summary.json`，Dashboard 可以同时显示“FTShare 有证据”和“Route B 仍不准入”，避免把系统 `ready` 误读为股票研究可用。定向 `6` 项和 research 全量测试通过；下一步仍是补身份/权益/历史可见性最小证据，不扩大模型实验。
+- 现有 `route_b_source_audit.py` 已覆盖本地 FTShare catalog 的只读审计，因此不再新增重复入口。最新基线显示市场事件从 `2021-02-25` 起、基本面显式可用时间从 `2026-10-12` 起，仍不足以解除 Route B；后续转向外部身份参考源的最小 schema/固定样本审计。
 
 ## 3. 系统总架构
 
