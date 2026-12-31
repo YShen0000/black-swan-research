@@ -84,6 +84,11 @@
 - **修复**：`research.studio.Handler` 对明确声明 `Accept-Encoding: gzip` 且超过 `8KB` 的 JSON 响应使用 deterministic gzip level 1；未声明压缩、HTML/CSV 和小响应保持原样，并设置 `Content-Encoding` 与 `Vary`。
 - **验证**：真实 HTTP 请求的策略结果响应约 `3.73MB → 1.10MB`，耗时约 `212ms → 126ms`；解压后仍为 `strategy-results-v1`、`53` 条记录，新增协商边界回归测试。
 - **决定**：只优化 Dashboard 传输，不改变结果合同、净值、数据时点或研究准入；压缩失败不会被当作策略或数据失败。
+## 2026-12-31 增量复盘：性能缓存重复重放保护
+- **事实**：profiling 显示 `python3 -m research.performance` 的全量重放约 `42–43s`；主要耗时来自 CN68/CN61 因子计划构建和账户模拟，而不是 Dashboard HTTP。此前每次重复执行命令都会重新计算同一份已冻结结果。
+- **修复**：`research.performance` 现在先核对源码哈希、输入哈希和 `status.json` 文件元数据；缓存有效时直接跳过全量重放。需要主动重算时必须显式使用 `python3 -m research.performance --rebuild`。
+- **验证**：定向性能测试、语法检查和健康检查通过；缓存刷新后的重复命令从约 `42s` 降到约 `0.29s`，健康状态仍为 `ready`、`9/9` 文件有效。
+- **边界**：这是避免重复计算的执行保护，不把轻量索引当作结果正确性的替代；输入或源码指纹变化会自动进入重建路径，历史数据、策略规则和 Route Gate 不变。
 ## 2026-12-31 增量复盘：实验工厂历史边界
 - **事实**：`research.experiment_runner summary` 当前有 `7` 个历史 run receipt，均可验证；CN75/CN76/CN82/CN83 等候选历史登记仍使用 `source_commit=working-tree` 且没有 runner 声明，因此不能由工厂复跑或晋级。
 - **决定**：不追溯改写历史记录，也不把已有性能缓存当成工厂 receipt。以后新增候选必须在干净工作树、固定 commit、固定 runner、固定输入和 Gate 通过后执行；结果必须由 `run_manifest.json` 验证后才进入工作台。

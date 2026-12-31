@@ -593,6 +593,11 @@
       "date": "2026-12-31",
       "change": "复核 experiment_runner 的历史 receipt 与候选登记，确认 7 个历史 receipt 可验证，但 CN75/CN76/CN82/CN83 仍是 working-tree 且没有 runner。",
       "decision": "不追溯修正历史来源；新候选必须固定 commit、输入、Gate 和 runner，并通过 run_manifest 验证后才可进入工作台。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "对性能缓存全量重放做 profiling，并增加有效缓存跳过与显式 --rebuild 边界。",
+      "decision": "重复性能命令从约42秒降至约0.29秒；源码、输入或账户文件指纹变化仍自动重建，不以轻量索引替代 payload 校验，也不改变策略、数据或 Gate。"
     }
   ]
 }

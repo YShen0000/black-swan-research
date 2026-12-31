@@ -15,7 +15,7 @@ Route A 当前固定候选的选择规则和比较表见 `ROUTE_A_SELECTION.md`�
 
 **路线 B 身份数据门**：运行 `python3 -m research.instrument_identity` 会从 FTShare 的 `status_change`、`names`、`risk_warning` 和 `suspension` 原始表生成代码级事件、有效区间和冲突清单，写入 `research/output/identity/`。该层只保留事实，不自动合并代码；当前没有稳定的经济证券 ID，也没有统一 `available_at`，因此报告仍为 `blocked`。未通过身份门前，不得把股票因子回测结果当作可交易结论。
 
-**策略记录与净值对比**：首页「策略表现」会列出已登记实验的状态、逐日净值、绑定 benchmark、累计收益、年化、最大回撤和平均实际仓位。选择策略编号可查看单策略曲线、同期 benchmark、固定子区间和 CSV 导出；当前 CN82、CN83、CN84 已接入逐日账户，CN84 是固定 50/50 组合诊断，不是实盘候选。性能缓存可用 `python3 -m research.performance` 重建。
+**策略记录与净值对比**：首页「策略表现」会列出已登记实验的状态、逐日净值、绑定 benchmark、累计收益、年化、最大回撤和平均实际仓位。选择策略编号可查看单策略曲线、同期 benchmark、固定子区间和 CSV 导出；当前 CN82、CN83、CN84 已接入逐日账户，CN84 是固定 50/50 组合诊断，不是实盘候选。性能缓存已有效时，`python3 -m research.performance` 会直接复用并跳过全量重放；只有输入或源码指纹变化时才自动重建，强制重建使用 `python3 -m research.performance --rebuild`。
 
 **Route B 公告证据**：首页「Route B 公告正文证据」和 `/api/route-b-official-extract` 只展示已归档 PDF 的哈希、正文日期、关键词和比例线索；`/api/route-b-visibility` 只补充 Internet Archive 的历史捕获状态。所有记录仍标记为待人工复核，`available_at` 不从公告日期、响应时间或无捕获结果推导；该证据层不会进入回测，也不会解除 Route B Gate。
 

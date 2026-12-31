@@ -176,6 +176,15 @@ class PerformanceTest(TestCase):
             status = performance.cache_status()
             self.assertTrue(status['ready'])
 
+    def test_build_skips_full_replay_when_manifest_is_current(self):
+        with TemporaryDirectory() as folder, mock.patch.object(performance, 'STORE', Path(folder)), \
+                mock.patch.object(performance, 'sources', return_value={'asset': 'v1'}), \
+                mock.patch.object(performance, 'references', side_effect=AssertionError('replay was not skipped')):
+            for _, _, path in performance._cache_paths():
+                path.write_text('{}')
+            performance._write_status_manifest({'asset': 'v1'})
+            self.assertFalse(performance.build())
+
     def test_result_contract_aligns_strategy_and_benchmark_series(self):
         payload = {
             'capital': 10000,

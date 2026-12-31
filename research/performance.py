@@ -1,4 +1,5 @@
 """Offline daily account replays for the studio. No interpolation of summary statistics."""
+import argparse
 import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -440,8 +441,11 @@ def references(hashes):
     return checks
 
 
-def build():
+def build(force=False):
     hashes = sources()
+    if not force and _read_status_manifest(hashes) is not None:
+        print('性能缓存已是当前版本，跳过全量重放；如需强制重建请使用 --rebuild')
+        return False
     checks = references(hashes)
     calendar, panel, bars, flags, limits = lab.load()
     months = index_track.month_ends(calendar)
@@ -575,6 +579,7 @@ def build():
         Path(stream.name).replace(STORE/f'{capital}-{scenario}.json')
     _write_status_manifest(hashes)
     print(f'{len(books)} 组账户，每组 {len(book)} 条净值（含不同起点的基准）')
+    return True
 
 
 def read(capital, scenario):
@@ -598,4 +603,6 @@ def read(capital, scenario):
 
 
 if __name__ == '__main__':
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--rebuild', action='store_true', help='忽略有效缓存并重放全部账户')
+    build(force=parser.parse_args().rebuild)
