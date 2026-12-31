@@ -282,6 +282,11 @@
 - **校验**：新 receipt 与既有 CN118 结果保持 `107` 个信号、`5,778` 个情景、`23,166` 条订单及相同状态分布；旧 receipt 保留为历史证据。
 - **边界**：这是 runner release/canonical 指针修正，不是新策略、收益或前瞻数据；`future_returns_recorded=false`、`promoted=false` 不变。
 
+## 2026-12-31 增量复盘：CN120 当前 runner receipt
+- **事实**：CN120 按当前 release 重新运行并通过 verify；canonical receipt 为 `research/runs/CN120/CN120-3f141d7e7cb3b39b/run_manifest.json`，manifest SHA-256 为 `f88618d738012b8c276c98cff096b94b3475e1fb96cbb13bd864a9363eb4e277`。
+- **校验**：新 receipt 的报告 `23,112` 行、订单 `134,079` 行，和前一 canonical receipt 的 artifact SHA-256 完全一致；旧 receipts 保留。
+- **边界**：这是 runner release/canonical 指针更新，不改变 CN120 的 retry 结论，也不生成收益、前瞻或上线证据。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。
