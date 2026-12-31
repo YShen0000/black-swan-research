@@ -211,6 +211,7 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('FTShare ETF 覆盖', html)
         self.assertIn('catalog_status', html)
         self.assertIn('available_at', html)
+        self.assertIn('payload 可用事实', html)
         self.assertIn('/api/route-b-source-audit', html)
         self.assertIn('/api/route-b-free-sources', html)
         self.assertIn('freeSources', html)
