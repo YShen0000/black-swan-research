@@ -100,6 +100,10 @@
 - **事实**：CN14/CN83 均为 `0/12` 个真实月末 receipt，`future_returns_recorded=false`；冻结研究快照仍为 `20261215`，健康检查标记为滞后 `16` 天。当前 live probe 没有 endpoint 缺口，但 catalog 以 `20261230` 为核验日时，`510880.SH` 和 `511010.SH` 存在历史覆盖缺口。
 - **决定**：不能把 live endpoint 健康、catalog 最新观察日或纸面目标当作历史前瞻样本；本轮没有重试 FTShare、没有 seal、没有写入未来收益。下一次只在合法封存窗口确认后运行一次只读 preflight，ready 后再人工 seal。
 
+## 2026-12-31 增量复盘：CN83 preflight 限流边界
+- **事实**：在上海时间 `2026-12-31 19:39` 的合法窗口执行了一次 CN83 只读 preflight；FTShare 返回 HTTP `403 temporarily_banned`，结构化 `retry_after_seconds=69065`，提示等待 `19 小时 11 分钟 5 秒`。
+- **决定**：不再持续重试；按返回值最早不早于 `2027-01-01 14:50:37 Asia/Shanghai` 再做一次 preflight。此次没有 seal、没有写入 receipt、没有生成未来收益或订单。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。

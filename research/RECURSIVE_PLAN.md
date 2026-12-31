@@ -62,6 +62,7 @@
 - 现有 `route_b_source_audit.py` 已覆盖本地 FTShare catalog 的只读审计，因此不再新增重复入口。最新基线显示市场事件从 `2021-02-25` 起、基本面显式可用时间从 `2026-10-12` 起，仍不足以解除 Route B；后续转向外部身份参考源的最小 schema/固定样本审计。
 - 健康审计的重复 SQLite/Parquet 扫描已按文件签名缓存，热路径约 `0.021s`，但冷启动仍保留完整审计；不为了速度引入可能陈旧的无签名摘要。
 - Route A 当前仍只有纸面/历史回放，没有真实前瞻 receipt；冻结快照落后于 catalog，且两只 ETF 有局部历史覆盖缺口。下一步是单次只读 preflight，不能直接 seal 或把 live coverage 当成回测数据。
+- 本次 CN83 preflight 已执行一次并被 FTShare 限流；系统保留结构化 `retry_after_seconds=69065`，在 `2027-01-01 14:50:37 Asia/Shanghai` 前不再请求。限流期间继续做本地基建，不伪造前瞻样本。
 
 ## 3. 系统总架构
 
