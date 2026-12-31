@@ -213,33 +213,40 @@ def _route_a_etf_coverage_summary() -> dict:
 
 def audit() -> dict:
     """Return a compact, machine-readable view of the current workbench state."""
-    organization_check, organization_report = _check("organization", organization.audit)
-    catalog_check, catalog_report = _check("catalog", catalog.inspect)
-    sources_check, sources_report = _check("sources", sources.inspect)
-    forward_check, forward_report = _check("route_a_forward", forward_status.status_payload)
-    candidate_forward_check, candidate_forward_report = _check("route_a_candidate_forward", forward_cn83.status)
-    scoped_route_b_check, scoped_route_b_report = _check("route_b_scoped_audit", _route_b_scoped_summary)
-    ftshare_contract_check, ftshare_contract_report = _check(
-        "route_b_ftshare_contract", _route_b_ftshare_contract_summary
-    )
-    holder_contract_check, holder_contract_report = _check(
-        "route_b_holder_contract", _route_b_holder_contract_summary
-    )
-    ftshare_coverage_check, ftshare_coverage_report = _check(
-        "route_b_ftshare_coverage", _route_b_ftshare_coverage_summary
-    )
-    gate_check, gate_report = _check("route_b_gate", route_b_gate.evaluate)
-    with ThreadPoolExecutor(max_workers=3) as executor:
+    jobs = {
+        "organization": organization.audit,
+        "catalog": catalog.inspect,
+        "sources": sources.inspect,
+        "route_a_forward": forward_status.status_payload,
+        "route_a_candidate_forward": forward_cn83.status,
+        "route_a_etf_coverage": _route_a_etf_coverage_summary,
+        "route_b_scoped_audit": _route_b_scoped_summary,
+        "route_b_ftshare_contract": _route_b_ftshare_contract_summary,
+        "route_b_holder_contract": _route_b_holder_contract_summary,
+        "route_b_ftshare_coverage": _route_b_ftshare_coverage_summary,
+        "route_b_gate": route_b_gate.evaluate,
+        "performance_cache": performance.cache_status,
+        "free_sources": free_source_audit.audit,
+    }
+    with ThreadPoolExecutor(max_workers=min(8, len(jobs))) as executor:
         pending = {
-            "performance_cache": executor.submit(_check, "performance_cache", performance.cache_status),
-            "free_sources": executor.submit(_check, "free_sources", free_source_audit.audit),
-            "route_a_etf_coverage": executor.submit(
-                _check, "route_a_etf_coverage", _route_a_etf_coverage_summary
-            ),
+            name: executor.submit(_check, name, function)
+            for name, function in jobs.items()
         }
-        performance_check, performance_report = pending["performance_cache"].result()
-        free_check, free_report = pending["free_sources"].result()
-        etf_coverage_check, etf_coverage_report = pending["route_a_etf_coverage"].result()
+        reports = {name: future.result() for name, future in pending.items()}
+    organization_check, organization_report = reports["organization"]
+    catalog_check, catalog_report = reports["catalog"]
+    sources_check, sources_report = reports["sources"]
+    forward_check, forward_report = reports["route_a_forward"]
+    candidate_forward_check, candidate_forward_report = reports["route_a_candidate_forward"]
+    etf_coverage_check, etf_coverage_report = reports["route_a_etf_coverage"]
+    scoped_route_b_check, scoped_route_b_report = reports["route_b_scoped_audit"]
+    ftshare_contract_check, ftshare_contract_report = reports["route_b_ftshare_contract"]
+    holder_contract_check, holder_contract_report = reports["route_b_holder_contract"]
+    ftshare_coverage_check, ftshare_coverage_report = reports["route_b_ftshare_coverage"]
+    gate_check, gate_report = reports["route_b_gate"]
+    performance_check, performance_report = reports["performance_cache"]
+    free_check, free_report = reports["free_sources"]
 
     operational = [organization_check, catalog_check, sources_check, performance_check, forward_check,
                    candidate_forward_check, scoped_route_b_check, ftshare_contract_check,

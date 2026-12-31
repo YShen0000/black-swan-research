@@ -81,6 +81,64 @@ _SOURCE_HASHES = None
 _READ_CACHE = {}
 
 
+def _status_manifest_path():
+    return STORE/'status.json'
+
+
+def _cache_paths():
+    return [
+        (capital, scenario, STORE/f'{capital}-{scenario}.json')
+        for capital in lab.CAPITALS
+        for scenario in SCENARIOS.values()
+    ]
+
+
+def _write_status_manifest(source_hashes):
+    files = []
+    for capital, scenario, path in _cache_paths():
+        stat = path.stat()
+        files.append({
+            'capital': capital,
+            'scenario': scenario,
+            'file': path.name,
+            'inode': stat.st_ino,
+            'modified_ns': stat.st_mtime_ns,
+            'size': stat.st_size,
+        })
+    payload = {
+        'schema_version': RESULT_SCHEMA_VERSION,
+        'sources': source_hashes,
+        'files': files,
+    }
+    path = _status_manifest_path()
+    with NamedTemporaryFile('w', dir=STORE, delete=False) as stream:
+        json.dump(payload, stream, sort_keys=True, separators=(',', ':'))
+    Path(stream.name).replace(path)
+
+
+def _read_status_manifest(source_hashes):
+    path = _status_manifest_path()
+    try:
+        manifest = json.loads(path.read_bytes())
+        if (manifest.get('schema_version') != RESULT_SCHEMA_VERSION
+                or manifest.get('sources') != source_hashes):
+            return None
+        expected = {(item['capital'], item['scenario']): item for item in manifest['files']}
+        if set(expected) != {(capital, scenario) for capital, scenario, _ in _cache_paths()}:
+            return None
+        for capital, scenario, cache_path in _cache_paths():
+            item = expected[capital, scenario]
+            stat = cache_path.stat()
+            if (item.get('file') != cache_path.name
+                    or item.get('inode') != stat.st_ino
+                    or item.get('modified_ns') != stat.st_mtime_ns
+                    or item.get('size') != stat.st_size):
+                return None
+    except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError):
+        return None
+    return manifest
+
+
 def coverage(registry):
     """Describe which registered experiments have validated performance curves."""
     if isinstance(registry, dict):
@@ -279,22 +337,40 @@ def sources():
 
 
 def cache_status():
+    source_hashes = sources()
+    manifest = _read_status_manifest(source_hashes)
+    if manifest is not None:
+        return {
+            'root': str(STORE),
+            'ready': True,
+            'command': 'python3 -m research.performance',
+            'files': [
+                {
+                    'capital': item['capital'],
+                    'scenario': item['scenario'],
+                    'file': item['file'],
+                    'exists': True,
+                    'valid': True,
+                    'modified': item['modified_ns'] / 1_000_000_000,
+                    'error': '',
+                }
+                for item in manifest['files']
+            ],
+        }
     rows = []
-    for capital in lab.CAPITALS:
-        for scenario in SCENARIOS.values():
-            path = STORE/f'{capital}-{scenario}.json'
-            valid = False
-            error = ''
-            if path.is_file():
-                try:
-                    read(capital, scenario)
-                    valid = True
-                except (OSError, KeyError, ValueError, TypeError) as exc:
-                    error = str(exc)
-            rows.append({'capital': capital, 'scenario': scenario, 'file': path.name,
-                         'exists': path.is_file(), 'valid': valid,
-                         'modified': path.stat().st_mtime if path.is_file() else None,
-                         'error': error})
+    for capital, scenario, path in _cache_paths():
+        valid = False
+        error = ''
+        if path.is_file():
+            try:
+                read(capital, scenario)
+                valid = True
+            except (OSError, KeyError, ValueError, TypeError) as exc:
+                error = str(exc)
+        rows.append({'capital': capital, 'scenario': scenario, 'file': path.name,
+                     'exists': path.is_file(), 'valid': valid,
+                     'modified': path.stat().st_mtime if path.is_file() else None,
+                     'error': error})
     return {'root': str(STORE), 'ready': bool(rows) and all(row['valid'] for row in rows),
             'command': 'python3 -m research.performance', 'files': rows}
 
@@ -497,6 +573,7 @@ def build():
         with NamedTemporaryFile('w', dir=STORE, delete=False) as stream:
             json.dump(dict(payload=payload, sha256=checksum(payload)), stream, allow_nan=False)
         Path(stream.name).replace(STORE/f'{capital}-{scenario}.json')
+    _write_status_manifest(hashes)
     print(f'{len(books)} 组账户，每组 {len(book)} 条净值（含不同起点的基准）')
 
 

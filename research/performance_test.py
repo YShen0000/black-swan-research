@@ -154,6 +154,28 @@ class PerformanceTest(TestCase):
             self.assertTrue(status['ready'])
             self.assertTrue(all(row['valid'] for row in status['files']))
 
+    def test_cache_status_uses_manifest_only_until_a_cache_file_changes(self):
+        with TemporaryDirectory() as folder, mock.patch.object(performance, 'STORE', Path(folder)), \
+                mock.patch.object(performance, 'sources', return_value={'asset': 'v1'}), \
+                mock.patch.object(performance, 'read', side_effect=AssertionError('manifest was not used')):
+            for _, _, path in performance._cache_paths():
+                path.write_text('{}')
+            performance._write_status_manifest({'asset': 'v1'})
+            status = performance.cache_status()
+            self.assertTrue(status['ready'])
+            self.assertTrue(all(row['valid'] for row in status['files']))
+
+        with TemporaryDirectory() as folder, mock.patch.object(performance, 'STORE', Path(folder)), \
+                mock.patch.object(performance, 'sources', return_value={'asset': 'v1'}), \
+                mock.patch.object(performance, 'read', return_value={}):
+            store = Path(folder)
+            for _, _, path in performance._cache_paths():
+                path.write_text('{}')
+            performance._write_status_manifest({'asset': 'v1'})
+            (store/'10000-base.json').write_text('{"changed": true}')
+            status = performance.cache_status()
+            self.assertTrue(status['ready'])
+
     def test_result_contract_aligns_strategy_and_benchmark_series(self):
         payload = {
             'capital': 10000,
