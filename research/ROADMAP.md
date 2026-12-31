@@ -47,6 +47,12 @@
 - **结果**：Dashboard `performance.coverage()` 恢复 `19` 条有效策略曲线；P3 的历史回放仍保持低于 P0 的回撤，但不改变 `future_returns_recorded=false` 和 Route B `blocked` 的准入结论。
 - **决定**：结果版本绑定问题已关闭；不重复搜索 CN82/CN83 相近参数，继续等待 CN14 真实前瞻封存。
 
+## 2026-12-31 增量复盘：CN83 封存边界修复
+- **事实**：`forward_cn83.target()` 原先只把信号日前的 200 个交易日传给 `cn83.plans()`；`month_end_signals()` 需要看到下一个交易日才能确认月末，导致 `20261231` 在真实封存时无法从固定计划中取出。
+- **修复**：计划构建现在传入 `sessions + days[1:]` 作为日历边界，但价格面板仍严格截止于信号日；更新 `CN83_FORWARD.lock.json`，保持源码指纹校验有效。
+- **验证**：`research.forward_cn83_test`、语法检查、`git diff --check` 和 research 全量单元测试均通过；新增回归覆盖真实 `cn83.plans()` 识别截止月末。
+- **边界**：真实封存未生成 receipt。FTShare 随后返回 HTTP 403 临时访问限制并要求等待约 21 小时；系统保持 `future_returns_recorded=false`，没有订单或未来收益写入。解除限制后只需重新运行 preflight，再运行 seal，禁止连续重试。
+
 ## 不重复研究规则
 
 1. CN82/CN83 不再搜索相近均线、动量窗口或波动窗口，除非出现新的数据、执行或可证伪机制。

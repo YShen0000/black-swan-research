@@ -28,7 +28,10 @@ class ForwardCn83Test(unittest.TestCase):
         with mock.patch.object(forward_cn83.cn83, "plans", return_value={forward_cn83.TARGET_KEY: {"20261231": expected}}) as plans:
             actual = forward_cn83.target(self.data, self.days)
         self.assertEqual(actual, expected)
-        plans.assert_called_once_with(self.sessions, self.data)
+        plans.assert_called_once_with(self.sessions + self.days[1:], self.data)
+
+    def test_target_recognizes_cutoff_month_end_with_execution_boundary(self):
+        self.assertEqual(forward_cn83.target(self.data, self.days), {})
 
     def test_rejects_extra_or_missing_execution_sessions(self):
         with self.assertRaises(ValueError):

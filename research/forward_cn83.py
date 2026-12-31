@@ -61,7 +61,7 @@ def target(data: pd.DataFrame, days: list[str]) -> dict[str, float]:
             or tuple(data.columns) != FIELDS
             or not data.index.equals(pd.MultiIndex.from_product([sessions, sorted(ETFS)]))):
         raise ValueError("CN83 data cutoff or execution calendar mismatch")
-    plans = cn83.plans(sessions, data)
+    plans = cn83.plans(sessions + days[1:], data)
     return plans[TARGET_KEY][days[0]]
 
 
