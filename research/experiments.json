@@ -1299,7 +1299,7 @@
     {
       "id": "CN77",
       "branch": "index",
-      "status": "exploration",
+      "status": "retired",
       "performance_keys": ["CN77:RP", "CN77:FIXED", "CN77:BUYHOLD"],
       "benchmark": "B:20180131",
       "route_refs": ["CN77"],
@@ -2116,8 +2116,8 @@
       "cost_scenarios": ["half", "base", "double", "delay-1", "delay-2", "delay-3"],
       "primary_baseline": "CN118 baseline with unchanged CN82/CN83 targets",
       "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
-      "decision": "Test capital-aware lot allocation without changing the signal; no performance claim is allowed.",
-      "next_action": "Compare cash and unfilled-order reductions across all capital and delay cells; only continue if both fixed thresholds pass.",
+      "decision": "Cash utilization improved, but unfilled requests did not improve; retire the allocation candidate and do not run a return backtest.",
+      "next_action": "Keep CN118 as the execution baseline; explore a different pre-registered capacity rule only if it addresses unfilled orders without changing the signal.",
       "stop_condition": "Stop if 1万 median cash does not fall by at least 10 percentage points and unfilled requests by at least 25%, or if gains are isolated to one capital/delay cell.",
       "runner": {
         "module": "research.cn119",
