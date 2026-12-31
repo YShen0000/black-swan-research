@@ -6,6 +6,7 @@ not generate signals, record future returns, submit orders, or change any gate.
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import (catalog, free_source_audit, forward_cn83, forward_status, ftshare_etf_coverage,
@@ -215,7 +216,6 @@ def audit() -> dict:
     organization_check, organization_report = _check("organization", organization.audit)
     catalog_check, catalog_report = _check("catalog", catalog.inspect)
     sources_check, sources_report = _check("sources", sources.inspect)
-    performance_check, performance_report = _check("performance_cache", performance.cache_status)
     forward_check, forward_report = _check("route_a_forward", forward_status.status_payload)
     candidate_forward_check, candidate_forward_report = _check("route_a_candidate_forward", forward_cn83.status)
     scoped_route_b_check, scoped_route_b_report = _check("route_b_scoped_audit", _route_b_scoped_summary)
@@ -229,10 +229,17 @@ def audit() -> dict:
         "route_b_ftshare_coverage", _route_b_ftshare_coverage_summary
     )
     gate_check, gate_report = _check("route_b_gate", route_b_gate.evaluate)
-    free_check, free_report = _check("free_sources", free_source_audit.audit)
-    etf_coverage_check, etf_coverage_report = _check(
-        "route_a_etf_coverage", _route_a_etf_coverage_summary
-    )
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        pending = {
+            "performance_cache": executor.submit(_check, "performance_cache", performance.cache_status),
+            "free_sources": executor.submit(_check, "free_sources", free_source_audit.audit),
+            "route_a_etf_coverage": executor.submit(
+                _check, "route_a_etf_coverage", _route_a_etf_coverage_summary
+            ),
+        }
+        performance_check, performance_report = pending["performance_cache"].result()
+        free_check, free_report = pending["free_sources"].result()
+        etf_coverage_check, etf_coverage_report = pending["route_a_etf_coverage"].result()
 
     operational = [organization_check, catalog_check, sources_check, performance_check, forward_check,
                    candidate_forward_check, scoped_route_b_check, ftshare_contract_check,
