@@ -74,6 +74,11 @@
 - **修复**：`route_b_ftshare_coverage.py` 现在单独统计可选的 `fundamental_events` 证据，并把全表覆盖与固定样本覆盖分开；没有把它写入身份映射或收益输入。
 - **决定**：这条数据源只改善证据审计，不解除 Route B；仍缺经济证券连续性、历史公告可见性和个人持有人权益闭环，不重复启动股票因子/Barra/优化器回测。
 
+## 2026-12-31 增量复盘：健康合同接入 FTShare 证据
+- **事实**：`research/health.py` 现在聚合 `route_b_ftshare_coverage/summary.json`，统一暴露全表行数、显式 `available_at` 行数、固定样本覆盖、映射准入和 Route B 决策；当前固定样本 `available_at_rows=0`、`mapping_allowed=false`、`route_b_admission=false`。
+- **验证**：定向测试 `6` 项、research 全量测试通过，`git diff --check` 通过；健康聚合只读，不会把诊断证据误变成策略输入。
+- **决定**：系统健康 `ready` 与 Route B 策略准入继续分离；在身份连续性、历史可见时间和公司行为/持有人权益闭环补齐前，禁止运行股票收益、Barra、MVO、HRP、HERC、Swan Beta 或 ML 正式回测。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。

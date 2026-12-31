@@ -57,6 +57,7 @@
 - 本轮真实封存没有绕过 FTShare 限流：最近一次请求收到 HTTP 403 和 `retry_after_seconds`，因此没有生成 receipt，也没有记录未来收益。解除限制后按“单次 preflight → seal”运行，避免重复请求造成额外限流。
 - 性能路径完成一次低风险优化：`performance.sources()` 现在复用当前进程内的文件哈希，仍以文件元数据变化作为失效条件；新增回归后全量 `381` 项测试通过。后续只有在测量证明 JSON 校验或重放占主要耗时后，才继续优化，避免用复杂缓存掩盖证据校验。
 - FTShare catalog 补查发现 `fundamental_events` 有显式 `available_at`，但该字段只覆盖 `2026-10-12` 之后，且固定身份样本没有对应行；因此它只能进入证据层，不能替代身份连续性、公告可见时间或持有人权益。Route B 继续 `blocked`，不重复运行股票收益实验。
+- 健康合同已接入 `route_b_ftshare_coverage/summary.json`，Dashboard 可以同时显示“FTShare 有证据”和“Route B 仍不准入”，避免把系统 `ready` 误读为股票研究可用。定向 `6` 项和 research 全量测试通过；下一步仍是补身份/权益/历史可见性最小证据，不扩大模型实验。
 
 ## 3. 系统总架构
 

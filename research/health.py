@@ -138,6 +138,35 @@ def _route_b_holder_contract_summary() -> dict:
     }
 
 
+def _route_b_ftshare_coverage_summary() -> dict:
+    path = ROOT / "route_b_ftshare_coverage" / "summary.json"
+    if not path.is_file():
+        return {"status": "missing", "path": str(path)}
+    try:
+        report = json.loads(path.read_text(encoding="utf8"))
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
+        return {"status": "invalid", "path": str(path), "error": f"{type(error).__name__}: {error}"}
+    required = {"version", "sample_pairs", "available_at_rows", "fundamental_events_global",
+                "fundamental_codes_with_rows", "mapping_allowed", "route_b_admission", "decision"}
+    missing = sorted(required - set(report))
+    if missing:
+        return {"status": "invalid", "path": str(path), "error": f"missing fields: {missing}"}
+    global_fundamental = report["fundamental_events_global"]
+    return {
+        "status": "ready",
+        "path": str(path),
+        "version": report["version"],
+        "sample_pairs": int(report["sample_pairs"]),
+        "available_at_rows": int(report["available_at_rows"]),
+        "fundamental_events_rows": int(global_fundamental.get("rows", 0)),
+        "fundamental_available_at_rows": int(global_fundamental.get("available_at_rows", 0)),
+        "fundamental_codes_with_rows": int(report["fundamental_codes_with_rows"]),
+        "mapping_allowed": bool(report["mapping_allowed"]),
+        "route_b_admission": bool(report["route_b_admission"]),
+        "decision": report["decision"],
+    }
+
+
 def _route_a_etf_coverage_summary() -> dict:
     try:
         catalog_report = ftshare_etf_coverage.audit()
@@ -196,6 +225,9 @@ def audit() -> dict:
     holder_contract_check, holder_contract_report = _check(
         "route_b_holder_contract", _route_b_holder_contract_summary
     )
+    ftshare_coverage_check, ftshare_coverage_report = _check(
+        "route_b_ftshare_coverage", _route_b_ftshare_coverage_summary
+    )
     gate_check, gate_report = _check("route_b_gate", route_b_gate.evaluate)
     free_check, free_report = _check("free_sources", free_source_audit.audit)
     etf_coverage_check, etf_coverage_report = _check(
@@ -204,7 +236,7 @@ def audit() -> dict:
 
     operational = [organization_check, catalog_check, sources_check, performance_check, forward_check,
                    candidate_forward_check, scoped_route_b_check, ftshare_contract_check,
-                   holder_contract_check, gate_check, free_check, etf_coverage_check]
+                   holder_contract_check, ftshare_coverage_check, gate_check, free_check, etf_coverage_check]
     status = "ready" if all(item["status"] == "ok" for item in operational) else "degraded"
 
     checks = {
@@ -297,6 +329,18 @@ def audit() -> dict:
             "holder_entitlement_proven": (holder_contract_report or {}).get("holder_entitlement_proven", False),
             "admission": (holder_contract_report or {}).get("admission", False),
             "decision": (holder_contract_report or {}).get("decision"),
+        },
+        "route_b_ftshare_coverage": {
+            **ftshare_coverage_check,
+            "version": (ftshare_coverage_report or {}).get("version"),
+            "sample_pairs": (ftshare_coverage_report or {}).get("sample_pairs", 0),
+            "available_at_rows": (ftshare_coverage_report or {}).get("available_at_rows", 0),
+            "fundamental_events_rows": (ftshare_coverage_report or {}).get("fundamental_events_rows", 0),
+            "fundamental_available_at_rows": (ftshare_coverage_report or {}).get("fundamental_available_at_rows", 0),
+            "fundamental_codes_with_rows": (ftshare_coverage_report or {}).get("fundamental_codes_with_rows", 0),
+            "mapping_allowed": (ftshare_coverage_report or {}).get("mapping_allowed", False),
+            "route_b_admission": (ftshare_coverage_report or {}).get("route_b_admission", False),
+            "decision": (ftshare_coverage_report or {}).get("decision"),
         },
         "free_sources": {
             **free_check,

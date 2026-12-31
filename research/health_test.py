@@ -30,6 +30,10 @@ class HealthTest(unittest.TestCase):
         self.assertIn("route_b_holder_contract", report["checks"])
         self.assertFalse(report["checks"]["route_b_holder_contract"]["holder_entitlement_proven"])
         self.assertFalse(report["checks"]["route_b_holder_contract"]["admission"])
+        self.assertIn("route_b_ftshare_coverage", report["checks"])
+        self.assertEqual(report["checks"]["route_b_ftshare_coverage"]["version"], "route-b-ftshare-coverage-v2")
+        self.assertFalse(report["checks"]["route_b_ftshare_coverage"]["mapping_allowed"])
+        self.assertFalse(report["checks"]["route_b_ftshare_coverage"]["route_b_admission"])
         self.assertIn("factor_input_audit", report["checks"])
         self.assertIn("quark_semantic_status", report["checks"]["free_sources"])
         contract = report["checks"]["factor_input_audit"]["evaluation_contract"]
