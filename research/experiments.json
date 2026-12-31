@@ -1417,7 +1417,7 @@
       "result_file": "research/CN82.md",
       "depends_on": ["CN81"],
       "data_snapshot": "FTShare accepted ETF snapshot through 2026-12-15; fixed unlevered 60-session volatility budget",
-      "source_commit": "working-tree",
+      "source_commit": "7bcf3f0",
       "development_end": "2026-12-24",
       "evaluation_window": "2018-01-31 through 2026-12-15; development only",
       "capital_profiles": ["10000", "100000", "1000000"],
@@ -1426,7 +1426,20 @@
       "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
       "decision": "固定12%波动目标和60日窗口在10万/100万档略优于等权，但1万档受整手约束反而更差；百万档约5.95%年化、19.60%最大回撤。优势小，暂列候选而非正式策略。",
       "next_action": "不采用1万档；其余资金档进入前瞻纸面观察，不搜索新的目标波动率或窗口。",
-      "stop_condition": "Do not search the 60-session window or 12% target, add leverage, or promote the small historical advantage without a prospective observation."
+      "stop_condition": "Do not search the 60-session window or 12% target, add leverage, or promote the small historical advantage without a prospective observation.",
+      "runner": {
+        "module": "research.cn82",
+        "args": ["--output", "{run_dir}/cn82_etf_vol.csv"],
+        "outputs": ["{run_dir}/cn82_etf_vol.csv", "{run_dir}/cn82_etf_vol.json"],
+        "data_files": [
+          "research/output/cache/20261215/cn01.json",
+          "research/output/cache/20261215/cn01.parquet",
+          "research/output/cache/20261215/recent_halts.json",
+          "research/output/cache/20261215/limits.parquet"
+        ],
+        "required_gates": ["data", "temporal", "execution", "capital"],
+        "timeout_seconds": 1800
+      }
     },
     {
       "id": "CN83",

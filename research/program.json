@@ -608,6 +608,11 @@
       "date": "2026-12-31",
       "change": "为 Dashboard /api/state 增加启动时只读状态快照和控制面 fingerprint 缓存。",
       "decision": "真实 HTTP 首次与重复请求约从2.6秒降至0.01秒；控制面变化自动标记 stale 并要求重启，不缓存信号、未来收益、FTShare 请求或订单。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "将 Route A 主候选 CN82 接入固定 experiment_runner，绑定源码、冻结输入和隔离输出。",
+      "decision": "CN82 现在可以生成不可变审计 receipt；robustness Gate 仍未通过，因此不会自动晋级、进入前瞻收益或改变策略展示。"
     }
   ]
 }
