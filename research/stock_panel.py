@@ -49,9 +49,11 @@ def pool_for_day(day: str, manifest: dict) -> frozenset[str]:
 
 
 def eligible(panel: pd.DataFrame, day: str, manifest: dict) -> pd.DataFrame:
-    if day not in panel.index.get_level_values("day"):
+    try:
+        rows = panel.loc[day].copy()
+    except KeyError:
         raise ValueError(f"no panel rows for {day}")
-    rows = panel.loc[day].copy()
+
     pool = pool_for_day(day, manifest)
     keep = (rows.index.isin(pool) & ~rows.st.astype(bool) & ~rows.suspended.astype(bool) &
             rows.close.gt(0) & rows.turnover.gt(0))

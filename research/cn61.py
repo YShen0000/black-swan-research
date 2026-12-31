@@ -78,9 +78,10 @@ def _same_plan(left: dict[str, float] | None, right: dict[str, float] | None) ->
 
 
 def future_perturbation_check(panel: pd.DataFrame, manifest: dict, etf_panel: pd.DataFrame,
-                              cutoff: str = "20241231") -> dict:
+                              cutoff: str = "20241231", original: dict | None = None) -> dict:
     """Verify that changing post-cutoff prices cannot change earlier targets."""
-    original, _, _ = build_cn61_plans(panel, manifest, etf_panel)
+    if original is None:
+        original, _, _ = build_cn61_plans(panel, manifest, etf_panel)
     changed_panel = panel.copy()
     future = changed_panel.index.get_level_values("day") > cutoff
     for column in ("close", "turnover", "adj_factor"):
@@ -162,7 +163,7 @@ def run(*, rights=(), inputs=load_execution_inputs, ledger_log=None) -> tuple[pd
     calendar, etf_panel, _, _, _ = lab.load()
     plans, selections, trend = build_cn61_plans(panel, manifest, etf_panel)
     action_gaps = held_action_gaps(panel, manifest, plans, rights)
-    checks = future_perturbation_check(panel, manifest, etf_panel)
+    checks = future_perturbation_check(panel, manifest, etf_panel, original=plans)
     lapsed = {(issue.ex_day, issue.symbol): issue.validate(bars, calendar) for issue in rights}
     unresolved = [row for row in action_gaps.itertuples() if (row.event_day, row.symbol) not in lapsed]
     if unresolved:

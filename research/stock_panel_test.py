@@ -26,6 +26,10 @@ class StockPanelTest(unittest.TestCase):
         result = eligible(self.panel, "20261215", self.manifest)
         self.assertEqual(list(result.index), ["600000.SH"])
 
+    def test_missing_day_keeps_explicit_validation_error(self):
+        with self.assertRaisesRegex(ValueError, "no panel rows for 20261216"):
+            eligible(self.panel, "20261216", self.manifest)
+
 
 if __name__ == "__main__":
     unittest.main()
