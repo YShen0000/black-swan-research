@@ -41,6 +41,12 @@
 - `CN116`：审计六张 FTShare 外部证据表的 `available_at`；当前没有显式字段，Route B 继续 blocked。
 - `INDEX_VOLUME`：宽基放量共振代理，不等于国家队事实。
 
+## 2026-12-31 增量复盘：性能缓存与 Dashboard 曲线
+- **事实**：`cn83.py` 的暖机边界修复使旧性能缓存的源码 hash 失配；原有 `9` 个缓存全部被 `cache_status` 正确拒绝。
+- **修复**：运行 `python3 -m research.performance`，用当前源码和冻结本地输入重建 `1万/10万/100万 × base/stress/delay`，`9/9` 通过 `cache_status` 和 `read`。
+- **结果**：Dashboard `performance.coverage()` 恢复 `19` 条有效策略曲线；P3 的历史回放仍保持低于 P0 的回撤，但不改变 `future_returns_recorded=false` 和 Route B `blocked` 的准入结论。
+- **决定**：结果版本绑定问题已关闭；不重复搜索 CN82/CN83 相近参数，继续等待 CN14 真实前瞻封存。
+
 ## 不重复研究规则
 
 1. CN82/CN83 不再搜索相近均线、动量窗口或波动窗口，除非出现新的数据、执行或可证伪机制。
