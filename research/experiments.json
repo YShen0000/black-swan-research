@@ -1387,7 +1387,7 @@
     {
       "id": "CN81",
       "branch": "index",
-      "status": "exploration",
+      "status": "audited",
       "performance_keys": ["CN81:MARKET_BRAKE", "CN81:EQ6_CONTROL"],
       "benchmark": "B:20180131",
       "route_refs": ["CN81"],
@@ -2136,7 +2136,7 @@
     {
       "id": "CN120",
       "branch": "index",
-      "status": "exploration",
+      "status": "audited",
       "performance_keys": [],
       "benchmark": "execution-only",
       "route_refs": ["CN120"],
@@ -2151,9 +2151,9 @@
       "cost_scenarios": ["half", "base", "double", "delay-1", "delay-2", "delay-3"],
       "primary_baseline": "CN118 single-submission execution with unchanged CN82/CN83 targets",
       "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
-      "decision": "Compare fixed multi-session retry horizons without changing signals; do not infer return or strategy admission.",
-      "next_action": "Run the registered receipt and compare fill rate, unfilled attempts, cash and rejection reasons across every capital/cost/delay cell.",
-      "stop_condition": "Retire if improvement is not cross-cell stable, if the horizon is selected after results, or if any lot, limit, cash, temporal or reconciliation invariant fails.",
+      "decision": "Average final target-gap lots improve with fixed retries, but symbol-level and signal-level results are mixed; retain as an execution-component candidate only, with no return or strategy admission.",
+      "next_action": "Observe the fixed retry rule in the paper-account execution path and review the added fee/cell-level trade-off before any performance backtest.",
+      "stop_condition": "Retire if forward execution does not reproduce the aggregate improvement, if fees are unacceptable, if the horizon is chosen after results, or if any lot, limit, cash, temporal or reconciliation invariant fails.",
       "runner": {
         "module": "research.cn120",
         "args": ["--output", "{run_dir}"],

@@ -6,7 +6,7 @@
 
 最新阶段复盘 / 最新校验附录：[`REVIEW_2026-12-31.md`](REVIEW_2026-12-31.md)；历史校验附录：[`REVIEW_2026-12-25.md`](REVIEW_2026-12-25.md)、[`REVIEW_2026-12-26.md`](REVIEW_2026-12-26.md)。复盘记录当前代码、工作台状态和研究结论；它们都不替代各个实验的原始复盘。Route A 当前候选选择见[`ROUTE_A_SELECTION.md`](ROUTE_A_SELECTION.md)。
 
-当前控制面快照：`9` 个分支、`146` 个路线节点、`86` 个实验；最近登记 `CN119`，已同步到 Dashboard 和健康检查。实验执行边界见[`EXPERIMENT_RUNNER.md`](EXPERIMENT_RUNNER.md)；CN117 是首个带 runner 声明的执行审计实验。
+当前控制面快照：`9` 个分支、`147` 个路线节点、`87` 个实验；最近登记 `CN120`，已同步到 Dashboard 和健康检查。实验执行边界见[`EXPERIMENT_RUNNER.md`](EXPERIMENT_RUNNER.md)；CN117 是首个带 runner 声明的执行审计实验。
 
 控制面新鲜度：首页 `/api/state` 返回控制面哈希、载入时间和 `stale`；修改路线图、实验登记或外部组件说明后，必须重启工作台，过期时禁止新实验提交和复算。
 
