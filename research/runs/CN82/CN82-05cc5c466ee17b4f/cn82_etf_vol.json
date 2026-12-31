@@ -1,0 +1,30 @@
+{
+  "version": "CN82-v1",
+  "snapshot": {
+    "cn01.json": "0b1912b093db165cafb3acf5dcd423e40255eb7ae8a9fd2d0a9198c2cb976ac0",
+    "cn01.parquet": "1d8499bd5bf49ce122ab7864283b7998f802464c5b5d228e6c124968cf217dfb",
+    "recent_halts.json": "ff1706e345745a0aac9788d9c7d4f99785d672a998d644c347d2aafa2cbfd0d8",
+    "limits.parquet": "d8295c48c7adc6dd108bbaaf56012769a926a771dd444bfe8844e0c0bb790b86"
+  },
+  "assets": [
+    "510300.SH",
+    "510500.SH",
+    "159915.SZ",
+    "510880.SH",
+    "511010.SH",
+    "518880.SH"
+  ],
+  "variants": {
+    "CN82:VOL12_60": "six-ETF equal weight scaled by min(1, 12% / annualized 60-session realized volatility), no leverage",
+    "CN82:EQ6_CONTROL": "six-ETF equal weight monthly control"
+  },
+  "scenarios": [
+    "base",
+    "stress",
+    "delay"
+  ],
+  "future_data_check": "Signals use adjusted prices through the completed signal month only; execution is the next trading session.",
+  "non_covid_check": "The report includes early/late/ex2020 segments and predefined crisis windows; no COVID-specific parameter or search is used.",
+  "decision": "diagnostic only; fixed unlevered volatility budget, no parameter search or live admission",
+  "csv_sha256": "d960f8cf7c657fecfec293e7371951e18dc8516f1dc9cadac79d6148cbf77217"
+}

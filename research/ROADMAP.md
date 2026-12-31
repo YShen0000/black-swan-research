@@ -235,6 +235,10 @@
 - **决定**：新 canonical receipt 为 `research/runs/CN117/CN117-5d55b89743de8705/run_manifest.json`，manifest SHA-256 为 `5869b16e26a60fdd4e99328f6dff140e52ed817916282f735acb0e3035123e7b`；旧 receipts 全部保留。
 - **边界**：输出与前一 receipt 的订单、报告和哈希一致；仍是 execution-only，`future_returns_recorded=false`、`promoted=false`，没有收益或上线结论。
 
+## 2026-12-31 增量复盘：CN82 execution receipt
+- **事实**：CN82 在当前 runner release `aea745dc583358458a8b877f21a7cd9c51a76fe0` 下完成并通过 verify；receipt 为 `research/runs/CN82/CN82-05cc5c466ee17b4f/run_manifest.json`，manifest SHA-256 为 `4d0a5c72f8c3b7523373f2312c454be1fab494f22b6fd866aced65a0066c2037`。
+- **边界**：这是预注册的 ETF 执行审计，不是新收益回测；CN82 原有候选结论不变，`future_returns_recorded=false`、`promoted=false`。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。

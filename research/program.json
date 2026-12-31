@@ -658,6 +658,11 @@
       "date": "2026-12-31",
       "change": "白名单修复后将 CN82/CN117/CN118/CN120 pin 到 release 308b59d331823cfdd44288761b668fdcdf0e7bb1，并重跑 CN117。",
       "decision": "CN117-5d55b89743de8705 通过 verify 并成为 canonical，manifest SHA-256 为 5869b16e26a60fdd4e99328f6dff140e52ed817916282f735acb0e3035123e7b；旧 receipt 保留，结果仍为 execution-only。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "按依赖顺序补齐 CN82 execution-only receipt。",
+      "decision": "CN82-05cc5c466ee17b4f 通过 verify，manifest SHA-256 为 4d0a5c72f8c3b7523373f2312c454be1fab494f22b6fd866aced65a0066c2037；只补执行证据，不改变候选状态或生成收益结论。"
     }
   ]
 }
