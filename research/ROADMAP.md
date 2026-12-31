@@ -273,6 +273,10 @@
 - **事实**：runner 代码修复后，CN82 按新 pin `0188582348976f436fbd3bc4eaa598d96765778f` 重新执行并通过 verify；新 receipt 为 `research/runs/CN82/CN82-52fe22a01c3fae5a/run_manifest.json`，manifest SHA-256 为 `4fd23fee3cdd73f5e2002026a2058524645ad7bf86b4a1fb980825ce30c4e6ee`。
 - **边界**：订单和报告用于同一冻结 ETF 执行审计，旧 receipt 不删除；仍不生成收益、alpha 或上线结论。
 
+## 2026-12-31 增量复盘：CN117 新 runner receipt
+- **事实**：CN117 按 runner pin `0188582348976f436fbd3bc4eaa598d96765778f` 重新执行并通过 verify；新 receipt 为 `research/runs/CN117/CN117-f8561c9a3ba701e3/run_manifest.json`，manifest SHA-256 为 `727cdc25b665b7996557c49520bd627d9df74eee14b3e7d53e699eeee112a326`。
+- **边界**：三档资金执行输出与既有冻结快照一致；旧 receipt 保留，仍是 execution-only，不生成未来收益或上线结论。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。

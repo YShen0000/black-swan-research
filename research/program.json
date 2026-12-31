@@ -698,6 +698,11 @@
       "date": "2026-12-31",
       "change": "新 runner release 后重跑 CN82 execution audit。",
       "decision": "CN82-52fe22a01c3fae5a 通过 verify，manifest SHA-256 为 4fd23fee3cdd73f5e2002026a2058524645ad7bf86b4a1fb980825ce30c4e6ee；旧 receipt 保留，结果仍是 execution-only。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "新 runner release 后重跑 CN117 execution audit。",
+      "decision": "CN117-f8561c9a3ba701e3 通过 verify，manifest SHA-256 为 727cdc25b665b7996557c49520bd627d9df74eee14b3e7d53e699eeee112a326；旧 receipt 保留，结果仍是 execution-only。"
     }
   ]
 }
