@@ -673,6 +673,11 @@
       "date": "2026-12-31",
       "change": "按 CN118 依赖补齐 CN120 retry execution receipt。",
       "decision": "CN120-68a1b92fb34e9783 通过 verify；retry-3 降低平均 final gap 但增加费用，结果仍只用于执行组件审计，不生成收益或上线结论。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "对隔离 Dashboard 和 receipt 存储做性能基线复测。",
+      "decision": "主要 API 均在约 0.4–12.1ms；现有快照与缓存足够，历史 receipt 约 232MB 但按审计约束保留，不做未经验证的存储或运行时改造。"
     }
   ]
 }

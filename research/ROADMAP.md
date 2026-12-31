@@ -249,6 +249,11 @@
 - **诊断**：retry-3 相比 retry-0 的平均 final gap 从 `37.78` 降至 `15.18` lots，平均 fill rate 从 `94.70%` 升至 `96.26%`，平均 fees 从 `215.91` 升至 `240.92`；效果是执行成本换完成度。
 - **边界**：CN120 仍是 execution-only 组件审计，不产生收益、alpha 或上线结论。
 
+## 2026-12-31 增量复盘：工作台性能基线
+- **实测**：隔离 Dashboard `8877` 在当前快照下 `/api/state` 约 `0.9ms`、`/api/organization` 约 `0.4ms`、`/api/experiment-plan` 约 `0.5ms`、`/api/roadmap` 约 `1.2ms`、`/api/health` 约 `12.1ms`；state payload 约 `583KB`，roadmap payload 约 `160KB`。
+- **结论**：启动快照、性能缓存和控制面 fingerprint 已把动态请求从研究计算中隔离；当前没有足够证据继续改运行时路径。
+- **边界**：`research/runs` 约 `232MB`，主要是不可删除的历史 execution receipt；不为追求体积而压缩、覆盖或删除证据。后续若要优化存储，必须另立兼容格式和完整性迁移方案。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。
