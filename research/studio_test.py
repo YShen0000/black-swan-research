@@ -42,6 +42,12 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn("api('/api/research-runs')", html)
         self.assertIn('不代表策略表现', html)
 
+    def test_dashboard_links_external_source_decisions(self):
+        studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
+        self.assertIn("'/external-sources': HERE/'EXTERNAL_SOURCES.md'", studio)
+        self.assertIn('href="/external-sources"', html)
+
     def test_overview_chart_has_scoped_cursor_and_guide(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
         self.assertIn('id="overviewCursor"', html)

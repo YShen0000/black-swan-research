@@ -1081,6 +1081,7 @@ def main():
                        '/review/latest': reviews[-1],
                        '/program': HERE/'PROGRAM.md',
                        '/roadmap': HERE/'ROADMAP.md',
+                       '/external-sources': HERE/'EXTERNAL_SOURCES.md',
                        '/plans/CN51-sensitivity': HERE/'CN51-sensitivity-plan.md',
                        '/paper-etf': HERE/'PAPER_ETF.md', '/paper-index': HERE/'PAPER_INDEX.md',
                        '/index-events': HERE/'INDEX_EVENTS.md', '/docs/FACTOR_DATA': HERE/'FACTOR_DATA.md',
