@@ -19,6 +19,17 @@ class PerformanceTest(TestCase):
             {'CN75:R1', 'CN76:EQ25', 'CN76:EQ50', 'CN76:EQ75', 'CN76:GATE50'},
         )
 
+    def test_sources_reuses_hashes_until_file_metadata_changes(self):
+        performance._SOURCE_SIGNATURE = None
+        performance._SOURCE_HASHES = None
+        with mock.patch.object(performance, 'digest', wraps=performance.digest) as digest:
+            first = performance.sources()
+            calls = digest.call_count
+            second = performance.sources()
+        self.assertEqual(first, second)
+        self.assertGreater(calls, 0)
+        self.assertEqual(digest.call_count, calls)
+
     def test_daily_path_includes_opening_cash_and_intermediate_loss(self):
         row = performance.account(self.days, 100, self.daily)
         self.assertEqual(row['nav'], [1, 1.2, .9, 1.1])

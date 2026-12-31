@@ -76,6 +76,8 @@ STRATEGIES = {
 }
 
 RESULT_SCHEMA_VERSION = 1
+_SOURCE_SIGNATURE = None
+_SOURCE_HASHES = None
 
 
 def coverage(registry):
@@ -267,7 +269,12 @@ def sources():
         'performance', 'lab', 'execution', 'pool_backtest', 'etf_frequency', 'etf_pools', 'index_track',
         'index_support', 'index_volume', 'cn61', 'cn65', 'cn68', 'cn75', 'cn76', 'cn77', 'cn78', 'cn79', 'cn80', 'cn81', 'cn82', 'cn83', 'cn84', 'price_factor_backtest', 'stock_universe',
         'price_factor_audit', 'stock_panel', 'model', 'run', 'forward', 'freeze', 'validation', 'state_rules'))
-    return {path.name: digest(path) for path in files}
+    signature = tuple((str(path), path.stat().st_mtime_ns, path.stat().st_size) for path in files)
+    global _SOURCE_SIGNATURE, _SOURCE_HASHES
+    if signature != _SOURCE_SIGNATURE:
+        _SOURCE_HASHES = {path.name: digest(path) for path in files}
+        _SOURCE_SIGNATURE = signature
+    return dict(_SOURCE_HASHES)
 
 
 def cache_status():
