@@ -8,6 +8,19 @@ from . import cycle
 
 
 class CycleTest(unittest.TestCase):
+    class Response:
+        def __init__(self, payload):
+            self.payload = payload
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps(self.payload).encode("utf-8")
+
     def test_waiting_preflight_does_not_recommend_seal(self):
         actions = cycle.next_actions(
             {"status": "ready", "checks": {"route_b_gate": {"allowed": False}}},
@@ -41,6 +54,32 @@ class CycleTest(unittest.TestCase):
             {"status": "unreachable"},
         )
         self.assertTrue(any("启动 python3 -m research.studio" in item for item in actions))
+
+    def test_stale_dashboard_is_actionable(self):
+        actions = cycle.next_actions(
+            {"status": "ready", "checks": {"route_b_gate": {"allowed": False}}},
+            {"status": "wait"},
+            {"status": "wait"},
+            {"status": "stale"},
+        )
+        self.assertTrue(any("控制面已过期" in item for item in actions))
+
+    def test_dashboard_health_without_control_plane_is_stale(self):
+        with patch.object(cycle.urllib.request, "urlopen", return_value=self.Response({"status": "ready"})):
+            report = cycle._dashboard_health("http://127.0.0.1:8876")
+        self.assertEqual(report["status"], "stale")
+
+    def test_dashboard_health_reports_current_control_plane(self):
+        payload = {
+            "status": "ready",
+            "checks": {"route_b_gate": {"allowed": False}},
+            "future_returns_recorded": False,
+            "control_plane": {"stale": False, "loaded_hash": "abc"},
+        }
+        with patch.object(cycle.urllib.request, "urlopen", return_value=self.Response(payload)):
+            report = cycle._dashboard_health("http://127.0.0.1:8876")
+        self.assertEqual(report["status"], "ready")
+        self.assertFalse(report["control_plane"]["stale"])
 
     def test_invalid_run_manifest_is_actionable(self):
         actions = cycle.next_actions(

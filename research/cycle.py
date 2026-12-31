@@ -48,10 +48,28 @@ def _dashboard_health(url: str) -> dict[str, Any]:
     try:
         with urllib.request.urlopen(endpoint, timeout=3) as response:
             report = json.loads(response.read().decode("utf-8"))
+        control_plane = report.get("control_plane")
+        if not isinstance(control_plane, dict):
+            return {
+                "status": "stale",
+                "http_status": 200,
+                "endpoint": endpoint,
+                "error": "Dashboard 未提供控制面新鲜度，不能确认其对应当前代码",
+            }
+        if control_plane.get("stale"):
+            return {
+                "status": "stale",
+                "http_status": 200,
+                "endpoint": endpoint,
+                "control_plane": control_plane,
+                "route_b_allowed": report.get("checks", {}).get("route_b_gate", {}).get("allowed"),
+                "future_returns_recorded": report.get("future_returns_recorded"),
+            }
         return {
             "status": report.get("status", "unknown"),
             "http_status": 200,
             "endpoint": endpoint,
+            "control_plane": control_plane,
             "route_b_allowed": report.get("checks", {}).get("route_b_gate", {}).get("allowed"),
             "future_returns_recorded": report.get("future_returns_recorded"),
         }
@@ -81,7 +99,9 @@ def next_actions(
     actions: list[str] = []
     if health.get("status") != "ready":
         actions.append("先修复 research.health，再运行任何研究流程。")
-    if dashboard and dashboard.get("status") != "ready":
+    if dashboard and dashboard.get("status") == "stale":
+        actions.append("Dashboard 控制面已过期或未提供新鲜度，请重启 python3 -m research.studio 后再复核。")
+    elif dashboard and dashboard.get("status") != "ready":
         actions.append("启动 python3 -m research.studio，再复核 Dashboard health。")
     if runs and any(row.get("status") == "invalid" for row in runs.get("runs", [])):
         actions.append("先修复无效的 experiment run manifest；无效产物不得进入 Dashboard 或晋级。")

@@ -742,7 +742,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == '/api/route-b-gate':
             return self.send(self.server.route_b_gate)
         if self.path == '/api/health':
-            return self.send(self.server.health)
+            return self.send({**self.server.health, 'control_plane': control_plane_status(self.server)})
         if self.path == '/api/factor-input-audit':
             return self.send(self.server.factor_input_audit)
         if self.path == '/api/organization':
