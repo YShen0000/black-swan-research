@@ -2097,6 +2097,41 @@
         "required_gates": ["data", "temporal", "execution", "capital"],
         "timeout_seconds": 1800
       }
+    },
+    {
+      "id": "CN119",
+      "branch": "index",
+      "status": "exploration",
+      "performance_keys": [],
+      "benchmark": "execution-only",
+      "route_refs": ["CN119"],
+      "plan_file": "research/CN119-plan.md",
+      "result_file": "research/CN119.md",
+      "depends_on": ["CN118"],
+      "data_snapshot": "Frozen FTShare ETF snapshot 2026-12-15 with cn01, halts and limits hashes",
+      "source_commit": "5ef9080",
+      "development_end": "2026-12-15",
+      "evaluation_window": "CN118 full execution grid; feasibility only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["half", "base", "double", "delay-1", "delay-2", "delay-3"],
+      "primary_baseline": "CN118 baseline with unchanged CN82/CN83 targets",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "Test capital-aware lot allocation without changing the signal; no performance claim is allowed.",
+      "next_action": "Compare cash and unfilled-order reductions across all capital and delay cells; only continue if both fixed thresholds pass.",
+      "stop_condition": "Stop if 1万 median cash does not fall by at least 10 percentage points and unfilled requests by at least 25%, or if gains are isolated to one capital/delay cell.",
+      "runner": {
+        "module": "research.cn119",
+        "args": ["--output", "{run_dir}"],
+        "outputs": ["{run_dir}/orders.csv", "{run_dir}/report.json"],
+        "data_files": [
+          "research/output/cache/20261215/cn01.json",
+          "research/output/cache/20261215/cn01.parquet",
+          "research/output/cache/20261215/recent_halts.json",
+          "research/output/cache/20261215/limits.parquet"
+        ],
+        "required_gates": ["data", "temporal", "execution", "capital"],
+        "timeout_seconds": 1800
+      }
     }
   ]
 }
