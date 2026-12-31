@@ -2109,7 +2109,7 @@
       "result_file": "research/CN119.md",
       "depends_on": ["CN118"],
       "data_snapshot": "Frozen FTShare ETF snapshot 2026-12-15 with cn01, halts and limits hashes",
-      "source_commit": "5ef9080",
+      "source_commit": "fa982ea",
       "development_end": "2026-12-15",
       "evaluation_window": "CN118 full execution grid; feasibility only",
       "capital_profiles": ["10000", "100000", "1000000"],
