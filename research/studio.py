@@ -1,5 +1,6 @@
 """Loopback-only research studio. No shell, broker, download or forward-record operations."""
 import argparse
+import gzip
 import hashlib
 import json
 import math
@@ -633,13 +634,26 @@ def submit(payload):
     return job
 
 
+def _response_body(content, kind, accept_encoding):
+    if (kind == 'application/json' and 'gzip' in (accept_encoding or '').lower()
+            and len(content) >= 8192):
+        compressed = gzip.compress(content, compresslevel=1, mtime=0)
+        if len(compressed) < len(content):
+            return compressed, True
+    return content, False
+
+
 class Handler(BaseHTTPRequestHandler):
     def send(self, content, kind='application/json', code=200):
         if not isinstance(content, bytes):
             content = json.dumps(_json_safe(content), ensure_ascii=False, allow_nan=False).encode()
+        content, compressed = _response_body(content, kind, self.headers.get('Accept-Encoding'))
         self.send_response(code)
         self.send_header('Content-Type', kind+'; charset=utf-8')
         self.send_header('Content-Length', str(len(content)))
+        if compressed:
+            self.send_header('Content-Encoding', 'gzip')
+            self.send_header('Vary', 'Accept-Encoding')
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")

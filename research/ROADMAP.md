@@ -79,6 +79,11 @@
 - **修复**：健康审计统一并行执行只读检查；性能构建在原子替换 `9` 个账户文件后写入 `status.json`，索引同时绑定源码哈希、账户文件 inode、修改时间和大小。索引失效时自动回退到原有完整 `read()` 校验。
 - **验证**：`performance.cache_status()` 冷调用约 `1.2s → 0.23s`；健康审计在连续五次冷进程中约 `1.03–1.07s`，均返回 `ready`；新增缓存索引失效回归测试，未改变 `read()` 的 checksum、来源哈希、本金/情景校验。
 - **决定**：这是只读审计路径优化，不改变策略、数据、净值或 Gate；不允许把 `status.json` 单独视为净值正确性证明，完整 `read()` 仍是策略结果合同的最终校验。
+## 2026-12-31 增量复盘：Dashboard 大响应压缩
+- **事实**：策略结果合同包含逐日净值曲线，单个 `10000/base` JSON 约 `3.73MB`；本地 Dashboard 未协商压缩时响应传输和序列化占用明显高于其他接口。
+- **修复**：`research.studio.Handler` 对明确声明 `Accept-Encoding: gzip` 且超过 `8KB` 的 JSON 响应使用 deterministic gzip level 1；未声明压缩、HTML/CSV 和小响应保持原样，并设置 `Content-Encoding` 与 `Vary`。
+- **验证**：真实 HTTP 请求的策略结果响应约 `3.73MB → 1.10MB`，耗时约 `212ms → 126ms`；解压后仍为 `strategy-results-v1`、`53` 条记录，新增协商边界回归测试。
+- **决定**：只优化 Dashboard 传输，不改变结果合同、净值、数据时点或研究准入；压缩失败不会被当作策略或数据失败。
 
 ## 2026-12-31 增量复盘：FTShare 点时证据补查
 - **事实**：本机 catalog 的 `fundamental_events` 有 `432,880` 条记录，显式 `available_at` 从 `2026-10-12` 到 `2026-12-31`；但固定 10 对旧/新代码样本没有对应财务事件行，样本 `available_at_rows=0`。

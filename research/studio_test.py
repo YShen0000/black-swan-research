@@ -1,3 +1,4 @@
+import gzip
 import hashlib
 import json
 import re
@@ -11,8 +12,20 @@ from . import forward_status, studio as studio_module
 from .studio import (capital_adaptive_diagnostic, candidate_etf_diagnostic, paper_index_targets,
                      paper_targets, research_runs, route_a_status, _json_safe)
 
+from .studio import _response_body
+
 
 class DashboardMarkupTest(unittest.TestCase):
+    def test_large_json_response_compresses_only_when_negotiated(self):
+        raw = b'quoted data ' * 2000
+        compressed, used = _response_body(raw, 'application/json', 'br, gzip')
+        self.assertTrue(used)
+        self.assertLess(len(compressed), len(raw))
+        self.assertEqual(gzip.decompress(compressed), raw)
+        plain, used = _response_body(raw, 'application/json', '')
+        self.assertFalse(used)
+        self.assertEqual(plain, raw)
+
     def test_dashboard_serializes_missing_numeric_evidence_as_json_null(self):
         payload = _json_safe({'missing': float('nan'), 'nested': [float('inf'), 1.5]})
         self.assertEqual(payload, {'missing': None, 'nested': [None, 1.5]})
