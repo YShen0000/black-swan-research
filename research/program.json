@@ -648,6 +648,11 @@
       "date": "2026-12-31",
       "change": "在幂等 runner release 72847d066a4f4dde15c7ad11eae0cbe2430ec84f 重跑 CN117，并验证新 receipt。",
       "decision": "将 CN117-ac3361211b7aa054 设为 canonical，manifest SHA-256 为 81ffee1d37d913359e4ee169896ffbbde7f4a6ab55303c06198ab53e7f685f15；旧 receipt 保留。该结果仅是 execution-only 审计，future_returns_recorded=false、promoted=false。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "修复 runner 将 research/CN*.md 结果文档误判为代码变化的问题。",
+      "decision": "结果文档现在可以复用已验证 receipt，代码和执行器变化仍 fail-closed；定向测试确认脏工作树不会执行。"
     }
   ]
 }

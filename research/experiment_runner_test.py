@@ -145,7 +145,7 @@ class ExperimentRunnerTest(unittest.TestCase):
         self.assertEqual(first["experiments"][0]["run_id"], second["experiments"][0]["run_id"])
 
     def test_metadata_only_descendants_allow_runner_source_pin(self):
-        result = type("Result", (), {"stdout": "research/PROGRAM.md\nresearch/ROADMAP.md\n"})()
+        result = type("Result", (), {"stdout": "research/PROGRAM.md\nresearch/ROADMAP.md\nresearch/CN117.md\n"})()
         with patch.object(experiment_runner.subprocess, "run", return_value=result):
             self.assertTrue(experiment_runner._source_matches(
                 self.root, self.current_commit, "b" * 40))

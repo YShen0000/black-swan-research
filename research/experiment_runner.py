@@ -91,8 +91,12 @@ def _source_matches(root: Path, current_commit: str, pinned_commit: str) -> bool
         ["git", "diff", "--name-only", f"{pinned_commit}..{current_commit}"], cwd=root,
         check=True, capture_output=True, text=True,
     ).stdout.splitlines()
-    return bool(changed) and all(path in CONTROL_ONLY_PATHS or path.startswith("research/runs/")
-                                 for path in changed)
+    return bool(changed) and all(
+        path in CONTROL_ONLY_PATHS
+        or path.startswith("research/runs/")
+        or (path.startswith("research/CN") and path.endswith(".md"))
+        for path in changed
+    )
 
 
 def _load_record(experiment_id: str, registry_path: Path) -> tuple[dict, dict]:
