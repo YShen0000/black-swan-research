@@ -1,0 +1,129 @@
+{
+  "artifacts": [],
+  "command": [
+    "/Users/yuelin/.local/bin/python3",
+    "-m",
+    "research.cn119",
+    "--output",
+    "/Users/yuelin/Desktop/black-swan-research/research/runs/CN119/CN119-3dd4d59d69e57888"
+  ],
+  "configuration": {
+    "blend": {},
+    "capital_profiles": [
+      "10000",
+      "100000",
+      "1000000"
+    ],
+    "scenarios": [
+      "half",
+      "base",
+      "double",
+      "delay-1",
+      "delay-2",
+      "delay-3"
+    ],
+    "selected": [
+      "research.cn119"
+    ]
+  },
+  "created": "2026-12-31T07:41:27.263113+00:00",
+  "data": {
+    "development_end": "2026-12-15",
+    "inputs": {
+      "research/output/cache/20261215/cn01.json": {
+        "expected_sha256": "0b1912b093db165cafb3acf5dcd423e40255eb7ae8a9fd2d0a9198c2cb976ac0",
+        "path": "research/output/cache/20261215/cn01.json",
+        "sha256": "0b1912b093db165cafb3acf5dcd423e40255eb7ae8a9fd2d0a9198c2cb976ac0"
+      },
+      "research/output/cache/20261215/cn01.parquet": {
+        "expected_sha256": "1d8499bd5bf49ce122ab7864283b7998f802464c5b5d228e6c124968cf217dfb",
+        "path": "research/output/cache/20261215/cn01.parquet",
+        "sha256": "1d8499bd5bf49ce122ab7864283b7998f802464c5b5d228e6c124968cf217dfb"
+      },
+      "research/output/cache/20261215/limits.parquet": {
+        "expected_sha256": "d8295c48c7adc6dd108bbaaf56012769a926a771dd444bfe8844e0c0bb790b86",
+        "path": "research/output/cache/20261215/limits.parquet",
+        "sha256": "d8295c48c7adc6dd108bbaaf56012769a926a771dd444bfe8844e0c0bb790b86"
+      },
+      "research/output/cache/20261215/recent_halts.json": {
+        "expected_sha256": "ff1706e345745a0aac9788d9c7d4f99785d672a998d644c347d2aafa2cbfd0d8",
+        "path": "research/output/cache/20261215/recent_halts.json",
+        "sha256": "ff1706e345745a0aac9788d9c7d4f99785d672a998d644c347d2aafa2cbfd0d8"
+      }
+    },
+    "snapshot": "Frozen FTShare ETF snapshot 2026-12-15 with cn01, halts and limits hashes"
+  },
+  "error": "declared output missing or outside run directory: {run_dir}/orders.csv",
+  "experiment_id": "CN119",
+  "finished": "2026-12-31T07:41:57.326466+00:00",
+  "future_returns_recorded": false,
+  "input_hashes": [
+    {
+      "path": "research/output/cache/20261215/cn01.json",
+      "sha256": "0b1912b093db165cafb3acf5dcd423e40255eb7ae8a9fd2d0a9198c2cb976ac0"
+    },
+    {
+      "path": "research/output/cache/20261215/cn01.parquet",
+      "sha256": "1d8499bd5bf49ce122ab7864283b7998f802464c5b5d228e6c124968cf217dfb"
+    },
+    {
+      "path": "research/output/cache/20261215/recent_halts.json",
+      "sha256": "ff1706e345745a0aac9788d9c7d4f99785d672a998d644c347d2aafa2cbfd0d8"
+    },
+    {
+      "path": "research/output/cache/20261215/limits.parquet",
+      "sha256": "d8295c48c7adc6dd108bbaaf56012769a926a771dd444bfe8844e0c0bb790b86"
+    }
+  ],
+  "logs": [
+    {
+      "path": "research/runs/CN119/CN119-3dd4d59d69e57888/stdout.log",
+      "sha256": "698e98ef6b79f719108eb8e4781e4376187a9d251b6b4661d474711a385a215a"
+    },
+    {
+      "path": "research/runs/CN119/CN119-3dd4d59d69e57888/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "manifest_sha256": "00195ba8faef415b864be361a2c848d3443913d4dffb6984468cfc4288970533",
+  "manifest_version": 1,
+  "outputs": {
+    "log_0": {
+      "path": "research/runs/CN119/CN119-3dd4d59d69e57888/stdout.log",
+      "sha256": "698e98ef6b79f719108eb8e4781e4376187a9d251b6b4661d474711a385a215a"
+    },
+    "log_1": {
+      "path": "research/runs/CN119/CN119-3dd4d59d69e57888/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "promoted": false,
+  "protocol": {
+    "branch_id": "index",
+    "experiment_id": "CN119",
+    "parent": [
+      "CN118"
+    ],
+    "registry_status": "exploration"
+  },
+  "repository_root": "/Users/yuelin/Desktop/black-swan-research",
+  "returncode": 0,
+  "run_id": "CN119-3dd4d59d69e57888",
+  "runtime": {
+    "packages": {
+      "numpy": "2.5.5",
+      "pandas": "3.0.3",
+      "pyarrow": "24.0.0"
+    },
+    "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.14"
+  },
+  "schema_version": 2,
+  "source": {
+    "registry_hash": "8b1ca4ac7a8ddbcbcd65789eae7dcfa50e5f1bc340de23e5037341f3f4b9a614",
+    "version": "a7c4d14413b2ba1f7d52b9ded59404cec00676c8"
+  },
+  "source_commit": "a7c4d14413b2ba1f7d52b9ded59404cec00676c8",
+  "started": "2026-12-31T07:41:27.263113+00:00",
+  "status": "failed"
+}
