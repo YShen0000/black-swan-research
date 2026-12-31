@@ -10,15 +10,16 @@
   ],
   "counts": {
     "branches": 9,
-    "routes": 144,
-    "experiments": 84,
+    "routes": 147,
+    "experiments": 87,
     "experiment_statuses": {
-      "audited": 41,
+      "audited": 44,
       "blocked": 21,
       "candidate": 5,
-      "exploration": 3,
+      "exploration": 1,
       "forward_locked": 1,
-      "rejected": 13
+      "rejected": 13,
+      "retired": 2
     }
   },
   "status_definitions": {
@@ -256,7 +257,10 @@
         "CN62",
         "CN63",
         "CN64",
-        "CN117"
+        "CN117",
+        "CN118",
+        "CN119",
+        "CN120"
       ]
     }
   },
@@ -2831,6 +2835,66 @@
       ],
       "branch": "factor",
       "status": "diagnostic"
+    },
+    {
+      "id": "CN118",
+      "family": "指数跟踪与交易机制",
+      "title": "CN-A1 全历史执行稳健性矩阵",
+      "verdict": "执行矩阵已固定，等待不可变 receipt",
+      "finding": "把 CN82/CN83 的执行审计扩展到全部可审计月末、三档资金、0.5x/1x/2x 费用和 1/2/3 个交易日延迟；只报告整手、限价、现金和未成交证据，不生成收益或准入结论。",
+      "source": "research/CN118.md",
+      "methods": [
+        "全部冻结月末",
+        "三档资金",
+        "0.5x/1x/2x fee multiplier",
+        "1/2/3 session delay",
+        "公共 execution.simulate",
+        "现金与目标偏差审计",
+        "不记录未来收益",
+        "失败关闭"
+      ],
+      "branch": "index",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN119",
+      "family": "指数跟踪与交易机制",
+      "title": "资本感知的整手分配能否降低现金浪费",
+      "verdict": "现金改善但未减少未成交，停止该适配路线",
+      "finding": "保持 CN82/CN83 信号不变的资本感知等权子集把1万档现金中位数从43.22%降到10.24%，但三个资金档和全部延迟下未成交请求没有减少；改善来自减少目标席位，不足以证明执行可靠性或收益改善。",
+      "source": "research/CN119.md",
+      "methods": [
+        "CN118 同一历史网格",
+        "信号不变",
+        "最大可负担等权子集",
+        "三档资金",
+        "三档费用",
+        "三档延迟",
+        "现金与未成交双门槛",
+        "不记录未来收益"
+      ],
+      "branch": "index",
+      "status": "diagnostic"
+    },
+    {
+      "id": "CN120",
+      "family": "指数跟踪与交易机制",
+      "title": "固定多日重试能否改善受限订单成交",
+      "verdict": "平均缺口改善，但仅保留为执行组件候选",
+      "finding": "固定重试把平均最终目标缺口降低约59.8%，但逐场景严格改善仅1,117/5,778，费用平均上升约11.6%，因此不升级为策略或收益结论。",
+      "source": "research/CN120.md",
+      "methods": [
+        "CN118 同一历史网格",
+        "信号不变",
+        "固定初始延迟",
+        "固定 0/1/2/3 日重试",
+        "公共 execution.simulate",
+        "整手/限价/停牌/现金对账",
+        "不记录未来收益",
+        "失败关闭"
+      ],
+      "branch": "index",
+      "status": "diagnostic"
     }
   ],
   "experiments": [
@@ -3719,7 +3783,7 @@
     {
       "id": "CN77",
       "branch": "index",
-      "status": "exploration",
+      "status": "retired",
       "route_refs": [
         "CN77"
       ],
@@ -3788,7 +3852,7 @@
     {
       "id": "CN81",
       "branch": "index",
-      "status": "exploration",
+      "status": "audited",
       "route_refs": [
         "CN81"
       ],
@@ -4325,6 +4389,57 @@
       "decision": "Use a lot-aware execution receipt before discussing deployment; do not infer return from this audit.",
       "next_action": "Run the declared CN-A1 command after source_commit is pinned, then review cash ratio, target positions and unfilled reasons for each capital tier.",
       "stop_condition": "Reject deployment claims if the receipt is missing, tampered, records future returns, or fails any account/lot/limit invariant."
+    },
+    {
+      "id": "CN118",
+      "branch": "index",
+      "status": "audited",
+      "route_refs": [
+        "CN118"
+      ],
+      "plan_file": "research/CN118-plan.md",
+      "result_file": "research/CN118.md",
+      "depends_on": [
+        "CN117"
+      ],
+      "data_snapshot": "Frozen FTShare ETF snapshot 2026-12-15 with cn01, halts and limits hashes",
+      "decision": "Measure execution feasibility across a fixed historical grid; do not infer return or strategy admission.",
+      "next_action": "Review cash ratio, lot rounding, target deviation and unfilled reasons by capital, fee and delay before any paper-account use.",
+      "stop_condition": "Reject any deployment claim if a receipt is missing, tampered, records future returns, or violates lot, limit, cash or delay invariants."
+    },
+    {
+      "id": "CN119",
+      "branch": "index",
+      "status": "retired",
+      "route_refs": [
+        "CN119"
+      ],
+      "plan_file": "research/CN119-plan.md",
+      "result_file": "research/CN119.md",
+      "depends_on": [
+        "CN118"
+      ],
+      "data_snapshot": "Frozen FTShare ETF snapshot 2026-12-15 with cn01, halts and limits hashes",
+      "decision": "Cash utilization improved, but unfilled requests did not improve; retire the allocation candidate and do not run a return backtest.",
+      "next_action": "Keep CN118 as the execution baseline; explore a different pre-registered capacity rule only if it addresses unfilled orders without changing the signal.",
+      "stop_condition": "Stop if 1万 median cash does not fall by at least 10 percentage points and unfilled requests by at least 25%, or if gains are isolated to one capital/delay cell."
+    },
+    {
+      "id": "CN120",
+      "branch": "index",
+      "status": "audited",
+      "route_refs": [
+        "CN120"
+      ],
+      "plan_file": "research/CN120-plan.md",
+      "result_file": "research/CN120.md",
+      "depends_on": [
+        "CN118"
+      ],
+      "data_snapshot": "Frozen FTShare ETF snapshot 2026-12-15 with cn01, halts and limits hashes",
+      "decision": "Average final target-gap lots improve with fixed retries, but symbol-level and signal-level results are mixed; retain as an execution-component candidate only, with no return or strategy admission.",
+      "next_action": "Observe the fixed retry rule in the paper-account execution path and review the added fee/cell-level trade-off before any performance backtest.",
+      "stop_condition": "Retire if forward execution does not reproduce the aggregate improvement, if fees are unacceptable, if the horizon is chosen after results, or if any lot, limit, cash, temporal or reconciliation invariant fails."
     }
   ]
 }
