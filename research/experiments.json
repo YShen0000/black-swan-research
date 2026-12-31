@@ -2027,6 +2027,41 @@
       "decision": "All six FTShare external evidence tables lack an explicit available_at field. The fixed ten identity pairs match code-change rows, but the evidence cannot prove what was visible at a historical decision time; keep Route B blocked.",
       "next_action": "Only inspect a new source if it provides an explicit, hashable, row-level source chain and repeatable available_at ordering; do not run stock models while the gate is closed.",
       "stop_condition": "Do not substitute effective_at, event_time, source_published_at, announcement_time or current state for available_at, and do not use this audit to admit stock return, Barra, optimizer, ML or Swan Beta backtests."
+    },
+    {
+      "id": "CN117",
+      "branch": "index",
+      "status": "audited",
+      "performance_keys": [],
+      "benchmark": "execution-only",
+      "route_refs": ["CN117"],
+      "plan_file": "research/CN117-plan.md",
+      "result_file": "research/CN117.md",
+      "depends_on": ["CN82", "CN83"],
+      "data_snapshot": "Frozen FTShare ETF snapshot 2026-12-15 with cn01, halts and limits hashes",
+      "source_commit": "working-tree",
+      "development_end": "2026-12-15",
+      "evaluation_window": "Latest common frozen month-end with a following session; execution feasibility only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["base"],
+      "primary_baseline": "Public research.execution.simulate with frozen CN82/CN83 targets",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "Use a lot-aware execution receipt before discussing deployment; do not infer return from this audit.",
+      "next_action": "Run the declared CN-A1 command after source_commit is pinned, then review cash ratio, target positions and unfilled reasons for each capital tier.",
+      "stop_condition": "Reject deployment claims if the receipt is missing, tampered, records future returns, or fails any account/lot/limit invariant.",
+      "runner": {
+        "module": "research.cn_a1",
+        "args": ["--output", "{run_dir}"],
+        "outputs": ["{run_dir}/orders.csv", "{run_dir}/report.json"],
+        "data_files": [
+          "research/cache/20261215/cn01.json",
+          "research/cache/20261215/cn01.parquet",
+          "research/cache/20261215/recent_halts.json",
+          "research/cache/20261215/limits.parquet"
+        ],
+        "required_gates": ["data", "temporal", "execution", "capital"],
+        "timeout_seconds": 1800
+      }
     }
   ]
 }

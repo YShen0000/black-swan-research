@@ -10,10 +10,10 @@
   ],
   "counts": {
     "branches": 9,
-    "routes": 143,
-    "experiments": 83,
+    "routes": 144,
+    "experiments": 84,
     "experiment_statuses": {
-      "audited": 40,
+      "audited": 41,
       "blocked": 21,
       "candidate": 5,
       "exploration": 3,
@@ -255,7 +255,8 @@
         "CN60",
         "CN62",
         "CN63",
-        "CN64"
+        "CN64",
+        "CN117"
       ]
     }
   },
@@ -356,6 +357,24 @@
     "history_access": "ROADMAP.md、/api/roadmap 和各 CNxx 复盘保留完整历史；首页只显示摘要与统计。"
   },
   "route_nodes": [
+    {
+      "id": "CN117",
+      "family": "指数跟踪与交易机制",
+      "title": "冻结趋势目标的三档资金订单级执行审计",
+      "verdict": "审计接口已实现，等待通过 runner 生成不可变 receipt",
+      "finding": "公共 A 股撮合器可以复用到 CN82/CN83 的信号日到下一交易日审计；小资金的主要约束应以整手后的现金和目标偏差记录，不能用理论持仓数替代。",
+      "source": "research/CN117.md",
+      "methods": [
+        "CN82/CN83 冻结目标",
+        "三档资金",
+        "公共 execution.simulate",
+        "整手/涨跌停/停牌/费用",
+        "不记录未来收益",
+        "失败关闭"
+      ],
+      "branch": "index",
+      "status": "diagnostic"
+    },
     {
       "id": "CN60",
       "family": "指数跟踪与交易机制",
@@ -4288,6 +4307,24 @@
       "decision": "All six FTShare external evidence tables lack an explicit available_at field. The fixed ten identity pairs match code-change rows, but the evidence cannot prove what was visible at a historical decision time; keep Route B blocked.",
       "next_action": "Only inspect a new source if it provides an explicit, hashable, row-level source chain and repeatable available_at ordering; do not run stock models while the gate is closed.",
       "stop_condition": "Do not substitute effective_at, event_time, source_published_at, announcement_time or current state for available_at, and do not use this audit to admit stock return, Barra, optimizer, ML or Swan Beta backtests."
+    },
+    {
+      "id": "CN117",
+      "branch": "index",
+      "status": "audited",
+      "route_refs": [
+        "CN117"
+      ],
+      "plan_file": "research/CN117-plan.md",
+      "result_file": "research/CN117.md",
+      "depends_on": [
+        "CN82",
+        "CN83"
+      ],
+      "data_snapshot": "Frozen FTShare ETF snapshot 2026-12-15 with cn01, halts and limits hashes",
+      "decision": "Use a lot-aware execution receipt before discussing deployment; do not infer return from this audit.",
+      "next_action": "Run the declared CN-A1 command after source_commit is pinned, then review cash ratio, target positions and unfilled reasons for each capital tier.",
+      "stop_condition": "Reject deployment claims if the receipt is missing, tampered, records future returns, or fails any account/lot/limit invariant."
     }
   ]
 }
