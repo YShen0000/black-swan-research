@@ -685,6 +685,20 @@ def _response_body(content, kind, accept_encoding):
     return content, False
 
 
+def _strategy_result_body(server, capital, scenario):
+    contract = performance.result_contract(capital, scenario)
+    cache = getattr(server, 'strategy_result_http_cache', {})
+    cached = cache.get((capital, scenario))
+    if cached is not None and cached[0] is contract:
+        return cached[1]
+    content = json.dumps(_json_safe(contract), ensure_ascii=False, allow_nan=False).encode()
+    cache[(capital, scenario)] = (contract, content)
+    while len(cache) > 3:
+        cache.pop(next(iter(cache)))
+    server.strategy_result_http_cache = cache
+    return content
+
+
 class Handler(BaseHTTPRequestHandler):
     def send(self, content, kind='application/json', code=200):
         if not isinstance(content, bytes):
@@ -718,7 +732,7 @@ class Handler(BaseHTTPRequestHandler):
         match = re.fullmatch(r'/api/strategy-results/(10000|100000|1000000)/(base|stress|delay)', self.path)
         if match:
             try:
-                return self.send(performance.result_contract(int(match[1]), match[2]))
+                return self.send(_strategy_result_body(self.server, int(match[1]), match[2]))
             except (OSError, KeyError, ValueError, TypeError):
                 return self.send({'error': '策略结果合同缺失或校验不符，请运行 python3 -m research.performance'}, code=409)
         if self.path == '/api/performance-status':
