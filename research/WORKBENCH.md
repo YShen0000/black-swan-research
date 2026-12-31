@@ -10,6 +10,8 @@
 
 控制面新鲜度：首页 `/api/state` 返回控制面哈希、载入时间和 `stale`；修改路线图、实验登记或外部组件说明后，必须重启工作台，过期时禁止新实验提交和复算。
 
+`/api/health` 也返回同一份 `control_plane` 新鲜度。日常复核应先运行 `python3 -m research.cycle`；如果 Dashboard 被标记为 `stale`，先停止使用页面并重启 `python3 -m research.studio`，不要把旧进程的 404、缓存或曲线当作当前代码结果。
+
 晋级证据闸门：`/api/organization` 的 `provenance` 会检查候选及以上实验的固定源码、因果测试和 artifact 哈希；`causal_evidence.artifact_path` 必须是仓库内的版本化文件，系统会重新读取并核对 SHA-256；闸门阻塞时可以继续研究记录，但不能把结果标为可上线。
 
 ## 当前状态
@@ -108,6 +110,7 @@ python3 -m research.forward_preflight
 
 - `health` 是只读总检查，汇总下面各层的状态和下一动作；它不会生成信号、记录未来收益或提交订单；
 - `cycle` 是只读递归控制面入口，组合 `health`、路线索引、Dashboard health 和两个前瞻 preflight，并输出下一动作；它不会 seal、生成信号、记录未来收益或提交订单；
+- `cycle` 还会拒绝没有控制面新鲜度的旧 Dashboard；这条检查用于防止代码已更新但 8876 端口仍服务旧进程时误读结果。
 
 - `organization` 只检查 `program / branches / routes / experiments / strategy_catalog` 是否一致；
 - `catalog` 和 `sources` 检查数据文件、覆盖区间、哈希和来源边界；
