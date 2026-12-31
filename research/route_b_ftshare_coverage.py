@@ -132,14 +132,32 @@ def _status_rows(connection: sqlite3.Connection, symbols: list[str]) -> dict[str
     }
 
 
+def _fundamental_availability_terms(connection: sqlite3.Connection) -> tuple[str, str]:
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(fundamental_events)")}
+    if "payload" not in columns:
+        return (
+            "SUM(CASE WHEN available_at IS NOT NULL AND trim(available_at) <> '' "
+            "THEN 1 ELSE 0 END)",
+            "0",
+        )
+    return (
+        "SUM(CASE WHEN json_valid(payload) AND "
+        "json_extract(payload, '$.availability') = 'available' THEN 1 ELSE 0 END)",
+        "SUM(CASE WHEN json_valid(payload) AND "
+        "json_extract(payload, '$.availability') = 'unavailable' THEN 1 ELSE 0 END)",
+    )
+
+
 def _fundamental_rows(connection: sqlite3.Connection, symbols: list[str]) -> dict[str, dict[str, Any]]:
     if not symbols or "fundamental_events" not in _table_names(connection):
         return {}
     placeholders = ",".join("?" for _ in symbols)
+    available_value_rows, unavailable_value_rows = _fundamental_availability_terms(connection)
     rows = connection.execute(
         f"""SELECT symbol, COUNT(*), MIN(period_key), MAX(period_key),
                    SUM(CASE WHEN available_at IS NOT NULL AND trim(available_at) <> '' THEN 1 ELSE 0 END),
-                   MIN(available_at), MAX(available_at)
+                   MIN(available_at), MAX(available_at),
+                   {available_value_rows}, {unavailable_value_rows}
             FROM fundamental_events WHERE symbol IN ({placeholders}) GROUP BY symbol""",
         symbols,
     ).fetchall()
@@ -152,6 +170,8 @@ def _fundamental_rows(connection: sqlite3.Connection, symbols: list[str]) -> dic
             "available_at_rows": int(row[4] or 0),
             "first_available_at": row[5],
             "last_available_at": row[6],
+            "available_value_rows": int(row[7] or 0),
+            "unavailable_value_rows": int(row[8] or 0),
         }
         for row in rows
     }
@@ -202,14 +222,17 @@ def audit(db: Path | str = DEFAULT_DB,
             "SELECT COUNT(*), MIN(status_date), MAX(status_date) FROM security_status_events"
         ).fetchone()
         if "fundamental_events" in tables:
+            available_value_rows, unavailable_value_rows = _fundamental_availability_terms(connection)
             global_fundamental = connection.execute(
                 """SELECT COUNT(*), MIN(period_key), MAX(period_key),
                           SUM(CASE WHEN available_at IS NOT NULL AND trim(available_at) <> '' THEN 1 ELSE 0 END),
-                          MIN(available_at), MAX(available_at)
+                           MIN(available_at), MAX(available_at),
+                           {available_value_rows}, {unavailable_value_rows}
                    FROM fundamental_events"""
-            ).fetchone()
+            .format(available_value_rows=available_value_rows,
+                    unavailable_value_rows=unavailable_value_rows)).fetchone()
         else:
-            global_fundamental = (0, None, None, 0, None, None)
+            global_fundamental = (0, None, None, 0, None, None, 0, 0)
 
     market_by_code = {row["code"]: row for row in market}
     status_by_code = {row["code"]: row for row in status}
@@ -230,6 +253,12 @@ def audit(db: Path | str = DEFAULT_DB,
             "new_fundamental_available_at_rows": int(sum(
                 item.get("available_at_rows", 0) for item in fundamental_by_code[new]["rows"]
             )),
+            "old_fundamental_available_value_rows": int(sum(
+                item.get("available_value_rows", 0) for item in fundamental_by_code[old]["rows"]
+            )),
+            "new_fundamental_available_value_rows": int(sum(
+                item.get("available_value_rows", 0) for item in fundamental_by_code[new]["rows"]
+            )),
             "economic_security_continuity": "unverified",
             "mapping_allowed": False,
         })
@@ -239,6 +268,16 @@ def audit(db: Path | str = DEFAULT_DB,
     fundamental_matches = sum(row["matched"] for row in fundamental)
     sampled_available_at_rows = sum(
         item.get("available_at_rows", 0)
+        for row in fundamental
+        for item in row["rows"]
+    )
+    sampled_available_value_rows = sum(
+        item.get("available_value_rows", 0)
+        for row in fundamental
+        for item in row["rows"]
+    )
+    sampled_unavailable_value_rows = sum(
+        item.get("unavailable_value_rows", 0)
         for row in fundamental
         for item in row["rows"]
     )
@@ -271,10 +310,14 @@ def audit(db: Path | str = DEFAULT_DB,
             "available_at_rows": int(global_fundamental[3] or 0),
             "first_available_at": global_fundamental[4],
             "last_available_at": global_fundamental[5],
-            "meaning": "explicit fundamental-event availability evidence only; it does not establish identity continuity or holder entitlement",
+                "available_value_rows": int(global_fundamental[6] or 0),
+                "unavailable_value_rows": int(global_fundamental[7] or 0),
+                "meaning": "available_at_rows count timestamped records; available_value_rows count payload-declared usable facts; neither establishes identity continuity or holder entitlement",
         },
         "fundamental_codes_with_rows": fundamental_matches,
         "available_at_rows": int(sampled_available_at_rows),
+        "sample_available_value_rows": int(sampled_available_value_rows),
+        "sample_unavailable_value_rows": int(sampled_unavailable_value_rows),
         "holder_entitlement_rows": 0,
         "economic_continuity_verified": 0,
         "mapping_allowed": 0,

@@ -169,6 +169,11 @@
 - **决定**：把该收据纳入版本控制，作为可复现审计证据；`future_returns_recorded=false`，`promoted=false`，robustness Gate 仍为 `false`，因此不把它解释成前瞻收益或正式策略。
 - **性能与防错边界**：不因收据落盘而缓存动态健康、FTShare 请求、前瞻 preflight 或订单接口；不重复搜索 CN82 的窗口、目标波动率或 ETF 参数。后续只维护固定规则并等待合法前瞻样本。
 
+## 2026-12-31 增量复盘：FTShare available_at 语义拆分
+- **事实**：本地 `fundamental_events` 全表有 `432,880` 条记录带记录级 `available_at`，但 payload 仅有 `61,808` 条声明 `availability=available`，另有 `371,072` 条声明 `availability=unavailable`；固定身份样本的可用事实仍为 `0`。
+- **修复**：`route_b_ftshare_coverage` 现在同时输出 `available_at_rows`、`available_value_rows` 和 `unavailable_value_rows`，不再把批次记录时间当成可用财务事实；旧字段保持兼容，Route B admission 逻辑不放宽。
+- **决定**：这只是证据审计精度提升，不解除 `available_at`、经济证券连续性或持有人权益 Gate；不启动股票收益、Barra、Swan Beta 或 ML 回测。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。

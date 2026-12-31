@@ -97,6 +97,38 @@ class RouteBFtshareCoverageTest(unittest.TestCase):
             self.assertFalse(report["mapping_allowed"])
             self.assertFalse(report["route_b_admission"])
 
+    def test_payload_availability_is_separate_from_record_timestamp(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "market.sqlite3"
+            connection = sqlite3.connect(path)
+            connection.executescript("""
+                CREATE TABLE market_events (
+                    symbol TEXT, trade_date TEXT, event_time TEXT,
+                    source_published_at TEXT, received_at TEXT, effective_at TEXT
+                );
+                CREATE TABLE security_status_events (
+                    symbol TEXT, status_date TEXT, received_at TEXT,
+                    source_published_at TEXT
+                );
+                CREATE TABLE fundamental_events (
+                    symbol TEXT, period_key TEXT, available_at TEXT, payload TEXT
+                );
+                INSERT INTO fundamental_events VALUES
+                    ('600607.XSHG','2026Q3','2026-10-12T15:00:00+08:00',
+                     '{"availability":"available"}'),
+                    ('600607.XSHG','2026Q2','2026-10-12T15:00:00+08:00',
+                     '{"availability":"unavailable"}');
+            """)
+            connection.commit()
+            connection.close()
+
+            report = audit(path, pairs=(("600607", "000022"),))
+            self.assertEqual(report["available_at_rows"], 2)
+            self.assertEqual(report["sample_available_value_rows"], 1)
+            self.assertEqual(report["sample_unavailable_value_rows"], 1)
+            self.assertEqual(report["fundamental_events_global"]["available_value_rows"], 1)
+            self.assertEqual(report["fundamental_events_global"]["unavailable_value_rows"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
