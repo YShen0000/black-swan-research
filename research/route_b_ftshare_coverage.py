@@ -74,8 +74,9 @@ def _input_manifest(path: Path, pairs: tuple[tuple[str, str], ...]) -> dict[str,
             "sha256": _sha256(Path(__file__).resolve()),
         },
         "audit": {
-            "version": "route-b-ftshare-coverage-v1",
+            "version": "route-b-ftshare-coverage-v2",
             "required_tables": ["market_events", "security_status_events"],
+            "optional_tables": ["fundamental_events"],
             "sample_pairs_sha256": _sample_sha256(pairs),
             "sample_pairs": [[str(old).zfill(6), str(new).zfill(6)] for old, new in pairs],
         },
@@ -131,6 +132,31 @@ def _status_rows(connection: sqlite3.Connection, symbols: list[str]) -> dict[str
     }
 
 
+def _fundamental_rows(connection: sqlite3.Connection, symbols: list[str]) -> dict[str, dict[str, Any]]:
+    if not symbols or "fundamental_events" not in _table_names(connection):
+        return {}
+    placeholders = ",".join("?" for _ in symbols)
+    rows = connection.execute(
+        f"""SELECT symbol, COUNT(*), MIN(period_key), MAX(period_key),
+                   SUM(CASE WHEN available_at IS NOT NULL AND trim(available_at) <> '' THEN 1 ELSE 0 END),
+                   MIN(available_at), MAX(available_at)
+            FROM fundamental_events WHERE symbol IN ({placeholders}) GROUP BY symbol""",
+        symbols,
+    ).fetchall()
+    return {
+        row[0]: {
+            "symbol": row[0],
+            "rows": int(row[1] or 0),
+            "first_period_key": row[2],
+            "last_period_key": row[3],
+            "available_at_rows": int(row[4] or 0),
+            "first_available_at": row[5],
+            "last_available_at": row[6],
+        }
+        for row in rows
+    }
+
+
 def _coverage_for_code(code: str, role: str,
                       grouped_rows: dict[str, dict[str, Any]]) -> dict[str, Any]:
     candidates = _symbol_candidates(code)
@@ -164,8 +190,10 @@ def audit(db: Path | str = DEFAULT_DB,
         symbols = list(dict.fromkeys(symbol for code in codes for symbol in _symbol_candidates(code)))
         market_rows = _market_rows(connection, symbols)
         status_rows = _status_rows(connection, symbols)
+        fundamental_rows = _fundamental_rows(connection, symbols)
         market = [_coverage_for_code(code, "market", market_rows) for code in codes]
         status = [_coverage_for_code(code, "status", status_rows) for code in codes]
+        fundamental = [_coverage_for_code(code, "fundamental", fundamental_rows) for code in codes]
 
         global_market = connection.execute(
             "SELECT COUNT(*), MIN(trade_date), MAX(trade_date) FROM market_events"
@@ -173,9 +201,19 @@ def audit(db: Path | str = DEFAULT_DB,
         global_status = connection.execute(
             "SELECT COUNT(*), MIN(status_date), MAX(status_date) FROM security_status_events"
         ).fetchone()
+        if "fundamental_events" in tables:
+            global_fundamental = connection.execute(
+                """SELECT COUNT(*), MIN(period_key), MAX(period_key),
+                          SUM(CASE WHEN available_at IS NOT NULL AND trim(available_at) <> '' THEN 1 ELSE 0 END),
+                          MIN(available_at), MAX(available_at)
+                   FROM fundamental_events"""
+            ).fetchone()
+        else:
+            global_fundamental = (0, None, None, 0, None, None)
 
     market_by_code = {row["code"]: row for row in market}
     status_by_code = {row["code"]: row for row in status}
+    fundamental_by_code = {row["code"]: row for row in fundamental}
     pair_rows = []
     for old, new in pairs:
         old, new = str(old).zfill(6), str(new).zfill(6)
@@ -186,14 +224,26 @@ def audit(db: Path | str = DEFAULT_DB,
             "new_market_rows": int(any(item["rows"] for item in market_by_code[new]["rows"])),
             "old_status_rows": int(any(item["rows"] for item in status_by_code[old]["rows"])),
             "new_status_rows": int(any(item["rows"] for item in status_by_code[new]["rows"])),
+            "old_fundamental_available_at_rows": int(sum(
+                item.get("available_at_rows", 0) for item in fundamental_by_code[old]["rows"]
+            )),
+            "new_fundamental_available_at_rows": int(sum(
+                item.get("available_at_rows", 0) for item in fundamental_by_code[new]["rows"]
+            )),
             "economic_security_continuity": "unverified",
             "mapping_allowed": False,
         })
 
     market_matches = sum(row["matched"] for row in market)
     status_matches = sum(row["matched"] for row in status)
+    fundamental_matches = sum(row["matched"] for row in fundamental)
+    sampled_available_at_rows = sum(
+        item.get("available_at_rows", 0)
+        for row in fundamental
+        for item in row["rows"]
+    )
     return {
-        "version": "route-b-ftshare-coverage-v1",
+        "version": "route-b-ftshare-coverage-v2",
         "checked_at": checked_at,
         "db": str(path),
         "db_sha256": _sha256(path),
@@ -214,7 +264,17 @@ def audit(db: Path | str = DEFAULT_DB,
             "last_status_date": global_status[2],
             "meaning": "security status events only; not a complete economic-security identity chain",
         },
-        "available_at_rows": 0,
+        "fundamental_events_global": {
+            "rows": int(global_fundamental[0] or 0),
+            "first_period_key": global_fundamental[1],
+            "last_period_key": global_fundamental[2],
+            "available_at_rows": int(global_fundamental[3] or 0),
+            "first_available_at": global_fundamental[4],
+            "last_available_at": global_fundamental[5],
+            "meaning": "explicit fundamental-event availability evidence only; it does not establish identity continuity or holder entitlement",
+        },
+        "fundamental_codes_with_rows": fundamental_matches,
+        "available_at_rows": int(sampled_available_at_rows),
         "holder_entitlement_rows": 0,
         "economic_continuity_verified": 0,
         "mapping_allowed": 0,
@@ -222,15 +282,17 @@ def audit(db: Path | str = DEFAULT_DB,
         "pairs": pair_rows,
         "market": market,
         "status": status,
+        "fundamental": fundamental,
         "decision": (
-            "coverage only: local FTShare catalog rows do not establish historical identity, "
-            "available_at, holder entitlement or economic-security continuity; Route B remains blocked"
+            "explicit fundamental-event available_at rows are evidence only; local FTShare catalog still does not establish historical identity, "
+            "holder entitlement or economic-security continuity; Route B remains blocked"
         ),
         "limitations": [
             "代码后缀只用于查询候选 symbol，不代表交易所或经济证券身份已确认。",
             "零行和近期行都保留，不用价格连续性推断旧代码与新代码相同。",
             "market_events 的 event_time/source_published_at/received_at/effective_at 都不是公告可见时间。",
             "security_status_events 不含持有人权益、到账日、可卖日或完整身份链。",
+            "fundamental_events 的 available_at 只证明该财务事件进入数据层的可用时间，不证明经济证券连续或个人账户权益。",
         ],
     }
 

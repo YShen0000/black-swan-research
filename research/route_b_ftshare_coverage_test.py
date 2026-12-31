@@ -68,6 +68,35 @@ class RouteBFtshareCoverageTest(unittest.TestCase):
             self.assertEqual(first["input_manifest"], manifest_one)
             self.assertFalse(first["route_b_admission"])
 
+    def test_fundamental_available_at_is_counted_but_does_not_admit_identity(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "market.sqlite3"
+            connection = sqlite3.connect(path)
+            connection.executescript("""
+                CREATE TABLE market_events (
+                    symbol TEXT, trade_date TEXT, event_time TEXT,
+                    source_published_at TEXT, received_at TEXT, effective_at TEXT
+                );
+                CREATE TABLE security_status_events (
+                    symbol TEXT, status_date TEXT, received_at TEXT,
+                    source_published_at TEXT
+                );
+                CREATE TABLE fundamental_events (
+                    symbol TEXT, period_key TEXT, available_at TEXT
+                );
+                INSERT INTO fundamental_events VALUES
+                    ('600607.XSHG','2026Q3','2026-10-12T15:00:00+08:00');
+            """)
+            connection.commit()
+            connection.close()
+
+            report = audit(path, pairs=(("600607", "000022"),))
+            self.assertEqual(report["available_at_rows"], 1)
+            self.assertEqual(report["fundamental_events_global"]["available_at_rows"], 1)
+            self.assertEqual(report["fundamental_codes_with_rows"], 1)
+            self.assertFalse(report["mapping_allowed"])
+            self.assertFalse(report["route_b_admission"])
+
 
 if __name__ == "__main__":
     unittest.main()
