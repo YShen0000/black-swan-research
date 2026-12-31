@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "as_of": "2026-12-30",
+  "as_of": "2026-12-31",
   "description": "Research roadmap metadata. Detailed route nodes and experiment records are derived from routes.json and experiments.json.",
   "source_files": [
     "roadmap.json",
