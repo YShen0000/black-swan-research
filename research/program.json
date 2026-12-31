@@ -591,7 +591,7 @@
     },
     {
       "date": "2026-12-31",
-      "change": "复核 experiment_runner 的历史 receipt 与候选登记，确认 7 个历史 receipt 可验证，但 CN75/CN76/CN82/CN83 仍是 working-tree 且没有 runner。",
+      "change": "接入 CN82 前复核 experiment_runner 的历史 receipt 与候选登记：当时 7 个历史 receipt 可验证，但 CN75/CN76/CN82/CN83 仍是 working-tree 且没有 runner；随后 CN82 已单独完成固定源码和收据封存。",
       "decision": "不追溯修正历史来源；新候选必须固定 commit、输入、Gate 和 runner，并通过 run_manifest 验证后才可进入工作台。"
     },
     {
