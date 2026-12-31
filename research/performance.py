@@ -78,6 +78,7 @@ STRATEGIES = {
 RESULT_SCHEMA_VERSION = 1
 _SOURCE_SIGNATURE = None
 _SOURCE_HASHES = None
+_READ_CACHE = {}
 
 
 def coverage(registry):
@@ -502,11 +503,20 @@ def build():
 def read(capital, scenario):
     if capital not in lab.CAPITALS or scenario not in lab.SCENARIOS:
         raise ValueError('未知本金或情景')
-    saved = json.loads((STORE/f'{capital}-{scenario}.json').read_bytes())
+    path = STORE/f'{capital}-{scenario}.json'
+    source_hashes = sources()
+    stat = path.stat()
+    signature = (stat.st_ino, stat.st_mtime_ns, stat.st_size,
+                 tuple(sorted(source_hashes.items())))
+    cached = _READ_CACHE.get((str(path), capital, scenario))
+    if cached and cached[0] == signature:
+        return cached[1]
+    saved = json.loads(path.read_bytes())
     payload = saved['payload']
-    if (checksum(payload) != saved['sha256'] or payload['sources'] != sources()
+    if (checksum(payload) != saved['sha256'] or payload['sources'] != source_hashes
             or (payload['capital'], payload['scenario']) != (capital, scenario)):
         raise ValueError('净值数据已变更，请重新生成')
+    _READ_CACHE[(str(path), capital, scenario)] = (signature, payload)
     return payload
 
 

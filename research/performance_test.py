@@ -12,6 +12,7 @@ class PerformanceTest(TestCase):
     def setUp(self):
         self.days = ['20200102', '20200103', '20200106', '20210104']
         self.daily = pd.DataFrame({'wealth': [100, 120, 90, 110], 'cash': [100, 60, 0, 110]}, index=self.days)
+        performance._READ_CACHE = {}
 
     def test_current_defensive_variants_are_registered_for_curve_replay(self):
         self.assertEqual(
@@ -74,6 +75,21 @@ class PerformanceTest(TestCase):
                     path.write_text(json.dumps(dict(payload=item, sha256='bad')))
                 with self.assertRaises(ValueError):
                     performance.read(10000, 'base')
+
+    def test_read_reuses_only_validated_payload_until_inputs_change(self):
+        with TemporaryDirectory() as folder, mock.patch.object(performance, 'STORE', Path(folder)), \
+                mock.patch.object(performance, 'sources', return_value={'asset': 'v1'}), \
+                mock.patch.object(performance, 'checksum', wraps=performance.checksum) as checksum:
+            path = Path(folder)/'10000-base.json'
+            payload = dict(capital=10000, scenario='base', sources={'asset': 'v1'})
+            path.write_text(json.dumps(dict(payload=payload, sha256=performance.checksum(payload))))
+            self.assertEqual(performance.read(10000, 'base'), payload)
+            first_calls = checksum.call_count
+            self.assertEqual(performance.read(10000, 'base'), payload)
+            self.assertEqual(checksum.call_count, first_calls)
+            with mock.patch.object(performance, 'sources', return_value={'asset': 'v2'}), \
+                    self.assertRaises(ValueError):
+                performance.read(10000, 'base')
 
     def test_coverage_maps_valid_curves_and_missing_reasons(self):
         payload = {
