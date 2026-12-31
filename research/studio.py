@@ -119,6 +119,15 @@ def control_plane_status(server) -> dict:
 def research_runs() -> dict:
     """Return verified experiment receipts, separate from strategy performance."""
     summary = experiment_runner.summary()
+    try:
+        registry = json.loads(experiment_runner.DEFAULT_REGISTRY.read_text(encoding='utf8'))
+        current_status = {
+            row['id']: row.get('status')
+            for row in registry.get('experiments', [])
+            if isinstance(row, dict) and row.get('id')
+        }
+    except (OSError, json.JSONDecodeError, AttributeError):
+        current_status = {}
     rows = []
     for row in summary['runs']:
         item = dict(row)
@@ -126,7 +135,9 @@ def research_runs() -> dict:
             manifest = experiment_runner.verify_manifest(Path(row['manifest_path']))
             protocol = manifest.get('protocol') if isinstance(manifest.get('protocol'), dict) else {}
             item.update({
-                'registry_status': protocol.get('registry_status'),
+                'registry_status': current_status.get(
+                    manifest.get('experiment_id'), protocol.get('registry_status')),
+                'receipt_registry_status': protocol.get('registry_status'),
                 'started': manifest.get('started'),
                 'finished': manifest.get('finished'),
                 'artifact_count': len(manifest.get('artifacts', [])),

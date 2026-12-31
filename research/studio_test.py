@@ -28,6 +28,10 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertTrue(report['runs'])
         self.assertTrue(all('status' in row for row in report['runs']))
         self.assertTrue(all('CAGR' not in row and 'max_drawdown' not in row for row in report['runs']))
+        cn120 = [row for row in report['runs'] if row.get('experiment_id') == 'CN120']
+        if cn120:
+            self.assertTrue(all(row.get('registry_status') == 'audited' for row in cn120))
+            self.assertTrue(all('receipt_registry_status' in row for row in cn120))
 
     def test_dashboard_exposes_research_runs_api(self):
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
