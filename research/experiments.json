@@ -2054,10 +2054,10 @@
         "args": ["--output", "{run_dir}"],
         "outputs": ["{run_dir}/orders.csv", "{run_dir}/report.json"],
         "data_files": [
-          "research/cache/20261215/cn01.json",
-          "research/cache/20261215/cn01.parquet",
-          "research/cache/20261215/recent_halts.json",
-          "research/cache/20261215/limits.parquet"
+          "research/output/cache/20261215/cn01.json",
+          "research/output/cache/20261215/cn01.parquet",
+          "research/output/cache/20261215/recent_halts.json",
+          "research/output/cache/20261215/limits.parquet"
         ],
         "required_gates": ["data", "temporal", "execution", "capital"],
         "timeout_seconds": 1800
