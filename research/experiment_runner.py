@@ -26,6 +26,12 @@ MANIFEST_NAME = "run_manifest.json"
 MANIFEST_VERSION = 1
 RUNNABLE_STATUSES = {"exploration", "audited", "candidate", "forward_locked", "paper"}
 REQUIRED_RUN_FIELDS = {"module", "args", "outputs", "data_files", "required_gates"}
+CONTROL_ONLY_PATHS = {
+    "research/branches.json", "research/experiments.json", "research/routes.json",
+    "research/roadmap.json", "research/roadmap_index.json", "research/program.json",
+    "research/WORKBENCH.md", "research/RECURSIVE_PLAN.md", "research/ARCHITECTURE.md",
+    "research/REVIEW_2026-12-31.md",
+}
 
 
 class RunnerError(RuntimeError):
@@ -74,6 +80,20 @@ def _git_state(root: Path) -> tuple[str, bool]:
     return commit, dirty
 
 
+def _source_matches(root: Path, current_commit: str, pinned_commit: str) -> bool:
+    """Allow metadata-only descendants while keeping code pinned."""
+    if current_commit.startswith(pinned_commit):
+        return True
+    if not pinned_commit or not all(character in "0123456789abcdef" for character in pinned_commit):
+        return False
+    changed = subprocess.run(
+        ["git", "diff", "--name-only", f"{pinned_commit}..{current_commit}"], cwd=root,
+        check=True, capture_output=True, text=True,
+    ).stdout.splitlines()
+    return bool(changed) and all(path in CONTROL_ONLY_PATHS or path.startswith("research/runs/")
+                                 for path in changed)
+
+
 def _load_record(experiment_id: str, registry_path: Path) -> tuple[dict, dict]:
     try:
         registry = json.loads(registry_path.read_text(encoding="utf8"))
@@ -95,7 +115,7 @@ def _validate_record(record: dict, records: dict, root: Path, current_commit: st
         raise RunnerError(f"{experiment_id} has non-runnable status: {record.get('status')!r}")
     source_commit = record.get("source_commit")
     if (not isinstance(source_commit, str) or source_commit == "working-tree"
-            or not current_commit.startswith(source_commit)):
+            or not _source_matches(root, current_commit, source_commit)):
         raise RunnerError(f"{experiment_id} source_commit is not the current HEAD")
     if dirty:
         raise RunnerError("working tree is dirty; commit source changes before running")
