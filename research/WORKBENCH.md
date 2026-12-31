@@ -6,7 +6,7 @@
 
 最新阶段复盘 / 最新校验附录：[`REVIEW_2026-12-31.md`](REVIEW_2026-12-31.md)；历史校验附录：[`REVIEW_2026-12-25.md`](REVIEW_2026-12-25.md)、[`REVIEW_2026-12-26.md`](REVIEW_2026-12-26.md)。复盘记录当前代码、工作台状态和研究结论；它们都不替代各个实验的原始复盘。Route A 当前候选选择见[`ROUTE_A_SELECTION.md`](ROUTE_A_SELECTION.md)。
 
-当前控制面快照：`9` 个分支、`147` 个路线节点、`87` 个实验；最近登记 `CN120`，已同步到 Dashboard 和健康检查。实验执行边界见[`EXPERIMENT_RUNNER.md`](EXPERIMENT_RUNNER.md)；CN117 是首个带 runner 声明的执行审计实验。
+当前控制面快照：`9` 个分支、`147` 个路线节点、`87` 个实验；CN82、CN117、CN118、CN120 四个 active runner 实验均已有可验证 receipt，且 Dashboard 默认按最新 receipt 展示。实验执行边界见[`EXPERIMENT_RUNNER.md`](EXPERIMENT_RUNNER.md)；CN117 是首个带 runner 声明的执行审计实验。
 
 控制面新鲜度：首页 `/api/state` 返回控制面哈希、载入时间和 `stale`；修改路线图、实验登记或外部组件说明后，必须重启工作台，过期时禁止新实验提交和复算。
 
@@ -19,7 +19,7 @@
 | 层级 | 状态 | 含义 |
 |---|---|---|
 | 研究基建 M0 | complete | 数据快照、实验注册、资金档执行、证据登记和 Dashboard 已连接 |
-| 研究工厂 M1 | active | `experiment_runner` 已有 fail-closed、hash、幂等和失败 manifest；CN117/CN118 已完成不可变订单级 receipt，继续完善执行容量审计 |
+| 研究工厂 M1 | active | `experiment_runner` 已有 fail-closed、hash、幂等和失败 manifest；CN82/CN117/CN118/CN120 已完成不可变 execution receipt，下一步是固定前瞻与候选淘汰闭环 |
 | Route A | active | ETF/指数/风险预算候选已冻结；CN14 保留旧轮动对照，CN83 使用独立前瞻协议 |
 | Route B | blocked | 股票身份、`available_at`、经济证券连续性、公司行为和持有人权益证据未闭环 |
 | 组件适配 | active | PyPortfolioOpt 复用；Qlib/QuantDinger 只借鉴架构；不绕过 FTShare 和 A 股撮合 |

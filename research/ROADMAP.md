@@ -259,6 +259,11 @@
 - **修复**：`/api/research-runs` 为每个实验标记 `latest_verified`，同时返回 `latest_runs` 和 `historical_count`；首页默认展示每个实验的最新 verified receipt，历史版本放入可展开区域。
 - **边界**：没有删除、覆盖或重新解释任何 receipt；该改动只改善索引和展示，不改变收益、Gate 或实验准入。
 
+## 2026-12-31 增量复盘：工作台状态同步
+- **发现**：`WORKBENCH.md` 仍只描述 CN117/CN118 的 execution receipt，未反映 CN82/CN120 已完成，导航层和 runner 实际状态出现滞后。
+- **修复**：更新工作台总览，明确四个 active runner 实验均已有可验证 receipt，并把 M1 下一步写成“固定前瞻与候选淘汰闭环”。
+- **边界**：这是控制面文档同步，不改变实验状态、收益结论、Route A/B Gate 或历史文件。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。

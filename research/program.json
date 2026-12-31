@@ -683,6 +683,11 @@
       "date": "2026-12-31",
       "change": "将 Dashboard receipt 展示从平铺历史改为最新 verified 默认、历史可展开。",
       "decision": "新增 latest_verified/latest_runs/historical_count，不删除或覆盖任何审计证据；定向 Dashboard 与 JavaScript 语法检查通过。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "同步 WORKBENCH 对 active runner receipt 和 M1 下一步的描述。",
+      "decision": "导航文档现在反映 CN82/CN117/CN118/CN120 均有可验证 receipt；不改变任何实验、收益或 Gate 状态。"
     }
   ]
 }
