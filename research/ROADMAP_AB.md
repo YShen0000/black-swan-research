@@ -166,7 +166,7 @@
 - 新增 CN83 暖机跳过与后续月末保留的回归测试；9 个 CN83/前瞻定向测试通过，源码锁已同步更新。
 - 重新封存时 FTShare 返回 `HTTP 403 temporarily_banned`，提示等待约 22 小时；这属于外部数据服务限制，不是代码失败。没有重复请求、没有生成 receipt、没有记录未来收益，也没有提交订单。
 - 下一步：FTShare 解封后只运行一次 `forward_cn83_preflight` 和 `forward_cn83 seal`，并校验 journal/hash；不回填漏月，不重开已停止的参数搜索。
-- preflight 另外补上 FTShare SDK 异常边界；模拟 `HTTP 403` 时返回只读 `blocked`，不再把临时服务限制暴露为未处理堆栈，也不会自动重试。
+- preflight 另外补上 FTShare SDK 异常边界；模拟 `HTTP 403` 时返回只读 `blocked`，保留响应里的 `retry_after_seconds`，不再把临时服务限制暴露为未处理堆栈，也不会自动重试。
 
 ## 2026-12-23 基建状态
 

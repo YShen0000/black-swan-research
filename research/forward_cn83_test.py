@@ -61,7 +61,21 @@ class ForwardCn83Test(unittest.TestCase):
             result = forward_cn83_preflight.check(stamp)
         self.assertEqual(result["status"], "blocked")
         self.assertIn("FtshareHTTPError", result["reason"])
+        self.assertNotIn("retry_after_seconds", result)
         self.assertTrue(result["read_only"])
+
+    def test_preflight_reports_ftshare_retry_after_seconds(self):
+        stamp = datetime(2026, 12, 31, 16, 30, tzinfo=forward_cn83.ZONE)
+        error = FtshareHTTPError(
+            403, "https://market.ft.tech/calendar",
+            '{"data":{"retry_after":80736},"msg":"temporarily_banned"}',
+        )
+        with mock.patch.object(forward_cn83_preflight.forward_cn83, "fingerprint", return_value="v"), \
+             mock.patch.object(forward_cn83_preflight.forward_cn83, "read_journal", return_value={}), \
+             mock.patch.object(forward_cn83_preflight, "_calendar_from_ftshare", side_effect=error):
+            result = forward_cn83_preflight.check(stamp)
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["retry_after_seconds"], 80736)
 
 
 if __name__ == "__main__":

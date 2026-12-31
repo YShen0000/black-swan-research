@@ -33,6 +33,17 @@ def _result(status: str, reason: str, **details) -> dict:
     }
 
 
+def _retry_details(error: Exception) -> dict:
+    try:
+        payload = json.loads(getattr(error, 'response_text', ''))
+        retry_after = payload.get('data', {}).get('retry_after')
+    except (AttributeError, TypeError, ValueError, json.JSONDecodeError):
+        return {}
+    if isinstance(retry_after, (int, float)) and retry_after >= 0:
+        return {'retry_after_seconds': int(retry_after)}
+    return {}
+
+
 def check(at: datetime | None = None, calendar: list[str] | None = None) -> dict:
     stamp = at or forward_cn83.now()
     current = stamp.strftime('%Y%m')
@@ -54,7 +65,8 @@ def check(at: datetime | None = None, calendar: list[str] | None = None) -> dict
     try:
         days = calendar if calendar is not None else _calendar_from_ftshare(stamp)
     except (FtshareError, ImportError, OSError, KeyError, ValueError, TypeError) as error:
-        return _result('blocked', f'无法核验 FTShare 交易日历：{type(error).__name__}: {error}', version=version)
+        return _result('blocked', f'无法核验 FTShare 交易日历：{type(error).__name__}: {error}',
+                       version=version, **_retry_details(error))
     if days != sorted(set(days)):
         return _result('blocked', 'FTShare 交易日历未按唯一升序返回', version=version)
     today = stamp.strftime('%Y%m%d')
