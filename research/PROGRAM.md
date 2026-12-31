@@ -2,6 +2,8 @@
 
 这是路线 A/B 的总控记录，不是某一个策略的回测报告。机器可读版本在 `research/program.json`，首页会直接读取它。
 
+长期递归执行计划见 [`RECURSIVE_PLAN.md`](RECURSIVE_PLAN.md)。它规定研究循环、分支优先级、Gate、去重、复盘和每次 `commit → push` 的发布要求。
+
 ## 当前决策
 
 - **基建**：已完成。研究必须经过数据快照、执行约束、实验注册、运行清单和 Dashboard。
