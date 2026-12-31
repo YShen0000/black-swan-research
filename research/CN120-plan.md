@@ -9,11 +9,11 @@ Can a deterministic retry window improve the execution reliability of the unchan
 - Baseline: the unchanged CN82/CN83 weights submitted once at the registered `+1/+2/+3` session delay.
 - Candidate: repeat the same target on every decision session for a fixed `0/1/2/3` retry-day horizon; no signal recalculation, product substitution, weight search or capital adaptation.
 - Grid: the CN118 historical month-end universe with three capital tiers, `0.5x/1x/2x` fee multipliers, and `+1/+2/+3` initial delays. Signals must have enough trailing sessions for the full retry horizon.
-- Outputs: attempt-level fill rate, zero-quantity attempts, partial attempts, rejection reasons, fees, cash ratio, final position count and lot/limit/cash/reconciliation invariants. No return, NAV, benchmark or future-return field.
+- Outputs: final target gap in lots/symbols, attempt-level fill rate, zero-quantity attempts, partial attempts, rejection reasons, fees, cash ratio, final position count and lot/limit/cash/reconciliation invariants. The final target gap is an execution diagnostic calculated from the last fixed target and last execution state; no return, NAV performance, benchmark or future-return field is recorded.
 
 ## Acceptance gate
 
-The retry rule is useful only if final unfilled attempts and/or target-execution gaps improve consistently across all three capital tiers and all initial-delay/cost cells, without violating any execution invariant. A reduction isolated to one capital tier, one crisis-like date, or one fee/delay cell is not sufficient.
+The retry rule is useful only if the final target gap in lots/symbols improves consistently across all three capital tiers and all initial-delay/cost cells, without violating any execution invariant. Attempt-level fill rate is secondary because repeated submissions can mechanically increase the number of attempts. A reduction isolated to one capital tier, one crisis-like date, or one fee/delay cell is not sufficient.
 
 ## Stop condition
 

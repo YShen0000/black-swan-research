@@ -18,6 +18,7 @@ from . import cn80, cn82, cn83, lab
 from .cn_a1_matrix import CAPITALS, COST_SCENARIOS, DELAYS, POLICIES
 from .freeze import ROOT
 from .execution import simulate
+from .model import min_shares
 from .run import POSITION_FIELDS, reconcile
 
 RETRIES = (0, 1, 2, 3)
@@ -50,6 +51,33 @@ def _reason_count(orders: pd.DataFrame, status: str) -> int:
     return int(orders.status.eq(status).sum()) if not orders.empty else 0
 
 
+def _final_target_gap(calendar: list[str], signal: str, weights: dict[str, float],
+                      delay: int, retry_days: int, daily: pd.DataFrame,
+                      holdings: pd.DataFrame, bars: dict) -> tuple[int, int, float]:
+    """Measure the final fixed target gap using only the last execution state."""
+    signal_index = calendar.index(signal)
+    final_execution_index = signal_index + retry_days + delay
+    previous_day = calendar[final_execution_index - 1]
+    previous_positions = holdings[holdings.day.eq(previous_day)]
+    nav_before = float(daily.cash.loc[previous_day] + previous_positions.value.sum())
+    actual = (holdings[holdings.day.eq(calendar[final_execution_index])]
+              .set_index("symbol").qty.to_dict())
+    symbols = set(weights) | set(actual)
+    target = {}
+    for symbol in symbols:
+        bar = bars[previous_day].get(symbol)
+        if bar is None or not 0 < bar.close < float("inf"):
+            raise ValueError(f"Missing prior close for final target gap: {previous_day} {symbol}")
+        lot = min_shares(symbol)
+        target[symbol] = int(nav_before * weights.get(symbol, 0.) / bar.close / lot) * lot
+    gap_lots = sum(abs(target[symbol] - actual.get(symbol, 0)) / min_shares(symbol)
+                   for symbol in symbols)
+    gap_symbols = sum(target[symbol] != actual.get(symbol, 0) for symbol in symbols)
+    gap_value = sum(abs(target[symbol] - actual.get(symbol, 0)) * bars[previous_day][symbol].close
+                    for symbol in symbols)
+    return int(gap_lots), int(gap_symbols), float(gap_value)
+
+
 def _audit_one(capital: int, policy: str, weights: dict[str, float], signal: str,
                calendar: list[str], bars: dict, flags: dict, limits: dict,
                cost_scenario: str, cost_multiplier: float, delay: int,
@@ -71,6 +99,9 @@ def _audit_one(capital: int, policy: str, weights: dict[str, float], signal: str
     requested = orders[orders.requested.ne(0)]
     filled = requested[requested.qty.ne(0)]
     partial = requested[(requested.qty.ne(0) & (requested.qty.abs() < requested.requested.abs()))]
+    final_gap_lots, final_gap_symbols, final_gap_value = _final_target_gap(
+        calendar, signal, weights, delay, retry_days, daily, holdings, bars,
+    )
     final_day = horizon[-1]
     row = {
         "policy": policy,
@@ -88,6 +119,9 @@ def _audit_one(capital: int, policy: str, weights: dict[str, float], signal: str
         "unfilled_attempts": int((requested.qty == 0).sum()),
         "partial_attempts": int(len(partial)),
         "fill_rate": float(len(filled) / len(requested)) if len(requested) else 1.0,
+        "final_target_gap_lots": final_gap_lots,
+        "final_target_gap_symbols": final_gap_symbols,
+        "final_target_gap_value": final_gap_value,
         "fees": float(orders.cost.sum()),
         "cash_after_execution": float(daily.cash.iloc[-1]),
         "cash_ratio_after_execution": float(daily.cash.iloc[-1] / capital),
@@ -144,7 +178,7 @@ def audit() -> tuple[dict, pd.DataFrame]:
             "signal": "CN82/CN83 frozen plans are unchanged",
             "retry": "repeat the same signal-day target on each fixed retry decision session",
             "execution": "public execution.simulate with A-share lot, limit, suspension and fee rules",
-            "scope": "execution feasibility only; no return, NAV or benchmark is recorded",
+            "scope": "execution feasibility only; final target gap is evaluated from the last execution state; no return or benchmark is recorded",
         },
         "rows": table.to_dict("records"),
         "future_returns_recorded": False,
