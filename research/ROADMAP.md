@@ -84,6 +84,10 @@
 - **修复**：`research.studio.Handler` 对明确声明 `Accept-Encoding: gzip` 且超过 `8KB` 的 JSON 响应使用 deterministic gzip level 1；未声明压缩、HTML/CSV 和小响应保持原样，并设置 `Content-Encoding` 与 `Vary`。
 - **验证**：真实 HTTP 请求的策略结果响应约 `3.73MB → 1.10MB`，耗时约 `212ms → 126ms`；解压后仍为 `strategy-results-v1`、`53` 条记录，新增协商边界回归测试。
 - **决定**：只优化 Dashboard 传输，不改变结果合同、净值、数据时点或研究准入；压缩失败不会被当作策略或数据失败。
+## 2026-12-31 增量复盘：实验工厂历史边界
+- **事实**：`research.experiment_runner summary` 当前有 `7` 个历史 run receipt，均可验证；CN75/CN76/CN82/CN83 等候选历史登记仍使用 `source_commit=working-tree` 且没有 runner 声明，因此不能由工厂复跑或晋级。
+- **决定**：不追溯改写历史记录，也不把已有性能缓存当成工厂 receipt。以后新增候选必须在干净工作树、固定 commit、固定 runner、固定输入和 Gate 通过后执行；结果必须由 `run_manifest.json` 验证后才进入工作台。
+- **边界**：这些旧候选继续作为诊断和历史证据展示，但 provenance gate 保持 blocked；这不是策略失败，也不是允许绕过时点与执行证据的理由。
 
 ## 2026-12-31 增量复盘：FTShare 点时证据补查
 - **事实**：本机 catalog 的 `fundamental_events` 有 `432,880` 条记录，显式 `available_at` 从 `2026-10-12` 到 `2026-12-31`；但固定 10 对旧/新代码样本没有对应财务事件行，样本 `available_at_rows=0`。

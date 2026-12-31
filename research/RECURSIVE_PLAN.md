@@ -280,6 +280,8 @@ Dashboard 的健康状态不是策略准入。`ready` 只表示系统可运行�
 
 按优先级执行，完成一个就复盘并 commit/push：
 
+所有新实验统一先走 `research.experiment_runner`：历史 `working-tree` 记录只保留为不可晋级的证据，不做追溯性修复。
+
 1. 等待本机 FTShare 冷却保护到期后，只运行/核验一次 Route A 两个真实 preflight；合法窗口前不 seal，不把 `--at` 演练当真实样本。冷却期间禁止手工绕过 `research.ftshare_guard` 重试。
 2. 启动 Dashboard，核验 `/api/health`、`/api/organization`、`/api/state` 和策略结果页；进程不常驻时记录为运行方式，不解释为策略故障。
 3. 完成当前本地 12 个提交的普通 `push`，核验 `origin/main` 与本地一致。

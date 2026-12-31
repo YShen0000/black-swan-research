@@ -588,6 +588,11 @@
       "date": "2026-12-31",
       "change": "为 Dashboard 大型策略结果 JSON 增加显式 Accept-Encoding gzip 协商，保留无压缩客户端和小响应的原行为。",
       "decision": "10000/base 策略结果真实 HTTP 响应约从3.73MB降至1.10MB；解压后记录数和结果合同一致，不改变净值、时点或策略准入。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "复核 experiment_runner 的历史 receipt 与候选登记，确认 7 个历史 receipt 可验证，但 CN75/CN76/CN82/CN83 仍是 working-tree 且没有 runner。",
+      "decision": "不追溯修正历史来源；新候选必须固定 commit、输入、Gate 和 runner，并通过 run_manifest 验证后才可进入工作台。"
     }
   ]
 }
