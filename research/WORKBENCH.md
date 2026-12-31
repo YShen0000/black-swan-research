@@ -117,6 +117,7 @@ python3 -m research.forward_preflight
 
 - `health` 是只读总检查，汇总下面各层的状态和下一动作；它不会生成信号、记录未来收益或提交订单；
 - `performance` 首次重建后会生成轻量 `studio/performance/status.json`；它只用于加速缓存状态检查，并绑定源码哈希和账户文件元数据。当前全量重建约 24–26 秒，索引有效时重复执行 `python3 -m research.performance` 会直接跳过重放；索引失效会回退到完整净值校验并自动重建，不能把它当作结果正确性的替代；需要主动重算时使用 `--rebuild`；
+- `/api/state` 在工作台启动时构造并按控制面 fingerprint 缓存序列化状态；控制面变化会标记 `stale=true`，必须重启后才采用，不会把旧进程或旧状态误当作最新控制面；
 - Dashboard 对大 JSON 结果仅在客户端明确声明 gzip 时压缩传输；不支持压缩的客户端收到原始 JSON，响应内容合同不变；
 - 新实验先登记 runner 并用 `python3 -m research.experiment_runner run <ID>` 执行，再用 `verify` 检查 receipt；历史 `working-tree` 记录只读展示，不得补写成正式来源；
 - `cycle` 是只读递归控制面入口，组合 `health`、路线索引、Dashboard health 和两个前瞻 preflight，并输出下一动作；它不会 seal、生成信号、记录未来收益或提交订单；

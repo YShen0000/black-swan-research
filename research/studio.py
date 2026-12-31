@@ -451,6 +451,48 @@ def route_a_status():
     }
 
 
+def _state_payload(server):
+    return dict(routes=server.routes, branches=server.branches, presets=PRESETS,
+                catalog=server.strategy_catalog, experiments=server.experiments,
+                program=server.program,
+                performance_coverage=server.performance_coverage,
+                registry_hash=REGISTRY_HASH, data_health=server.data_health,
+                source_health=server.source_health, identity=server.identity,
+                identity_gate=server.identity_gate,
+                identity_evidence_matrix=server.identity_evidence_matrix,
+                route_b_corporate_action_matrix=server.route_b_corporate_action_matrix,
+                route_b_rights_evidence=server.route_b_rights_evidence,
+                route_b_official_extract=server.route_b_official_extract,
+                route_b_visibility=server.route_b_visibility,
+                route_b_source_audit=server.route_b_source_audit,
+                route_b_ftshare_coverage=server.route_b_ftshare_coverage,
+                route_b_free_sources=server.route_b_free_sources,
+                route_b_gate=server.route_b_gate,
+                health=server.health,
+                factor_input_audit=server.factor_input_audit,
+                organization=server.organization,
+                research_runs=server.research_runs,
+                roadmap=server.roadmap,
+                route_a_status=server.route_a_status,
+                cn92=server.cn92,
+                candidate_observation=server.candidate_observation, models=lab.MODELS,
+                paper_account=server.paper_account,
+                snapshots=server.snapshots,
+                jobs=server.jobs, notes=server.notes, version=VERSION,
+                end=lab.validation.DEVELOPMENT_END)
+
+
+def _state_response(server):
+    control_plane = control_plane_status(server)
+    key = (control_plane['current_hash'], control_plane['stale'])
+    if getattr(server, 'state_response_key', None) != key:
+        payload = {**server.state_payload, 'control_plane': control_plane}
+        server.state_response_body = json.dumps(
+            _json_safe(payload), ensure_ascii=False, allow_nan=False).encode()
+        server.state_response_key = key
+    return server.state_response_body
+
+
 def capital_adaptive_diagnostic(key=None):
     report_path = ROOT / 'capital_adaptive_replay.json'
     csv_path = ROOT / 'capital_adaptive_replay.csv'
@@ -769,35 +811,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == '/api/cn92':
             return self.send(self.server.cn92)
         if self.path == '/api/state':
-            return self.send(dict(routes=self.server.routes, branches=self.server.branches, presets=PRESETS,
-                                  catalog=self.server.strategy_catalog, experiments=self.server.experiments,
-                                  program=self.server.program,
-                                  performance_coverage=performance.coverage(self.server.experiments),
-                                  registry_hash=REGISTRY_HASH, data_health=self.server.data_health,
-                                  source_health=self.server.source_health, identity=self.server.identity,
-                                  identity_gate=self.server.identity_gate,
-                                  identity_evidence_matrix=self.server.identity_evidence_matrix,
-                                  route_b_corporate_action_matrix=self.server.route_b_corporate_action_matrix,
-                                  route_b_rights_evidence=self.server.route_b_rights_evidence,
-                                  route_b_official_extract=self.server.route_b_official_extract,
-                                  route_b_visibility=self.server.route_b_visibility,
-                                  route_b_source_audit=self.server.route_b_source_audit,
-                                  route_b_ftshare_coverage=self.server.route_b_ftshare_coverage,
-                                  route_b_free_sources=self.server.route_b_free_sources,
-                                  route_b_gate=self.server.route_b_gate,
-                                  health=self.server.health,
-                                  factor_input_audit=self.server.factor_input_audit,
-                                  organization=self.server.organization,
-                                  research_runs=self.server.research_runs,
-                                  roadmap=self.server.roadmap,
-                                  route_a_status=route_a_status(),
-                                  cn92=self.server.cn92,
-                                  candidate_observation=self.server.candidate_observation, models=lab.MODELS,
-                                  paper_account=paper_account.summary(),
-                                  snapshots=self.server.snapshots,
-                                  jobs=records('job'), notes=records('note'), version=VERSION,
-                                  control_plane=control_plane_status(self.server),
-                                  end=lab.validation.DEVELOPMENT_END))
+            return self.send(_state_response(self.server))
         if self.path == '/api/catalog':
             return self.send(self.server.strategy_catalog)
         if self.path == '/api/data':
@@ -1086,6 +1100,10 @@ def main(argv=None):
             server.candidate_observation = json.loads((ROOT/'candidate_observation.json').read_bytes())
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             server.candidate_observation = {'status': 'missing', 'note': '候选前瞻快照尚未生成'}
+        server.performance_coverage = performance.coverage(server.experiments)
+        server.route_a_status = route_a_status()
+        server.paper_account = paper_account.summary()
+        server.jobs, server.notes = records('job'), records('note')
         reviews = sorted(HERE.glob('REVIEW_*.md'))
         if not reviews:
             raise ValueError('No review document found')
@@ -1131,6 +1149,10 @@ def main(argv=None):
                     continue
                 job.update(status='failed', progress='服务中断，未采纳；请重新发起', finished=stamp())
                 save(STORE/f"job-{job['id']}.json", job)
+        server.jobs, server.notes = records('job'), records('note')
+        server.state_payload = _state_payload(server)
+        server.state_response_key = None
+        server.state_response_body = b''
         print(f'http://{args.host}:{args.port}', flush=True)
         server.serve_forever()
 

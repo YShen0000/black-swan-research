@@ -6,16 +6,33 @@ import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from . import forward_status, studio as studio_module
 from .studio import (capital_adaptive_diagnostic, candidate_etf_diagnostic, paper_index_targets,
-                     paper_targets, research_runs, route_a_status, _json_safe)
+                     paper_targets, research_runs, route_a_status, _json_safe, _state_response)
 
 from .studio import _response_body
 
 
 class DashboardMarkupTest(unittest.TestCase):
+    def test_state_response_reuses_serialized_snapshot_until_control_plane_changes(self):
+        server = SimpleNamespace(state_payload={'items': list(range(100))})
+        fresh = {
+            'current_hash': 'a', 'stale': False, 'loaded_at': 'now',
+            'loaded_hash': 'a', 'read_only': True, 'message': 'ok',
+        }
+        stale = {**fresh, 'current_hash': 'b', 'stale': True, 'message': 'restart'}
+        with mock.patch.object(studio_module, 'control_plane_status', side_effect=[fresh, fresh, stale]):
+            first = _state_response(server)
+            second = _state_response(server)
+            third = _state_response(server)
+        self.assertIs(first, second)
+        self.assertIsNot(second, third)
+        self.assertEqual(json.loads(first)['control_plane']['stale'], False)
+        self.assertEqual(json.loads(third)['control_plane']['stale'], True)
+
     def test_large_json_response_compresses_only_when_negotiated(self):
         raw = b'quoted data ' * 2000
         compressed, used = _response_body(raw, 'application/json', 'br, gzip')
@@ -50,7 +67,7 @@ class DashboardMarkupTest(unittest.TestCase):
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
         self.assertIn("self.path == '/api/research-runs'", studio)
-        self.assertIn("research_runs=self.server.research_runs", studio)
+        self.assertIn('research_runs=server.research_runs', studio)
         self.assertIn('id="researchRuns"', html)
         self.assertIn("api('/api/research-runs')", html)
         self.assertIn('不代表策略表现', html)
@@ -182,7 +199,7 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('id="paperAccount"', html)
         self.assertIn("api('/api/paper-account')", html)
         self.assertIn("self.path == '/api/paper-account'", studio)
-        self.assertIn('paper_account=paper_account.summary()', studio)
+        self.assertIn('paper_account=server.paper_account', studio)
 
     def test_home_renders_route_status_cards(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
@@ -236,14 +253,14 @@ class DashboardMarkupTest(unittest.TestCase):
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
         self.assertIn('state.route_b_gate', html)
         self.assertIn('/api/route-b-gate', html)
-        self.assertIn('route_b_gate=self.server.route_b_gate', studio)
+        self.assertIn('route_b_gate=server.route_b_gate', studio)
 
     def test_home_exposes_read_only_health_summary(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
         self.assertIn('state.health || {}', html)
         self.assertIn("'/api/health'", studio)
-        self.assertIn('health=self.server.health', studio)
+        self.assertIn('health=server.health', studio)
 
     def test_home_exposes_snapshot_inventory(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
@@ -251,7 +268,7 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('state.snapshots || []', html)
         self.assertIn('正式可用', html)
         self.assertIn("self.path == '/api/snapshots'", studio)
-        self.assertIn('snapshots=self.server.snapshots', studio)
+        self.assertIn('snapshots=server.snapshots', studio)
 
     def test_home_links_route_a_candidate_selection_report(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
@@ -314,7 +331,7 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertEqual(program.validate(program.load()), [])
         self.assertIn('id="programControl"', html)
         self.assertIn('state.program', html)
-        self.assertIn('program=self.server.program', studio)
+        self.assertIn('program=server.program', studio)
         self.assertIn("'/program': HERE/'PROGRAM.md'", studio)
 
     def test_organization_audit_is_wired_into_state_and_home(self):
@@ -324,14 +341,14 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('组织一致性', html)
         self.assertIn('晋级证据', html)
         self.assertIn("self.path == '/api/organization'", studio)
-        self.assertIn('organization=self.server.organization', studio)
+        self.assertIn('organization=server.organization', studio)
 
     def test_roadmap_is_wired_as_read_only_index(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
         self.assertIn('研究路线图', html)
         self.assertIn("self.path == '/api/roadmap'", studio)
-        self.assertIn('roadmap=self.server.roadmap', studio)
+        self.assertIn('roadmap=server.roadmap', studio)
         self.assertIn("'/roadmap': HERE/'ROADMAP.md'", studio)
 
     def test_control_plane_fingerprint_changes_when_registry_file_changes(self):
@@ -348,7 +365,7 @@ class DashboardMarkupTest(unittest.TestCase):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
         studio_source = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
         self.assertIn('id="freshness"', html)
-        self.assertIn('control_plane=control_plane_status(self.server)', studio_source)
+        self.assertIn('_state_response(self.server)', studio_source)
         self.assertIn("控制面已变化，请重启工作台后再运行实验。", studio_source)
 
     def test_studio_supports_isolated_loopback_port(self):
