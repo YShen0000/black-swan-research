@@ -703,6 +703,11 @@
       "date": "2026-12-31",
       "change": "新 runner release 后重跑 CN117 execution audit。",
       "decision": "CN117-f8561c9a3ba701e3 通过 verify，manifest SHA-256 为 727cdc25b665b7996557c49520bd627d9df74eee14b3e7d53e699eeee112a326；旧 receipt 保留，结果仍是 execution-only。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "更新 CN118 当前 runner release 的 canonical receipt 指针。",
+      "decision": "CN118-98ef6a81514ddc32 通过 verify，manifest SHA-256 为 3830492ace0705f56621821023c3147759130955103cdd8b56fea295cd9e91c4；订单合同与旧 receipt 一致，旧 receipt 保留，结果仍是 execution-only。"
     }
   ]
 }

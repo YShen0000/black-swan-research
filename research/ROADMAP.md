@@ -277,6 +277,11 @@
 - **事实**：CN117 按 runner pin `0188582348976f436fbd3bc4eaa598d96765778f` 重新执行并通过 verify；新 receipt 为 `research/runs/CN117/CN117-f8561c9a3ba701e3/run_manifest.json`，manifest SHA-256 为 `727cdc25b665b7996557c49520bd627d9df74eee14b3e7d53e699eeee112a326`。
 - **边界**：三档资金执行输出与既有冻结快照一致；旧 receipt 保留，仍是 execution-only，不生成未来收益或上线结论。
 
+## 2026-12-31 增量复盘：CN118 当前 runner receipt
+- **事实**：CN118 的最新 receipt `research/runs/CN118/CN118-98ef6a81514ddc32/run_manifest.json` 通过 verify，manifest SHA-256 为 `3830492ace0705f56621821023c3147759130955103cdd8b56fea295cd9e91c4`。
+- **校验**：新 receipt 与既有 CN118 结果保持 `107` 个信号、`5,778` 个情景、`23,166` 条订单及相同状态分布；旧 receipt 保留为历史证据。
+- **边界**：这是 runner release/canonical 指针修正，不是新策略、收益或前瞻数据；`future_returns_recorded=false`、`promoted=false` 不变。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。
