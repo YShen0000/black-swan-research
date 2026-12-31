@@ -1,4 +1,5 @@
 """Loopback-only research studio. No shell, broker, download or forward-record operations."""
+import argparse
 import hashlib
 import json
 import math
@@ -939,9 +940,16 @@ class Handler(BaseHTTPRequestHandler):
             self.send({'error': str(error)}, code=400)
 
 
-def main():
+def main(argv=None):
     global SERVER_ROUTES, SERVER_BRANCHES, SERVER_EXPERIMENTS, REGISTRY_HASH
-    with ThreadingHTTPServer(('127.0.0.1', 8876), Handler) as server:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--host', default='127.0.0.1', choices=('127.0.0.1', 'localhost'))
+    parser.add_argument('--port', type=int, default=8876)
+    args = parser.parse_args(argv)
+    hosts = {f'{args.host}:{args.port}', f'localhost:{args.port}'}
+    ALLOWED_HOSTS.update(hosts)
+    ALLOWED_ORIGINS.update('http://' + host for host in hosts)
+    with ThreadingHTTPServer((args.host, args.port), Handler) as server:
         server.routes = json.loads((HERE/'routes.json').read_text())
         server.branches = json.loads((HERE/'branches.json').read_text())
         SERVER_ROUTES, SERVER_BRANCHES = server.routes, server.branches
@@ -1109,7 +1117,7 @@ def main():
                     continue
                 job.update(status='failed', progress='服务中断，未采纳；请重新发起', finished=stamp())
                 save(STORE/f"job-{job['id']}.json", job)
-        print('http://'+HOST, flush=True)
+        print(f'http://{args.host}:{args.port}', flush=True)
         server.serve_forever()
 
 

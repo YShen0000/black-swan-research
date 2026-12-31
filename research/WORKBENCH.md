@@ -57,6 +57,13 @@ python3 -m research.studio
 
 打开 `http://127.0.0.1:8876/`。首页按以下顺序组织：
 
+如果旧实例仍占用 `8876`，不要强杀它来验证新代码；可以用隔离端口启动当前版本，再让 cycle 指向该端口：
+
+```bash
+python3 -m research.studio --port 8877
+python3 -m research.cycle --dashboard-url http://127.0.0.1:8877
+```
+
 1. **策略研究台**：已接入的逐日净值、各策略绑定的 benchmark、年化、最大回撤和相对收益；不同起点的 benchmark 不混画。
 2. **策略档案**：全部登记实验，包括没有逐日曲线的 blocked、candidate、rejected 分支；单条曲线直接显示年化、最大回撤和相对 benchmark，多条曲线显示曲线数量并可点击进入详细对比；无曲线的实验不会被伪造成回测结果。
 3. **路线 A/B 状态**：当前阶段、下一动作、数据缺口和准入 Gate。

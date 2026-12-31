@@ -338,6 +338,11 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIn('control_plane=control_plane_status(self.server)', studio_source)
         self.assertIn("控制面已变化，请重启工作台后再运行实验。", studio_source)
 
+    def test_studio_supports_isolated_loopback_port(self):
+        studio_source = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
+        self.assertIn("parser.add_argument('--port', type=int, default=8876)", studio_source)
+        self.assertIn("ALLOWED_HOSTS.update(hosts)", studio_source)
+
     def test_home_renders_cn76_holdout_diagnostic(self):
         html = (Path(__file__).with_name('studio.html')).read_text(encoding='utf8')
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
