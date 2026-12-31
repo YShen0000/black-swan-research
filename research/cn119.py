@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import argparse
 from pathlib import Path
 
 import pandas as pd
@@ -108,7 +109,9 @@ def run(output: Path = OUTPUT) -> dict:
 
 
 def main() -> None:
-    report = run()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, default=OUTPUT)
+    report = run(parser.parse_args().output)
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
 
