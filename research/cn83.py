@@ -29,7 +29,7 @@ def _selected(monthly: pd.DataFrame, day: str) -> tuple[str, ...]:
     history = monthly.loc[:day[:6]]
     required = MOMENTUM_MONTHS + 1
     if len(history) < required:
-        raise ValueError(f"Insufficient CN83 momentum history at {day}")
+        return ()
     window = history.tail(required)
     if not np.isfinite(window).all().all():
         raise ValueError(f"Missing CN83 monthly price at {day}")
@@ -65,6 +65,10 @@ def plans(calendar: list[str], panel: pd.DataFrame) -> dict[str, dict[str, dict[
     signals = cn80.month_end_signals(calendar)
     result = {key: {} for key in VARIANTS}
     for day in signals:
+        if len(monthly.loc[:day[:6]]) < MOMENTUM_MONTHS + 1:
+            continue
+        if len(prices.loc[:day].dropna(how="all")) < cn82.LOOKBACK:
+            continue
         selected = _selected(monthly, day)
         result["CN83:MOM3_VOL12"][day] = _vol_target(prices, day, selected)
         result["CN83:CN82_CONTROL"][day] = cn82._vol_target(prices, day)

@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 import pandas as pd
 
@@ -6,6 +7,31 @@ from . import cn83
 
 
 class CN83Test(unittest.TestCase):
+    def test_plans_skip_warmup_but_keep_later_month_end(self):
+        monthly = pd.DataFrame(
+            100.0,
+            index=[f"2020{month:02d}" for month in range(1, 13)],
+            columns=cn83.ASSETS,
+        )
+        prices = pd.DataFrame(
+            100.0,
+            index=pd.date_range("2020-01-01", periods=260, freq="B"),
+            columns=cn83.ASSETS,
+        )
+        with mock.patch.object(cn83.cn80, "adjusted_monthly", return_value=monthly), \
+                mock.patch.object(cn83.cn82, "_daily_prices", return_value=prices), \
+                mock.patch.object(cn83.cn80, "month_end_signals", return_value=["20200630", "20201231"]), \
+                mock.patch.object(cn83, "_vol_target", return_value={"selected": 1.0}), \
+                mock.patch.object(cn83.cn82, "_vol_target", return_value={"control": 1.0}):
+            result = cn83.plans([], pd.DataFrame())
+        self.assertEqual(list(result["CN83:MOM3_VOL12"]), ["20201231"])
+        self.assertEqual(list(result["CN83:CN82_CONTROL"]), ["20201231"])
+
+    def test_selected_is_empty_during_momentum_warmup(self):
+        dates = [f"2020{month:02d}" for month in range(1, 7)]
+        monthly = pd.DataFrame(100.0, index=dates, columns=cn83.ASSETS)
+        self.assertEqual(cn83._selected(monthly, dates[-1] + "31"), ())
+
     def test_selected_is_empty_when_breadth_gate_fails(self):
         dates = [f"2020{month:02d}" for month in range(1, 8)]
         monthly = pd.DataFrame(100.0, index=dates, columns=cn83.ASSETS)
