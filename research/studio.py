@@ -23,7 +23,7 @@ from . import (attribution, candidate_attribution, candidate_execution, catalog,
                cn92, organization, program, roadmap, route_b_gate, identity_evidence_matrix, health,
                route_b_corporate_action_matrix,
                route_b_ftshare_coverage,
-               cn76_holdout, paper_snapshot, paper_account)
+               cn76_holdout, paper_snapshot, paper_account, experiment_runner)
 from .forward import checksum
 from .freeze import ROOT, digest
 
@@ -113,6 +113,39 @@ def control_plane_status(server) -> dict:
         'stale': stale,
         'read_only': True,
         'message': '控制面已变化，请重启工作台后再运行实验。' if stale else '控制面与工作台缓存一致。',
+    }
+
+
+def research_runs() -> dict:
+    """Return verified experiment receipts, separate from strategy performance."""
+    summary = experiment_runner.summary()
+    rows = []
+    for row in summary['runs']:
+        item = dict(row)
+        if row.get('status') != 'invalid':
+            manifest = experiment_runner.verify_manifest(Path(row['manifest_path']))
+            protocol = manifest.get('protocol') if isinstance(manifest.get('protocol'), dict) else {}
+            item.update({
+                'registry_status': protocol.get('registry_status'),
+                'started': manifest.get('started'),
+                'finished': manifest.get('finished'),
+                'artifact_count': len(manifest.get('artifacts', [])),
+                'manifest_sha256': manifest.get('manifest_sha256'),
+                'future_returns_recorded': False,
+                'promoted': False,
+            })
+        rows.append(item)
+    return {
+        'version': 'research-runs-v1',
+        'read_only': True,
+        'formal_strategy': False,
+        'future_returns_recorded': False,
+        'broker_order_submitted': False,
+        'promotion_allowed': False,
+        'valid': sum(row.get('status') != 'invalid' for row in rows),
+        'invalid': sum(row.get('status') == 'invalid' for row in rows),
+        'runs': rows,
+        'note': '运行 receipt 只表示实验审计，不代表策略净值、收益或准入。',
     }
 
 
@@ -703,6 +736,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(self.server.factor_input_audit)
         if self.path == '/api/organization':
             return self.send(self.server.organization)
+        if self.path == '/api/research-runs':
+            return self.send(self.server.research_runs)
         if self.path == '/api/roadmap':
             return self.send(self.server.roadmap)
         if self.path == '/api/cn92':
@@ -727,6 +762,7 @@ class Handler(BaseHTTPRequestHandler):
                                   health=self.server.health,
                                   factor_input_audit=self.server.factor_input_audit,
                                   organization=self.server.organization,
+                                  research_runs=self.server.research_runs,
                                   roadmap=self.server.roadmap,
                                   route_a_status=route_a_status(),
                                   cn92=self.server.cn92,
@@ -907,6 +943,7 @@ def main():
         if errors:
             raise ValueError("\n".join(errors))
         server.organization = organization.audit(HERE)
+        server.research_runs = research_runs()
         server.roadmap = roadmap.load(HERE)
         server.control_plane_hash = control_plane_fingerprint()
         server.control_plane_loaded_at = stamp()

@@ -805,6 +805,7 @@
           <section id="routeStatus" class="panel" aria-label="路线 A/B 状态"><div class="hint">正在读取路线状态…</div></section>
           <section id="strategySummary" class="panel" aria-label="已测试策略总览"><div class="hint">正在读取策略净值总览…</div></section>
           <section id="strategyArchive" class="panel" aria-label="策略档案"><div class="hint">正在读取策略记录…</div></section>
+          <section id="researchRuns" class="panel" aria-label="研究运行审计"><div class="hint">正在读取研究运行记录…</div></section>
           <section id="cn92Audit" class="panel" aria-label="A线年度稳健性"><div class="hint">正在读取 A 线年度稳健性…</div></section>
           <section id="performance" class="panel" aria-label="策略表现"><div class="hint">正在读取策略净值与同期基准…</div></section>
           <section id="candidateObservation" class="panel" aria-label="候选前瞻快照"><div class="hint">正在读取候选前瞻快照…</div></section>
@@ -1220,6 +1221,7 @@
           }
         }
         homeHealth('缓存结果')
+        homeResearchRuns()
         if (firstLoad) homeJobs()
         else refreshQueue().catch(error)
       }
@@ -1660,6 +1662,23 @@
           <span class="tag ${esc(job.status)}">${esc(labels[job.status])}</span></span><b>${esc(job.title)}</b></button>`).join('') || '<p class="hint">还没有本机实验。</p>'}<hr>`
         bindJobs()
         if (active.length) timer = setTimeout(() => refreshQueue().catch(error), 2000)
+      }
+      async function homeResearchRuns() {
+        const root = $('researchRuns')
+        try {
+          const data = await api('/api/research-runs')
+          const rows = Array.isArray(data.runs) ? data.runs : []
+          root.innerHTML = `<div class="row spread"><h2>研究运行审计 · ${rows.length}</h2><span class="tag watch">只读 · 不代表策略表现</span></div>
+            <small>${esc(data.note || '运行 receipt 只用于审计。')} · 有效 ${data.valid ?? 0} · 无效 ${data.invalid ?? 0}</small>
+            ${rows.length ? `<table><thead><tr><th>实验</th><th>状态</th><th>源码</th><th>产物</th><th>时间</th></tr></thead><tbody>${rows.map(row =>
+              `<tr><td><b>${esc(row.experiment_id || '—')}</b><br><small>${esc(row.run_id || '—')}</small></td>
+                <td><span class="tag ${esc(row.status || 'invalid')}">${esc(row.status || 'invalid')}</span></td>
+                <td><code>${esc((row.source_commit || '—').slice(0, 12))}</code></td>
+                <td>${esc(row.artifact_count ?? '—')}</td><td>${esc(row.finished || row.started || '—')}</td></tr>`).join('')}</tbody></table>`
+              : '<p class="hint">尚无可验证的研究运行 receipt。</p>'}`
+        } catch (reason) {
+          root.innerHTML = `<div class="hint"><b>研究运行记录暂不可用</b> · ${esc(reason.message)}</div>`
+        }
       }
       function notes(parent, needs = []) {
         const select = needs.length ? `<select id="need" class="full bar" aria-label="笔记关联项"><option value="">一般复盘</option>${needs.map((need, index) => `<option value="${esc(need)}">补证 ${index+1} · ${esc(need)}</option>`).join('')}</select>` : ''
