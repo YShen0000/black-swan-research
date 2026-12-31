@@ -148,6 +148,19 @@ def research_runs() -> dict:
                 'promoted': False,
             })
         rows.append(item)
+    latest_indexes = {}
+    for index, row in enumerate(rows):
+        if row.get('status') == 'invalid':
+            continue
+        experiment_id = row.get('experiment_id')
+        sort_key = (row.get('finished') or row.get('started') or '', row.get('manifest_path') or '')
+        previous = latest_indexes.get(experiment_id)
+        if previous is None or sort_key > latest_indexes[experiment_id][0]:
+            latest_indexes[experiment_id] = (sort_key, index)
+    latest_index_set = {value[1] for value in latest_indexes.values()}
+    for index, row in enumerate(rows):
+        row['latest_verified'] = index in latest_index_set
+    latest_runs = [row for index, row in enumerate(rows) if index in latest_index_set]
     return {
         'version': 'research-runs-v1',
         'read_only': True,
@@ -158,6 +171,8 @@ def research_runs() -> dict:
         'valid': sum(row.get('status') != 'invalid' for row in rows),
         'invalid': sum(row.get('status') == 'invalid' for row in rows),
         'runs': rows,
+        'latest_runs': latest_runs,
+        'historical_count': max(0, len(rows) - len(latest_runs)),
         'note': '运行 receipt 只表示实验审计，不代表策略净值、收益或准入。',
     }
 

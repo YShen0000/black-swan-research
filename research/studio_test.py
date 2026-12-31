@@ -81,6 +81,9 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertFalse(report['future_returns_recorded'])
         self.assertFalse(report['promotion_allowed'])
         self.assertTrue(report['runs'])
+        self.assertTrue(report['latest_runs'])
+        self.assertEqual(sum(row.get('latest_verified', False) for row in report['runs']), len(report['latest_runs']))
+        self.assertEqual(report['historical_count'], len(report['runs']) - len(report['latest_runs']))
         self.assertTrue(all('status' in row for row in report['runs']))
         self.assertTrue(all('CAGR' not in row and 'max_drawdown' not in row for row in report['runs']))
         cn120 = [row for row in report['runs'] if row.get('experiment_id') == 'CN120']

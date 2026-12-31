@@ -1672,14 +1672,17 @@
         try {
           const data = await api('/api/research-runs')
           const rows = Array.isArray(data.runs) ? data.runs : []
-          root.innerHTML = `<div class="row spread"><h2>研究运行审计 · ${rows.length}</h2><span class="tag watch">只读 · 不代表策略表现</span></div>
-            <small>${esc(data.note || '运行 receipt 只用于审计。')} · 有效 ${data.valid ?? 0} · 无效 ${data.invalid ?? 0}</small>
-            ${rows.length ? `<table><thead><tr><th>实验</th><th>状态</th><th>源码</th><th>产物</th><th>时间</th></tr></thead><tbody>${rows.map(row =>
+          const latest = Array.isArray(data.latest_runs) ? data.latest_runs : rows
+          const renderRows = list => list.map(row =>
               `<tr><td><b>${esc(row.experiment_id || '—')}</b><br><small>${esc(row.run_id || '—')}</small></td>
                 <td><span class="tag ${esc(row.status || 'invalid')}">${esc(row.status || 'invalid')}</span></td>
                 <td><code>${esc((row.source_commit || '—').slice(0, 12))}</code></td>
-                <td>${esc(row.artifact_count ?? '—')}</td><td>${esc(row.finished || row.started || '—')}</td></tr>`).join('')}</tbody></table>`
-              : '<p class="hint">尚无可验证的研究运行 receipt。</p>'}`
+                <td>${esc(row.artifact_count ?? '—')}</td><td>${esc(row.finished || row.started || '—')}</td></tr>`).join('')
+          const table = list => list.length ? `<table><thead><tr><th>实验</th><th>状态</th><th>源码</th><th>产物</th><th>时间</th></tr></thead><tbody>${renderRows(list)}</tbody></table>` : '<p class="hint">尚无可验证的研究运行 receipt。</p>'
+          root.innerHTML = `<div class="row spread"><h2>研究运行审计 · 当前 ${latest.length}</h2><span class="tag watch">只读 · 不代表策略表现</span></div>
+            <small>${esc(data.note || '运行 receipt 只用于审计。')} · 有效 ${data.valid ?? 0} · 无效 ${data.invalid ?? 0} · 历史 ${data.historical_count ?? 0}</small>
+            ${table(latest)}
+            ${(data.historical_count ?? 0) ? `<details><summary>显示全部历史 receipt（${rows.length}）</summary>${table(rows)}</details>` : ''}`
         } catch (reason) {
           root.innerHTML = `<div class="hint"><b>研究运行记录暂不可用</b> · ${esc(reason.message)}</div>`
         }
