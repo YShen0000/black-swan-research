@@ -12,7 +12,7 @@ from unittest import mock
 from . import forward_status, studio as studio_module
 from .studio import (capital_adaptive_diagnostic, candidate_etf_diagnostic, paper_index_targets,
                      paper_targets, research_runs, route_a_status, _json_safe, _state_response,
-                     _strategy_result_body)
+                     _performance_body, _strategy_result_body)
 
 from .studio import _response_body
 
@@ -29,6 +29,18 @@ class DashboardMarkupTest(unittest.TestCase):
         self.assertIs(first, second)
         self.assertIsNot(second, third)
         self.assertEqual(result_contract.call_count, 3)
+
+    def test_performance_body_reuses_serialized_payload(self):
+        server = SimpleNamespace(performance_http_cache={})
+        payload = {'accounts': {'CN46:P0': {'nav': [1.0]}}}
+        with mock.patch.object(studio_module.performance, 'read',
+                               side_effect=[payload, payload, {'accounts': {}}]) as read:
+            first = _performance_body(server, 10000, 'base')
+            second = _performance_body(server, 10000, 'base')
+            third = _performance_body(server, 10000, 'base')
+        self.assertIs(first, second)
+        self.assertIsNot(second, third)
+        self.assertEqual(read.call_count, 3)
 
     def test_state_response_reuses_serialized_snapshot_until_control_plane_changes(self):
         server = SimpleNamespace(state_payload={'items': list(range(100))})

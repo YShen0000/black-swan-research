@@ -685,18 +685,27 @@ def _response_body(content, kind, accept_encoding):
     return content, False
 
 
-def _strategy_result_body(server, capital, scenario):
-    contract = performance.result_contract(capital, scenario)
-    cache = getattr(server, 'strategy_result_http_cache', {})
-    cached = cache.get((capital, scenario))
-    if cached is not None and cached[0] is contract:
+def _cached_json_body(server, cache_name, key, value):
+    cache = getattr(server, cache_name, {})
+    cached = cache.get(key)
+    if cached is not None and cached[0] is value:
         return cached[1]
-    content = json.dumps(_json_safe(contract), ensure_ascii=False, allow_nan=False).encode()
-    cache[(capital, scenario)] = (contract, content)
+    content = json.dumps(_json_safe(value), ensure_ascii=False, allow_nan=False).encode()
+    cache[key] = (value, content)
     while len(cache) > 3:
         cache.pop(next(iter(cache)))
-    server.strategy_result_http_cache = cache
+    setattr(server, cache_name, cache)
     return content
+
+
+def _strategy_result_body(server, capital, scenario):
+    contract = performance.result_contract(capital, scenario)
+    return _cached_json_body(server, 'strategy_result_http_cache', (capital, scenario), contract)
+
+
+def _performance_body(server, capital, scenario):
+    payload = performance.read(capital, scenario)
+    return _cached_json_body(server, 'performance_http_cache', (capital, scenario), payload)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -726,7 +735,7 @@ class Handler(BaseHTTPRequestHandler):
         match = re.fullmatch(r'/api/performance/(10000|100000|1000000)/(base|stress|delay)', self.path)
         if match:
             try:
-                return self.send(performance.read(int(match[1]), match[2]))
+                return self.send(_performance_body(self.server, int(match[1]), match[2]))
             except (OSError, KeyError, ValueError, TypeError):
                 return self.send({'error': '净值文件缺失或校验不符，请运行 python3 -m research.performance'}, code=409)
         match = re.fullmatch(r'/api/strategy-results/(10000|100000|1000000)/(base|stress|delay)', self.path)

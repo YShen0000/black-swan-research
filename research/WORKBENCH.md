@@ -170,6 +170,14 @@ python3 -m research.paper_account show
 - CN112 固定了后续股票研究的资金档、成本情景、子区间和危机窗口；合同本身不等于因子有效，也不放行 Route B；
 - 外部项目只能提供可替换的研究组件或架构参考，不能替代 FTShare canonical 数据和本地执行账本；采用/拒绝边界见 [`EXTERNAL_COMPONENTS.md`](EXTERNAL_COMPONENTS.md)。
 
+## 性能与防回归
+
+- Dashboard 的大只读结果接口使用进程内 JSON 缓存，并绑定源文件、控制面和已验证对象身份；输入变化会失效，不能静默展示旧结果。
+- 当前真实 HTTP 基准：`/api/strategy-results/10000/base` 首次约 `106ms`、热请求约 `1.88ms`；`/api/performance/10000/base` 首次约 `212ms`、热请求约 `3.00ms`。
+- 不缓存动态 health、FTShare 请求、前瞻 preflight、订单和持仓状态；这些接口必须反映当前状态，不能为性能牺牲安全边界。
+- 代码或控制面变化后，先跑定向测试，再跑 `python3 -m unittest discover -s research -t . -p '*_test.py' -q`，最后重启 `8877` 隔离工作台并运行 `python3 -m research.cycle --dashboard-url http://127.0.0.1:8877`。
+- 发现旧错误时优先修复根因并保留失败收据；不重复运行已 blocked/retired 路线，不把历史回放、纸面目标、前瞻收益和真实下单混为一谈。
+
 ## 研究记录位置
 
 - 总体目标、里程碑和复盘：`program.json`、`PROGRAM.md`

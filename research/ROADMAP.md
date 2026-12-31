@@ -179,6 +179,12 @@
 - **修复**：`performance.result_contract()` 增加进程内只读缓存，绑定性能文件 inode/修改时间/大小、性能源指纹和 `experiments.json` 哈希；性能重建或控制面变化会失效，不缓存动态健康、前瞻或订单。
 - **验证**：结果合同对齐测试、全量 `402` 项测试、health、organization 和 `git diff --check` 通过；净值计算、benchmark 绑定、未来数据规则和策略准入不变。
 
+## 2026-12-31 增量复盘：Dashboard 性能响应统一缓存
+- **事实**：`/api/performance/<capital>/<scenario>` 仍会在每次请求中重新序列化多 MB 的只读性能合同；策略结果接口已经缓存，但首页同时加载两个接口时仍有重复 CPU 和 JSON 编码成本。
+- **修复**：`research.studio` 增加统一的进程内只读 JSON 响应缓存；performance 响应按已验证的性能对象身份和请求参数缓存，策略结果继续绑定源文件/控制面 fingerprint。对象身份、源文件或控制面变化时自动失效。
+- **验证**：真实隔离端口 HTTP 测得 `/api/strategy-results/10000/base` 首次约 `106ms`、热请求均值约 `1.88ms`；`/api/performance/10000/base` 首次约 `212ms`、热请求均值约 `3.00ms`。定向测试、全量 research 测试、语法检查和 `research.cycle` 均通过。
+- **边界**：只缓存确定的只读展示结果，不缓存 health、FTShare 请求、前瞻 preflight、订单或动态持仓；工作台仍需在代码/控制面变化后重启，不能用旧进程冒充新版本。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。
