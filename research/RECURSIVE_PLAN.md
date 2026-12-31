@@ -61,6 +61,7 @@
 - 健康合同已接入 `route_b_ftshare_coverage/summary.json`，Dashboard 可以同时显示“FTShare 有证据”和“Route B 仍不准入”，避免把系统 `ready` 误读为股票研究可用。定向 `6` 项和 research 全量测试通过；下一步仍是补身份/权益/历史可见性最小证据，不扩大模型实验。
 - 现有 `route_b_source_audit.py` 已覆盖本地 FTShare catalog 的只读审计，因此不再新增重复入口。最新基线显示市场事件从 `2021-02-25` 起、基本面显式可用时间从 `2026-10-12` 起，仍不足以解除 Route B；后续转向外部身份参考源的最小 schema/固定样本审计。
 - 健康审计的重复 SQLite/Parquet 扫描已按文件签名缓存，热路径约 `0.021s`，但冷启动仍保留完整审计；不为了速度引入可能陈旧的无签名摘要。
+- Route A 当前仍只有纸面/历史回放，没有真实前瞻 receipt；冻结快照落后于 catalog，且两只 ETF 有局部历史覆盖缺口。下一步是单次只读 preflight，不能直接 seal 或把 live coverage 当成回测数据。
 
 ## 3. 系统总架构
 
