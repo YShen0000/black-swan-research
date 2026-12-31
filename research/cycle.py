@@ -15,6 +15,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from . import roadmap as roadmap_module
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -58,6 +59,18 @@ def _dashboard_health(url: str) -> dict[str, Any]:
         return {"status": "unreachable", "endpoint": endpoint, "error": str(exc)}
 
 
+def _roadmap_report() -> dict[str, Any]:
+    try:
+        roadmap = roadmap_module.load()
+        return {
+            "status": "ready",
+            "as_of": roadmap["as_of"],
+            "counts": roadmap["counts"],
+        }
+    except (OSError, KeyError, TypeError, ValueError) as exc:
+        return {"status": "error", "error": str(exc)}
+
+
 def next_actions(
     health: dict[str, Any],
     cn14: dict[str, Any],
@@ -83,7 +96,7 @@ def next_actions(
 
 def run(at: str | None = None, dashboard_url: str = "http://127.0.0.1:8876") -> dict[str, Any]:
     health = _run_module("research.health")
-    roadmap = _run_module("research.roadmap")
+    roadmap = _roadmap_report()
     cn14 = _run_module("research.forward_preflight", at=at)
     cn83 = _run_module("research.forward_cn83_preflight", at=at)
     dashboard = _dashboard_health(dashboard_url)
