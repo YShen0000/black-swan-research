@@ -90,7 +90,7 @@
 - **验证**：定向性能测试、语法检查和健康检查通过；缓存刷新后的重复命令从约 `42s` 降到约 `0.29s`，健康状态仍为 `ready`、`9/9` 文件有效。
 - **边界**：这是避免重复计算的执行保护，不把轻量索引当作结果正确性的替代；输入或源码指纹变化会自动进入重建路径，历史数据、策略规则和 Route Gate 不变。
 ## 2026-12-31 增量复盘：实验工厂历史边界
-- **事实**：`research.experiment_runner summary` 当前有 `7` 个历史 run receipt，均可验证；CN75/CN76/CN82/CN83 等候选历史登记仍使用 `source_commit=working-tree` 且没有 runner 声明，因此不能由工厂复跑或晋级。
+- **事实**：`research.experiment_runner summary` 当前有 `8` 个历史 run receipt，均可验证；CN75/CN76/CN83 等候选历史登记仍使用 `source_commit=working-tree` 且没有 runner 声明，因此不能由工厂复跑或晋级。CN82 已单独完成固定源码和收据封存。
 - **决定**：不追溯改写历史记录，也不把已有性能缓存当成工厂 receipt。以后新增候选必须在干净工作树、固定 commit、固定 runner、固定输入和 Gate 通过后执行；结果必须由 `run_manifest.json` 验证后才进入工作台。
 - **边界**：这些旧候选继续作为诊断和历史证据展示，但 provenance gate 保持 blocked；这不是策略失败，也不是允许绕过时点与执行证据的理由。
 
