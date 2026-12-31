@@ -653,6 +653,11 @@
       "date": "2026-12-31",
       "change": "修复 runner 将 research/CN*.md 结果文档误判为代码变化的问题。",
       "decision": "结果文档现在可以复用已验证 receipt，代码和执行器变化仍 fail-closed；定向测试确认脏工作树不会执行。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "白名单修复后将 CN82/CN117/CN118/CN120 pin 到 release 308b59d331823cfdd44288761b668fdcdf0e7bb1，并重跑 CN117。",
+      "decision": "CN117-5d55b89743de8705 通过 verify 并成为 canonical，manifest SHA-256 为 5869b16e26a60fdd4e99328f6dff140e52ed817916282f735acb0e3035123e7b；旧 receipt 保留，结果仍为 execution-only。"
     }
   ]
 }

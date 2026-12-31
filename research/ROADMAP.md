@@ -230,6 +230,11 @@
 - **修复**：将 `research/CN*.md` 纳入明确的文档控制面；增加回归测试，文档后代允许复用源码 pin，Python/执行器变化仍然拒绝。
 - **边界**：此修复只影响准入判断和幂等复用，不改变任何数据、信号、执行结果、收益或 Route B Gate。
 
+## 2026-12-31 增量复盘：CN117 runner 白名单 release receipt
+- **事实**：由于上项白名单修复改变了 runner 代码，旧 receipt 按规则不能静默复用；四个 active runner 已 pin 到 release `308b59d331823cfdd44288761b668fdcdf0e7bb1`，CN117 已重新执行并通过 verify。
+- **决定**：新 canonical receipt 为 `research/runs/CN117/CN117-5d55b89743de8705/run_manifest.json`，manifest SHA-256 为 `5869b16e26a60fdd4e99328f6dff140e52ed817916282f735acb0e3035123e7b`；旧 receipts 全部保留。
+- **边界**：输出与前一 receipt 的订单、报告和哈希一致；仍是 execution-only，`future_returns_recorded=false`、`promoted=false`，没有收益或上线结论。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。
