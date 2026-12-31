@@ -186,6 +186,16 @@ def _render(value: str, run_dir: Path) -> str:
     return value.replace("{run_dir}", str(run_dir))
 
 
+def _run_fingerprint(experiment_id: str, declaration: dict, data: list[dict],
+                     source_pin: str) -> str:
+    return _json_digest({
+        "experiment_id": experiment_id,
+        "source_pin": source_pin,
+        "declaration": declaration,
+        "data": data,
+    })
+
+
 def _manifest_payload(manifest: dict) -> dict:
     payload = dict(manifest)
     payload.pop("manifest_sha256", None)
@@ -256,12 +266,7 @@ def run_experiment(experiment_id: str, *, registry_path: Path = DEFAULT_REGISTRY
     declaration = _validate_record(record, records, root, current_commit, dirty,
                                    (now or datetime.now(timezone.utc)).date().isoformat())
     data = _data_records(root, declaration["data_files"])
-    fingerprint = _json_digest({
-        "experiment_id": experiment_id,
-        "source_commit": current_commit,
-        "declaration": declaration,
-        "data": data,
-    })
+    fingerprint = _run_fingerprint(experiment_id, declaration, data, record["source_commit"])
     run_id = f"{experiment_id}-{fingerprint[:16]}"
     run_dir = runs_dir / experiment_id / run_id
     manifest_path = run_dir / MANIFEST_NAME
@@ -404,12 +409,7 @@ def plan(*, registry_path: Path = DEFAULT_REGISTRY, root: Path = REPO,
         try:
             declaration = _validate_record(record, record_map, root, current_commit, dirty, today)
             data = _data_records(root, declaration["data_files"])
-            fingerprint = _json_digest({
-                "experiment_id": experiment_id,
-                "source_commit": current_commit,
-                "declaration": declaration,
-                "data": data,
-            })
+            fingerprint = _run_fingerprint(experiment_id, declaration, data, record["source_commit"])
             run_id = f"{experiment_id}-{fingerprint[:16]}"
             manifest_path = runs_dir / experiment_id / run_id / MANIFEST_NAME
             row.update({"runnable": True, "run_id": run_id,

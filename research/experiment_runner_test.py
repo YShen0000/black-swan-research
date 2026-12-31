@@ -135,6 +135,15 @@ class ExperimentRunnerTest(unittest.TestCase):
         self.assertIn("has not passed", result["experiments"][0]["reason"])
         self.assertFalse(self.runs.exists())
 
+    def test_plan_run_id_is_stable_across_control_only_descendants(self):
+        self.make_registry()
+        with patch.object(experiment_runner, "_git_state", side_effect=[(self.current_commit, False),
+                                                                          ("b" * 40, False)]), \
+                patch.object(experiment_runner, "_source_matches", return_value=True):
+            first = experiment_runner.plan(registry_path=self.registry, root=self.root, runs_dir=self.runs)
+            second = experiment_runner.plan(registry_path=self.registry, root=self.root, runs_dir=self.runs)
+        self.assertEqual(first["experiments"][0]["run_id"], second["experiments"][0]["run_id"])
+
     def test_metadata_only_descendants_allow_runner_source_pin(self):
         result = type("Result", (), {"stdout": "research/PROGRAM.md\nresearch/ROADMAP.md\n"})()
         with patch.object(experiment_runner.subprocess, "run", return_value=result):
