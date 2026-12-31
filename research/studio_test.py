@@ -413,3 +413,4 @@ class DashboardMarkupTest(unittest.TestCase):
         studio = (Path(__file__).with_name('studio.py')).read_text(encoding='utf8')
         self.assertIn("self.path == '/api/forward-preflight'", studio)
         self.assertIn("api('/api/forward-preflight')", html)
+        self.assertIn("self.path == '/api/forward-cn83-preflight'", studio)

@@ -27,7 +27,8 @@ class FtshareGuardTest(unittest.TestCase):
             path = Path(folder) / "cooldown.json"
             now = datetime(2026, 12, 31, 12, tzinfo=timezone.utc)
             ftshare_guard.record(path, "CN83-FWD1-preflight-v1", 10, "limited", now)
-            result = ftshare_guard.run(lambda: {"status": "ready"}, "CN83-FWD1-preflight-v1", path)
+            with mock.patch.object(ftshare_guard, "_now", return_value=now):
+                result = ftshare_guard.run(lambda: {"status": "ready"}, "CN83-FWD1-preflight-v1", path)
             self.assertEqual(result["status"], "blocked")
             with mock.patch.object(ftshare_guard, "_now", return_value=now + timedelta(seconds=11)):
                 result = ftshare_guard.run(lambda: {"status": "ready"}, "CN83-FWD1-preflight-v1", path)
