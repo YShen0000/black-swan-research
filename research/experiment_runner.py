@@ -29,7 +29,8 @@ REQUIRED_RUN_FIELDS = {"module", "args", "outputs", "data_files", "required_gate
 CONTROL_ONLY_PATHS = {
     "research/branches.json", "research/experiments.json", "research/routes.json",
     "research/roadmap.json", "research/roadmap_index.json", "research/program.json",
-    "research/WORKBENCH.md", "research/RECURSIVE_PLAN.md", "research/ARCHITECTURE.md",
+    "research/WORKBENCH.md", "research/PROGRAM.md", "research/RECURSIVE_PLAN.md",
+    "research/ROADMAP.md", "research/ARCHITECTURE.md",
     "research/REVIEW_2026-12-31.md",
 }
 

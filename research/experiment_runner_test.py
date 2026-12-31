@@ -135,6 +135,18 @@ class ExperimentRunnerTest(unittest.TestCase):
         self.assertIn("has not passed", result["experiments"][0]["reason"])
         self.assertFalse(self.runs.exists())
 
+    def test_metadata_only_descendants_allow_runner_source_pin(self):
+        result = type("Result", (), {"stdout": "research/PROGRAM.md\nresearch/ROADMAP.md\n"})()
+        with patch.object(experiment_runner.subprocess, "run", return_value=result):
+            self.assertTrue(experiment_runner._source_matches(
+                self.root, self.current_commit, "b" * 40))
+
+    def test_code_descendant_does_not_allow_runner_source_pin(self):
+        result = type("Result", (), {"stdout": "research/studio.py\n"})()
+        with patch.object(experiment_runner.subprocess, "run", return_value=result):
+            self.assertFalse(experiment_runner._source_matches(
+                self.root, self.current_commit, "b" * 40))
+
 
 if __name__ == "__main__":
     unittest.main()
