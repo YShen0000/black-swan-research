@@ -688,6 +688,11 @@
       "date": "2026-12-31",
       "change": "同步 WORKBENCH 对 active runner receipt 和 M1 下一步的描述。",
       "decision": "导航文档现在反映 CN82/CN117/CN118/CN120 均有可验证 receipt；不改变任何实验、收益或 Gate 状态。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "修复 runner 将无关 Dashboard 文件变化误判为实验源码变化的问题。",
+      "decision": "新增 RUNNER_IRRELEVANT_PATHS；Dashboard 展示层变化不再制造重复 execution receipt，实验执行模块变化仍 fail-closed。"
     }
   ]
 }

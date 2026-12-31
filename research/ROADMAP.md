@@ -264,6 +264,11 @@
 - **修复**：更新工作台总览，明确四个 active runner 实验均已有可验证 receipt，并把 M1 下一步写成“固定前瞻与候选淘汰闭环”。
 - **边界**：这是控制面文档同步，不改变实验状态、收益结论、Route A/B Gate 或历史文件。
 
+## 2026-12-31 增量复盘：runner 源码 pin 的无关 UI 误阻塞
+- **发现**：Dashboard 的 `studio.py`、`studio.html` 或其测试改动会让全仓库 HEAD 变化，runner 因此阻塞所有 active 实验，即使声明的执行模块、数据和输出完全未变。
+- **修复**：增加明确的 `RUNNER_IRRELEVANT_PATHS`，只把 Dashboard 展示层排除在 runner 源码比较之外；实验模块、执行器、数据合同和输入文件仍然 fail-closed。
+- **边界**：这不是放宽策略代码准入；它只避免无关展示改动重复生成相同 execution receipt，后续仍需 pin 新 runner release 并验证。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。

@@ -151,9 +151,15 @@ class ExperimentRunnerTest(unittest.TestCase):
                 self.root, self.current_commit, "b" * 40))
 
     def test_code_descendant_does_not_allow_runner_source_pin(self):
-        result = type("Result", (), {"stdout": "research/studio.py\n"})()
+        result = type("Result", (), {"stdout": "research/cn_a1.py\n"})()
         with patch.object(experiment_runner.subprocess, "run", return_value=result):
             self.assertFalse(experiment_runner._source_matches(
+                self.root, self.current_commit, "b" * 40))
+
+    def test_dashboard_descendant_does_not_block_runner_source_pin(self):
+        result = type("Result", (), {"stdout": "research/studio.py\nresearch/studio.html\n"})()
+        with patch.object(experiment_runner.subprocess, "run", return_value=result):
+            self.assertTrue(experiment_runner._source_matches(
                 self.root, self.current_commit, "b" * 40))
 
 

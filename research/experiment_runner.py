@@ -33,6 +33,9 @@ CONTROL_ONLY_PATHS = {
     "research/ROADMAP.md", "research/ARCHITECTURE.md",
     "research/REVIEW_2026-12-31.md",
 }
+RUNNER_IRRELEVANT_PATHS = {
+    "research/studio.py", "research/studio.html", "research/studio_test.py",
+}
 
 
 class RunnerError(RuntimeError):
@@ -93,6 +96,7 @@ def _source_matches(root: Path, current_commit: str, pinned_commit: str) -> bool
     ).stdout.splitlines()
     return bool(changed) and all(
         path in CONTROL_ONLY_PATHS
+        or path in RUNNER_IRRELEVANT_PATHS
         or path.startswith("research/runs/")
         or (path.startswith("research/CN") and path.endswith(".md"))
         for path in changed
