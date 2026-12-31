@@ -164,6 +164,11 @@
 - **修复**：为 `CN82` 登记固定模块、输出目录、四个冻结输入文件和已通过的 data/temporal/execution/capital Gate；runner 不要求未通过的 robustness Gate，因此可以生成审计 receipt，但不会晋级。
 - **边界**：没有改变 CN82 的 60 日窗口、12% 目标、ETF 池、执行规则或结果状态；CN83 因依赖已否决的 CN80，仍不强行接入，避免伪造依赖闭环。
 
+## 2026-12-31 增量复盘：CN82 收据封存
+- **事实**：CN82 已完成一次真实的只读工厂运行，生成 `research/runs/CN82/CN82-ae3144f0be637cd6/`；manifest、输入哈希、输出哈希、源码版本和空错误日志均可验证，实验状态仍为 `candidate`。
+- **决定**：把该收据纳入版本控制，作为可复现审计证据；`future_returns_recorded=false`，`promoted=false`，robustness Gate 仍为 `false`，因此不把它解释成前瞻收益或正式策略。
+- **性能与防错边界**：不因收据落盘而缓存动态健康、FTShare 请求、前瞻 preflight 或订单接口；不重复搜索 CN82 的窗口、目标波动率或 ETF 参数。后续只维护固定规则并等待合法前瞻样本。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。
