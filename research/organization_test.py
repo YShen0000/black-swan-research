@@ -28,6 +28,13 @@ class OrganizationAuditTest(unittest.TestCase):
             )
         self.assertEqual(len(errors), 3)
 
+    def test_performance_key_collision_is_reported(self):
+        errors = organization._performance_key_errors([
+            {"id": "CN1", "performance_keys": ["CN1:P0"]},
+            {"id": "CN2", "performance_keys": ["CN1:P0"]},
+        ])
+        self.assertEqual(errors, ["performance key CN1:P0 is owned by both CN1 and CN2"])
+
 
 if __name__ == "__main__":
     unittest.main()

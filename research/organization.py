@@ -35,6 +35,26 @@ def _documentation_errors(root: Path, counts: dict[str, int]) -> list[str]:
     return errors
 
 
+def _performance_key_errors(experiments: list[dict]) -> list[str]:
+    owners: dict[str, str] = {}
+    errors: set[str] = set()
+    for row in experiments:
+        if not isinstance(row, dict):
+            continue
+        identifier = str(row.get("id", "<missing>"))
+        keys = row.get("performance_keys", [])
+        if not isinstance(keys, list):
+            continue
+        for key in keys:
+            if not isinstance(key, str) or not key.strip():
+                continue
+            previous = owners.get(key)
+            if previous is not None and previous != identifier:
+                errors.add(f"performance key {key} is owned by both {previous} and {identifier}")
+            owners[key] = identifier
+    return sorted(errors)
+
+
 def audit(root: Path = HERE) -> dict:
     root = Path(root)
     try:
@@ -86,6 +106,7 @@ def audit(root: Path = HERE) -> dict:
     unknown_refs = sorted({ref for row in experiments for ref in row.get("route_refs", [])} - set(route_ids))
     if unknown_refs:
         cross_errors.append(f"experiments reference unknown routes: {unknown_refs}")
+    cross_errors.extend(_performance_key_errors(experiments))
     checks["cross_references"] = _check(cross_errors)
 
     counts = {
