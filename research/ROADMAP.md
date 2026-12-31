@@ -269,6 +269,10 @@
 - **修复**：增加明确的 `RUNNER_IRRELEVANT_PATHS`，只把 Dashboard 展示层排除在 runner 源码比较之外；实验模块、执行器、数据合同和输入文件仍然 fail-closed。
 - **边界**：这不是放宽策略代码准入；它只避免无关展示改动重复生成相同 execution receipt，后续仍需 pin 新 runner release 并验证。
 
+## 2026-12-31 增量复盘：CN82 新 runner receipt
+- **事实**：runner 代码修复后，CN82 按新 pin `0188582348976f436fbd3bc4eaa598d96765778f` 重新执行并通过 verify；新 receipt 为 `research/runs/CN82/CN82-52fe22a01c3fae5a/run_manifest.json`，manifest SHA-256 为 `4fd23fee3cdd73f5e2002026a2058524645ad7bf86b4a1fb980825ce30c4e6ee`。
+- **边界**：订单和报告用于同一冻结 ETF 执行审计，旧 receipt 不删除；仍不生成收益、alpha 或上线结论。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。

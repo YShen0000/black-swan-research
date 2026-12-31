@@ -693,6 +693,11 @@
       "date": "2026-12-31",
       "change": "修复 runner 将无关 Dashboard 文件变化误判为实验源码变化的问题。",
       "decision": "新增 RUNNER_IRRELEVANT_PATHS；Dashboard 展示层变化不再制造重复 execution receipt，实验执行模块变化仍 fail-closed。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "新 runner release 后重跑 CN82 execution audit。",
+      "decision": "CN82-52fe22a01c3fae5a 通过 verify，manifest SHA-256 为 4fd23fee3cdd73f5e2002026a2058524645ad7bf86b4a1fb980825ce30c4e6ee；旧 receipt 保留，结果仍是 execution-only。"
     }
   ]
 }
