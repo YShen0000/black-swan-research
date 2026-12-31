@@ -239,6 +239,11 @@
 - **事实**：CN82 在当前 runner release `aea745dc583358458a8b877f21a7cd9c51a76fe0` 下完成并通过 verify；receipt 为 `research/runs/CN82/CN82-05cc5c466ee17b4f/run_manifest.json`，manifest SHA-256 为 `4d0a5c72f8c3b7523373f2312c454be1fab494f22b6fd866aced65a0066c2037`。
 - **边界**：这是预注册的 ETF 执行审计，不是新收益回测；CN82 原有候选结论不变，`future_returns_recorded=false`、`promoted=false`。
 
+## 2026-12-31 增量复盘：CN118 execution matrix receipt
+- **事实**：CN118 已在 CN117 之后按固定矩阵完成：`107` 个信号、`5,778` 个账户情景、`23,166` 条订单行；receipt 为 `research/runs/CN118/CN118-a610cd153ad3c4ce/run_manifest.json`，manifest SHA-256 为 `a50de2e1903f7e58b86ad3c44d495c712d6566e74ff53b6e5c285d757b11aeb1`。
+- **诊断**：订单行中 `19,842` 条 filled、`1,413` 条 below-lot、`1,278` 条 guard、`579` 条 partial、`54` 条 limit；这说明资金规模与整手/执行保护仍是主要约束。
+- **边界**：CN118 仍是执行可行性诊断，不生成未来收益、benchmark、alpha 或上线许可。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。

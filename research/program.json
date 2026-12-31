@@ -663,6 +663,11 @@
       "date": "2026-12-31",
       "change": "按依赖顺序补齐 CN82 execution-only receipt。",
       "decision": "CN82-05cc5c466ee17b4f 通过 verify，manifest SHA-256 为 4d0a5c72f8c3b7523373f2312c454be1fab494f22b6fd866aced65a0066c2037；只补执行证据，不改变候选状态或生成收益结论。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "按 CN117 依赖补齐 CN118 全历史 execution matrix receipt。",
+      "decision": "CN118-a610cd153ad3c4ce 通过 verify，包含 5,778 个情景和 23,166 条订单行；结果只用于整手、guard、limit 和资金容量审计，不生成未来收益或上线结论。"
     }
   ]
 }
