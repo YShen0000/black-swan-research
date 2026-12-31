@@ -160,7 +160,7 @@
 - **边界**：缓存只针对服务器启动时已经加载的工作台状态；控制面修改不会被静默采用，必须重启工作台；没有缓存信号、未来收益、FTShare 请求或券商操作。
 
 ## 2026-12-31 增量复盘：Route A 接入实验工厂
-- **事实**：`experiment_runner` 已能验证历史 receipt，但 Route A 的主候选 `CN82` 仍使用 `source_commit=working-tree`，不能由统一入口复跑；这会让“有实验登记”和“可复现执行”之间留下断点。
+- **历史事实**：接入前，`experiment_runner` 已能验证历史 receipt，但 Route A 的主候选 `CN82` 使用 `source_commit=working-tree`，不能由统一入口复跑；这让“有实验登记”和“可复现执行”之间留下断点。
 - **修复**：为 `CN82` 登记固定模块、输出目录、四个冻结输入文件和已通过的 data/temporal/execution/capital Gate；runner 不要求未通过的 robustness Gate，因此可以生成审计 receipt，但不会晋级。
 - **边界**：没有改变 CN82 的 60 日窗口、12% 目标、ETF 池、执行规则或结果状态；CN83 因依赖已否决的 CN80，仍不强行接入，避免伪造依赖闭环。
 
