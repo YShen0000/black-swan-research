@@ -623,6 +623,11 @@
       "date": "2026-12-31",
       "change": "将 experiment_plan 接入 Dashboard 的状态、只读 API 和首页准入卡片。",
       "decision": "CLI 与 Dashboard 共享启动时准入快照；控制面 stale 时必须重启，卡片只展示执行准入，不解释为收益、前瞻或上线资格。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "复核 runner 升级后的源码 pin，发现 CN82/CN117/CN118/CN120 仍引用旧执行器版本。",
+      "decision": "四个仍在使用的实验显式 pin 到当前 release；CN119 保持退役。历史 receipt 不改写，新运行必须重新通过原有 Gate。"
     }
   ]
 }

@@ -28,6 +28,7 @@
 
 - `python3 -m research.experiment_runner plan` 是只读的批量准入预检，统一输出 `run`、`reuse` 和 `blocked`；它不执行策略、不写 receipt、不自动晋级。
 - 只有在候选生成规则、固定评价合同和去重边界先登记后，才允许增加自动候选生成；Route B 关闭期间不得用股票回测结果伪造工厂进展。
+- runner 代码升级后，仍在使用的实验必须显式 pin 到新的 release；历史 receipt 保留为历史证据，不静默复用或覆盖。
 
 ## 解释口径
 
