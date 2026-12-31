@@ -1292,5 +1292,14 @@
     "finding": "六张 FTShare 外部证据表均没有显式 available_at 字段，固定十对身份样本可以匹配代码变更行，但无法证明历史决策时点可见性。",
     "source": "research/CN116.md",
     "methods": ["固定六张 Parquet 表", "文件 SHA-256", "时间字段矩阵", "十对固定身份样本", "不以 effective_at 或 announcement_time 替代 available_at", "失败关闭"]
+  },
+  {
+    "id": "CN118",
+    "family": "指数跟踪与交易机制",
+    "title": "CN-A1 全历史执行稳健性矩阵",
+    "verdict": "执行矩阵已固定，等待不可变 receipt",
+    "finding": "把 CN82/CN83 的执行审计扩展到全部可审计月末、三档资金、0.5x/1x/2x 费用和 1/2/3 个交易日延迟；只报告整手、限价、现金和未成交证据，不生成收益或准入结论。",
+    "source": "research/CN118.md",
+    "methods": ["全部冻结月末", "三档资金", "0.5x/1x/2x fee multiplier", "1/2/3 session delay", "公共 execution.simulate", "现金与目标偏差审计", "不记录未来收益", "失败关闭"]
   }
 ]

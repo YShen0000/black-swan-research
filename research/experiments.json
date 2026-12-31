@@ -2062,6 +2062,41 @@
         "required_gates": ["data", "temporal", "execution", "capital"],
         "timeout_seconds": 1800
       }
+    },
+    {
+      "id": "CN118",
+      "branch": "index",
+      "status": "audited",
+      "performance_keys": [],
+      "benchmark": "execution-only",
+      "route_refs": ["CN118"],
+      "plan_file": "research/CN118-plan.md",
+      "result_file": "research/CN118.md",
+      "depends_on": ["CN117"],
+      "data_snapshot": "Frozen FTShare ETF snapshot 2026-12-15 with cn01, halts and limits hashes",
+      "source_commit": "c187694",
+      "development_end": "2026-12-15",
+      "evaluation_window": "All frozen month-ends with three following sessions; execution feasibility only",
+      "capital_profiles": ["10000", "100000", "1000000"],
+      "cost_scenarios": ["half", "base", "double", "delay-1", "delay-2", "delay-3"],
+      "primary_baseline": "CN117 latest-signal execution audit and public research.execution.simulate",
+      "acceptance_gate": {"data": true, "temporal": true, "execution": true, "capital": true, "robustness": false},
+      "decision": "Measure execution feasibility across a fixed historical grid; do not infer return or strategy admission.",
+      "next_action": "Review cash ratio, lot rounding, target deviation and unfilled reasons by capital, fee and delay before any paper-account use.",
+      "stop_condition": "Reject any deployment claim if a receipt is missing, tampered, records future returns, or violates lot, limit, cash or delay invariants.",
+      "runner": {
+        "module": "research.cn_a1_matrix",
+        "args": ["--output", "{run_dir}"],
+        "outputs": ["{run_dir}/orders.csv", "{run_dir}/report.json"],
+        "data_files": [
+          "research/output/cache/20261215/cn01.json",
+          "research/output/cache/20261215/cn01.parquet",
+          "research/output/cache/20261215/recent_halts.json",
+          "research/output/cache/20261215/limits.parquet"
+        ],
+        "required_gates": ["data", "temporal", "execution", "capital"],
+        "timeout_seconds": 1800
+      }
     }
   ]
 }
