@@ -836,7 +836,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({'error': '前瞻档案不可用，请运行 python3 -m research.forward status。'}, code=409)
         if self.path == '/api/forward-preflight':
             try:
-                return self.send(forward_preflight.check())
+                return self.send(forward_preflight.guarded_check())
             except (OSError, KeyError, ValueError, TypeError):
                 return self.send({'error': 'CN14 preflight 不可用，请检查 FTShare 交易日历。'}, code=409)
         if self.path == '/api/exposure-audit':

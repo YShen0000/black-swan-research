@@ -104,6 +104,12 @@
 - **事实**：在上海时间 `2026-12-31 19:39` 的合法窗口执行了一次 CN83 只读 preflight；FTShare 返回 HTTP `403 temporarily_banned`，结构化 `retry_after_seconds=69065`，提示等待 `19 小时 11 分钟 5 秒`。
 - **决定**：不再持续重试；按返回值最早不早于 `2027-01-01 14:50:37 Asia/Shanghai` 再做一次 preflight。此次没有 seal、没有写入 receipt、没有生成未来收益或订单。
 
+## 2026-12-31 增量复盘：FTShare 冷却保护与重复错误防护
+- **事实**：单次 HTTP 限流已经给出明确的 `retry_after_seconds`；如果每次 Dashboard 刷新或 CLI 重试都重新请求，会放大限流并污染前瞻边界。
+- **修复**：新增 `research/ftshare_guard.py`，在 `~/Library/Caches/black-swan-research/ftshare_cooldown.json` 保存本机冷却状态；CN14/CN83 production preflight 和 Dashboard API 在冷却期直接返回 `blocked`，不再发起 FTShare 请求。注入测试日历仍绕过网络保护，保持确定性测试。
+- **边界**：冷却文件是只读保护缓存，不是研究数据、receipt 或策略输入；损坏/过期缓存会失效，不阻止正常检查；缓存不可写时保留原始 FTShare 结果并显式记录保护失败，不能把保护层故障伪装成成功。
+- **验证**：新增冷却记录、过期恢复、跨协议来源、不可写缓存回归；定向测试、research 全量单元测试、`git diff --check` 和组织审计均通过。该机制不解除 Route A/B 任何 Gate，也不生成未来收益。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。

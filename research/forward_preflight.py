@@ -10,7 +10,7 @@ import argparse
 import json
 from datetime import datetime, timedelta
 
-from . import forward
+from . import forward, ftshare_guard
 from .forward_status import _last_weekday
 
 
@@ -90,6 +90,12 @@ def check(at: datetime | None = None, calendar: list[str] | None = None) -> dict
                    version=version)
 
 
+def guarded_check(at: datetime | None = None, calendar: list[str] | None = None) -> dict:
+    if calendar is not None:
+        return check(at, calendar)
+    return ftshare_guard.run(lambda: check(at), 'CN14-preflight-v1')
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--at', help='只读演练时间，必须带时区，例如 2026-12-31T16:30:00+08:00')
@@ -97,7 +103,7 @@ def main() -> None:
     stamp = datetime.fromisoformat(args.at).astimezone(forward.ZONE) if args.at else None
     if stamp is not None and stamp.tzinfo is None:
         parser.error('--at 必须包含时区偏移')
-    print(json.dumps(check(stamp), ensure_ascii=False, indent=2))
+    print(json.dumps(guarded_check(stamp), ensure_ascii=False, indent=2))
 
 
 if __name__ == '__main__':

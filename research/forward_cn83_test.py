@@ -80,6 +80,14 @@ class ForwardCn83Test(unittest.TestCase):
         self.assertEqual(result["status"], "blocked")
         self.assertEqual(result["retry_after_seconds"], 80736)
 
+    def test_guarded_preflight_uses_injected_calendar_without_cooldown_file(self):
+        with mock.patch.object(forward_cn83_preflight.ftshare_guard, "run") as guarded:
+            result = forward_cn83_preflight.guarded_check(
+                datetime(2026, 12, 31, 16, 30, tzinfo=forward_cn83.ZONE), self.days
+            )
+        self.assertEqual(result["status"], "ready")
+        guarded.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
