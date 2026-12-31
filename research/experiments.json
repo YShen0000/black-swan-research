@@ -2101,7 +2101,7 @@
     {
       "id": "CN119",
       "branch": "index",
-      "status": "exploration",
+      "status": "retired",
       "performance_keys": [],
       "benchmark": "execution-only",
       "route_refs": ["CN119"],
@@ -2109,7 +2109,7 @@
       "result_file": "research/CN119.md",
       "depends_on": ["CN118"],
       "data_snapshot": "Frozen FTShare ETF snapshot 2026-12-15 with cn01, halts and limits hashes",
-      "source_commit": "f09cd52",
+      "source_commit": "e0c37d3",
       "development_end": "2026-12-15",
       "evaluation_window": "CN118 full execution grid; feasibility only",
       "capital_profiles": ["10000", "100000", "1000000"],
