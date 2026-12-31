@@ -628,6 +628,11 @@
       "date": "2026-12-31",
       "change": "复核 runner 升级后的源码 pin，发现 CN82/CN117/CN118/CN120 仍引用旧执行器版本。",
       "decision": "四个仍在使用的实验显式 pin 到当前 release；CN119 保持退役。历史 receipt 不改写，新运行必须重新通过原有 Gate。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "修复 runner 控制面白名单漏掉 PROGRAM.md 和大写 ROADMAP.md 的问题，并增加回归测试。",
+      "decision": "只放行明确的控制面文档变更，不放行代码变更；四个 active runner 实验重新 pin 到 release 94a73f4。"
     }
   ]
 }
