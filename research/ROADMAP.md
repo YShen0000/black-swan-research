@@ -37,6 +37,7 @@
 - `CN120`：固定多日重试执行审计；平均目标缺口改善但逐场景不稳定，保留为执行组件候选，不改变 CN82/CN83 信号。
 - `CN83-FWD1`：修复前瞻封存的暖机边界；早期月末在动量和 60 日波动率历史不足时跳过，成熟月末仍按冻结规则计算。preflight 对 FTShare SDK/HTTP 异常 fail-closed 为结构化 `blocked`，并保留服务端 `retry_after_seconds`；封存验证当前等待临时访问限制解除，未生成未来收益或订单。
 - `ROUTE_B_GATE`：股票收益研究的总闸门，当前 blocked。
+- `PROVENANCE_REVIEW`：记录 registry 中未固定源码和缺失时间因果证据的晋级边界；历史记录不改写，候选必须通过机器 provenance gate。
 - `CN116`：审计六张 FTShare 外部证据表的 `available_at`；当前没有显式字段，Route B 继续 blocked。
 - `INDEX_VOLUME`：宽基放量共振代理，不等于国家队事实。
 
