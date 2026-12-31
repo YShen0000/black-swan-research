@@ -192,7 +192,8 @@ def learning_checks(rows, annual):
     return results
 
 
-def experiment(selected, blend, progress=print, *, cash_log=None, ledger_log=None):
+def experiment(selected, blend, progress=print, *, cash_log=None, ledger_log=None,
+               account_log_only=False):
     progress('核对四个冻结数据指纹')
     calendar, panel, bars, flags, limits = load()
     keys = ['V', 'EQ6', *selected]
@@ -217,10 +218,10 @@ def experiment(selected, blend, progress=print, *, cash_log=None, ledger_log=Non
                 reconcile(daily, orders, holdings, capital)
                 returns = daily.wealth.pct_change(fill_method=None).iloc[1:]
                 path = f'{key}_{capital}_{scenario}'
-                attribution = annual_sources(daily, holdings, orders, distributions)
                 yearly = (1+returns).groupby(returns.index.str[:4]).prod()-1
                 if scenario == 'base':
                     annual[key, capital] = yearly
+                attribution = annual_sources(daily, holdings, orders, distributions)
                 if attribution.empty:
                     if not daily.wealth.eq(capital).all():
                         raise ValueError(f'Missing P&L attribution: {path}')
@@ -229,12 +230,14 @@ def experiment(selected, blend, progress=print, *, cash_log=None, ledger_log=Non
                     if (not np.allclose(gains, yearly, rtol=0, atol=1e-10) or
                             abs(attribution.pnl.sum()-(daily.wealth.iloc[-1]-capital)) > .001):
                         raise ValueError(f'Annual P&L mismatch: {path}')
-                sources[path] = attribution.to_dict('records')
+                if not account_log_only:
+                    sources[path] = attribution.to_dict('records')
                 cagr, dd = metrics(returns, years)
                 labels = dict(key=key, capital=capital, scenario=scenario)
-                cash[path], breakdown = cash_bridge(plan, rejected, delay, daily, orders, holdings, bars)
-                if cash_log is not None:
-                    cash_log.append(breakdown.assign(**labels))
+                if not account_log_only or cash_log is not None:
+                    cash[path], breakdown = cash_bridge(plan, rejected, delay, daily, orders, holdings, bars)
+                    if cash_log is not None:
+                        cash_log.append(breakdown.assign(**labels))
                 if ledger_log is not None:
                     from .state_rules import exposure_frame
 
@@ -243,12 +246,15 @@ def experiment(selected, blend, progress=print, *, cash_log=None, ledger_log=Non
                     for name in classified:
                         ledger[name + '_exposure'] = classified[name].to_numpy()
                     ledger_log.append(ledger)
+                extra = {} if account_log_only else segments(returns)
                 rows.append(dict(**labels, cagr=cagr, dd=dd, stale_days=len(stale), trades=int(orders.qty.ne(0).sum()),
                                  exposure=(1-daily.cash/daily.wealth).iloc[1:].mean(), fees=orders.cost.sum(),
-                                 terminal=daily.wealth.iloc[-1], **segments(returns)))
-                curves[path] = (daily.wealth/capital).round(8).tolist()
-                tickets.append(orders.assign(**labels))
-    failures = {key: verdict(rows, key) for key in selected}
-    paired = learning_checks(rows, annual) if GOLD_CASH.keys() <= plans.keys() else []
+                                 terminal=daily.wealth.iloc[-1], **extra))
+                if not account_log_only:
+                    curves[path] = (daily.wealth/capital).round(8).tolist()
+                    tickets.append(orders.assign(**labels))
+    failures = {} if account_log_only else {key: verdict(rows, key) for key in selected}
+    paired = [] if account_log_only else learning_checks(rows, annual) if GOLD_CASH.keys() <= plans.keys() else []
+    orders = pd.concat(tickets, ignore_index=True) if tickets else pd.DataFrame()
     return dict(rows=rows, days=days, curves=curves, rejected=rejected, failures=failures,
-                sources=sources, paired=paired, plans=plans, cash=cash), pd.concat(tickets, ignore_index=True)
+                sources=sources, paired=paired, plans=plans, cash=cash), orders

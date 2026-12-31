@@ -507,7 +507,8 @@ def build(force=False):
     print('CN21 / 22 · 六 ETF 实验室', flush=True)
     ledgers = []
     result, _ = lab.experiment(['DS', 'BR', 'RV', 'ML', 'FIX'], {'DS': 50, 'ML': 50},
-                               progress=lambda message: None, ledger_log=ledgers)
+                               progress=lambda message: None, ledger_log=ledgers,
+                               account_log_only=True)
     for ledger, row in zip(ledgers, result['rows'], strict=True):
         key, capital, scenario = row['key'], row['capital'], row['scenario']
         code = 'CN22' if key in ('FIX', 'MLC', 'FIXC') else 'CN21'
