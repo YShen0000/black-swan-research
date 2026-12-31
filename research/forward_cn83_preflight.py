@@ -5,6 +5,8 @@ import argparse
 import json
 from datetime import datetime, timedelta
 
+from ftshare.exceptions import FtshareError
+
 from . import forward_cn83
 from .forward_status import _last_weekday
 
@@ -51,7 +53,7 @@ def check(at: datetime | None = None, calendar: list[str] | None = None) -> dict
             f'{_last_weekday(stamp.year, stamp.month).isoformat()} 16:00 Asia/Shanghai'), version=version)
     try:
         days = calendar if calendar is not None else _calendar_from_ftshare(stamp)
-    except (ImportError, OSError, KeyError, ValueError, TypeError) as error:
+    except (FtshareError, ImportError, OSError, KeyError, ValueError, TypeError) as error:
         return _result('blocked', f'无法核验 FTShare 交易日历：{type(error).__name__}: {error}', version=version)
     if days != sorted(set(days)):
         return _result('blocked', 'FTShare 交易日历未按唯一升序返回', version=version)

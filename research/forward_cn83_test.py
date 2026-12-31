@@ -4,6 +4,7 @@ from unittest import mock
 
 import numpy as np
 import pandas as pd
+from ftshare.exceptions import FtshareHTTPError
 
 from . import forward_cn83, forward_cn83_preflight
 from .freeze import ETFS
@@ -50,6 +51,17 @@ class ForwardCn83Test(unittest.TestCase):
             result = forward_cn83_preflight.check(stamp, ["20261231", "20270104", "20270105"])
         self.assertEqual(result["status"], "ready")
         self.assertEqual(result["execution_days"], ["20261231", "20270104", "20270105"])
+
+    def test_preflight_blocks_cleanly_on_ftshare_http_error(self):
+        stamp = datetime(2026, 12, 31, 16, 30, tzinfo=forward_cn83.ZONE)
+        error = FtshareHTTPError(403, "https://market.ft.tech/calendar", "temporarily_banned")
+        with mock.patch.object(forward_cn83_preflight.forward_cn83, "fingerprint", return_value="v"), \
+             mock.patch.object(forward_cn83_preflight.forward_cn83, "read_journal", return_value={}), \
+             mock.patch.object(forward_cn83_preflight, "_calendar_from_ftshare", side_effect=error):
+            result = forward_cn83_preflight.check(stamp)
+        self.assertEqual(result["status"], "blocked")
+        self.assertIn("FtshareHTTPError", result["reason"])
+        self.assertTrue(result["read_only"])
 
 
 if __name__ == "__main__":
