@@ -10,6 +10,8 @@ import argparse
 import json
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -40,10 +42,33 @@ def _run_module(module: str, at: str | None = None) -> dict[str, Any]:
     return report
 
 
-def next_actions(health: dict[str, Any], cn14: dict[str, Any], cn83: dict[str, Any]) -> list[str]:
+def _dashboard_health(url: str) -> dict[str, Any]:
+    endpoint = url.rstrip("/") + "/api/health"
+    try:
+        with urllib.request.urlopen(endpoint, timeout=3) as response:
+            report = json.loads(response.read().decode("utf-8"))
+        return {
+            "status": report.get("status", "unknown"),
+            "http_status": 200,
+            "endpoint": endpoint,
+            "route_b_allowed": report.get("checks", {}).get("route_b_gate", {}).get("allowed"),
+            "future_returns_recorded": report.get("future_returns_recorded"),
+        }
+    except (OSError, ValueError, urllib.error.URLError) as exc:
+        return {"status": "unreachable", "endpoint": endpoint, "error": str(exc)}
+
+
+def next_actions(
+    health: dict[str, Any],
+    cn14: dict[str, Any],
+    cn83: dict[str, Any],
+    dashboard: dict[str, Any] | None = None,
+) -> list[str]:
     actions: list[str] = []
     if health.get("status") != "ready":
         actions.append("先修复 research.health，再运行任何研究流程。")
+    if dashboard and dashboard.get("status") != "ready":
+        actions.append("启动 python3 -m research.studio，再复核 Dashboard health。")
     if not health.get("checks", {}).get("route_b_gate", {}).get("allowed", False):
         actions.append("Route B 继续保持 blocked；补齐身份、available_at、公司行为和权益证据。")
     if cn14.get("status") == "ready" and cn83.get("status") == "ready":
@@ -56,11 +81,12 @@ def next_actions(health: dict[str, Any], cn14: dict[str, Any], cn83: dict[str, A
     return actions
 
 
-def run(at: str | None = None) -> dict[str, Any]:
+def run(at: str | None = None, dashboard_url: str = "http://127.0.0.1:8876") -> dict[str, Any]:
     health = _run_module("research.health")
     roadmap = _run_module("research.roadmap")
     cn14 = _run_module("research.forward_preflight", at=at)
     cn83 = _run_module("research.forward_cn83_preflight", at=at)
+    dashboard = _dashboard_health(dashboard_url)
     return {
         "version": "research-cycle-v1",
         "read_only": True,
@@ -73,16 +99,18 @@ def run(at: str | None = None) -> dict[str, Any]:
             "roadmap": roadmap,
             "cn14_preflight": cn14,
             "cn83_preflight": cn83,
+            "dashboard": dashboard,
         },
-        "next_actions": next_actions(health, cn14, cn83),
+        "next_actions": next_actions(health, cn14, cn83, dashboard),
     }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--at", help="optional timezone-aware rehearsal time; never writes a seal")
+    parser.add_argument("--dashboard-url", default="http://127.0.0.1:8876")
     args = parser.parse_args()
-    report = run(at=args.at)
+    report = run(at=args.at, dashboard_url=args.dashboard_url)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     if report["reports"]["health"].get("status") == "error":
         raise SystemExit(1)

@@ -29,6 +29,15 @@ class CycleTest(unittest.TestCase):
         )
         self.assertEqual(actions[0], "先修复 research.health，再运行任何研究流程。")
 
+    def test_unreachable_dashboard_is_actionable(self):
+        actions = next_actions(
+            {"status": "ready", "checks": {"route_b_gate": {"allowed": False}}},
+            {"status": "wait"},
+            {"status": "wait"},
+            {"status": "unreachable"},
+        )
+        self.assertTrue(any("启动 python3 -m research.studio" in item for item in actions))
+
 
 if __name__ == "__main__":
     unittest.main()
