@@ -30,6 +30,7 @@ flowchart TD
   risk --> execution[资金档撮合与 A 股交易限制]
   execution --> evidence[损益归因、压力测试、复盘]
   evidence --> forward[锁定规则后的前瞻观察]
+  evidence --> runner[登记实验与不可变 run manifest]
   evidence -.独立机制通过后.-> blend[多策略融合]
   blend --> target
 ```

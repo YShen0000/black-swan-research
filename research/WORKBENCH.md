@@ -6,7 +6,7 @@
 
 最新阶段复盘 / 最新校验附录：[`REVIEW_2026-12-31.md`](REVIEW_2026-12-31.md)；历史校验附录：[`REVIEW_2026-12-25.md`](REVIEW_2026-12-25.md)、[`REVIEW_2026-12-26.md`](REVIEW_2026-12-26.md)。复盘记录当前代码、工作台状态和研究结论；它们都不替代各个实验的原始复盘。Route A 当前候选选择见[`ROUTE_A_SELECTION.md`](ROUTE_A_SELECTION.md)。
 
-当前控制面快照：`9` 个分支、`143` 个路线节点、`83` 个实验；最近登记 `CN116`，已同步到 Dashboard 和健康检查；本地提交待推送到 GitHub `main`。
+当前控制面快照：`9` 个分支、`143` 个路线节点、`83` 个实验；最近登记 `CN116`，已同步到 Dashboard 和健康检查。实验执行边界见[`EXPERIMENT_RUNNER.md`](EXPERIMENT_RUNNER.md)；当前仅有 runner 模块和 fixture 测试，现有实验尚未批量改成可执行声明。
 
 控制面新鲜度：首页 `/api/state` 返回控制面哈希、载入时间和 `stale`；修改路线图、实验登记或外部组件说明后，必须重启工作台，过期时禁止新实验提交和复算。
 
@@ -17,6 +17,7 @@
 | 层级 | 状态 | 含义 |
 |---|---|---|
 | 研究基建 M0 | complete | 数据快照、实验注册、资金档执行、证据登记和 Dashboard 已连接 |
+| 研究工厂 M1 | active | `experiment_runner` 已有 fail-closed、hash、幂等和失败 manifest；等待首个真实实验声明与订单级审计接入 |
 | Route A | active | ETF/指数/风险预算候选已冻结；CN14 保留旧轮动对照，CN83 使用独立前瞻协议 |
 | Route B | blocked | 股票身份、`available_at`、经济证券连续性、公司行为和持有人权益证据未闭环 |
 | 组件适配 | active | PyPortfolioOpt 复用；Qlib/QuantDinger 只借鉴架构；不绕过 FTShare 和 A 股撮合 |

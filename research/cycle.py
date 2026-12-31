@@ -15,7 +15,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from . import roadmap as roadmap_module
+from . import experiment_runner, roadmap as roadmap_module
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -76,12 +76,15 @@ def next_actions(
     cn14: dict[str, Any],
     cn83: dict[str, Any],
     dashboard: dict[str, Any] | None = None,
+    runs: dict[str, Any] | None = None,
 ) -> list[str]:
     actions: list[str] = []
     if health.get("status") != "ready":
         actions.append("先修复 research.health，再运行任何研究流程。")
     if dashboard and dashboard.get("status") != "ready":
         actions.append("启动 python3 -m research.studio，再复核 Dashboard health。")
+    if runs and any(row.get("status") == "invalid" for row in runs.get("runs", [])):
+        actions.append("先修复无效的 experiment run manifest；无效产物不得进入 Dashboard 或晋级。")
     if not health.get("checks", {}).get("route_b_gate", {}).get("allowed", False):
         actions.append("Route B 继续保持 blocked；补齐身份、available_at、公司行为和权益证据。")
     if cn14.get("status") == "ready" and cn83.get("status") == "ready":
@@ -100,6 +103,7 @@ def run(at: str | None = None, dashboard_url: str = "http://127.0.0.1:8876") -> 
     cn14 = _run_module("research.forward_preflight", at=at)
     cn83 = _run_module("research.forward_cn83_preflight", at=at)
     dashboard = _dashboard_health(dashboard_url)
+    runs = experiment_runner.summary()
     return {
         "version": "research-cycle-v1",
         "read_only": True,
@@ -113,8 +117,9 @@ def run(at: str | None = None, dashboard_url: str = "http://127.0.0.1:8876") -> 
             "cn14_preflight": cn14,
             "cn83_preflight": cn83,
             "dashboard": dashboard,
+            "experiment_runs": runs,
         },
-        "next_actions": next_actions(health, cn14, cn83, dashboard),
+        "next_actions": next_actions(health, cn14, cn83, dashboard, runs),
     }
 
 

@@ -42,6 +42,15 @@ class CycleTest(unittest.TestCase):
         )
         self.assertTrue(any("启动 python3 -m research.studio" in item for item in actions))
 
+    def test_invalid_run_manifest_is_actionable(self):
+        actions = cycle.next_actions(
+            {"status": "ready", "checks": {"route_b_gate": {"allowed": False}}},
+            {"status": "wait"},
+            {"status": "wait"},
+            runs={"runs": [{"status": "invalid"}]},
+        )
+        self.assertTrue(any("无效的 experiment run manifest" in item for item in actions))
+
     def test_roadmap_report_does_not_write_index(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
