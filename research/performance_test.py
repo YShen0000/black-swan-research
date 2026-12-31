@@ -13,6 +13,7 @@ class PerformanceTest(TestCase):
         self.days = ['20200102', '20200103', '20200106', '20210104']
         self.daily = pd.DataFrame({'wealth': [100, 120, 90, 110], 'cash': [100, 60, 0, 110]}, index=self.days)
         performance._READ_CACHE = {}
+        performance._RESULT_CACHE = {}
 
     def test_current_defensive_variants_are_registered_for_curve_replay(self):
         self.assertEqual(
@@ -205,6 +206,8 @@ class PerformanceTest(TestCase):
         }
         with mock.patch.object(performance, 'read', return_value=payload):
             result = performance.result_contract(10000, 'base')
+            repeat = performance.result_contract(10000, 'base')
+        self.assertIs(result, repeat)
         self.assertEqual(result['contract'], 'strategy-results-v1')
         self.assertEqual(result['benchmark_keys'], ['CN60:B'])
         self.assertEqual(result['records'][0]['series']['days'], ['20200103', '20200106'])

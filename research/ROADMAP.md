@@ -174,6 +174,11 @@
 - **修复**：`route_b_ftshare_coverage` 现在同时输出 `available_at_rows`、`available_value_rows` 和 `unavailable_value_rows`，不再把批次记录时间当成可用财务事实；旧字段保持兼容，Route B admission 逻辑不放宽。
 - **决定**：这只是证据审计精度提升，不解除 `available_at`、经济证券连续性或持有人权益 Gate；不启动股票收益、Barra、Swan Beta 或 ML 回测。
 
+## 2026-12-31 增量复盘：策略结果合同热缓存
+- **事实**：profiling 显示 `/api/strategy-results` 的主要成本是每次重新构造 `53` 条策略记录和 benchmark 对齐合同，而不是网络传输；冷调用约 `113ms`，重复调用约 `0.24–0.33ms`。
+- **修复**：`performance.result_contract()` 增加进程内只读缓存，绑定性能文件 inode/修改时间/大小、性能源指纹和 `experiments.json` 哈希；性能重建或控制面变化会失效，不缓存动态健康、前瞻或订单。
+- **验证**：结果合同对齐测试、全量 `402` 项测试、health、organization 和 `git diff --check` 通过；净值计算、benchmark 绑定、未来数据规则和策略准入不变。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。

@@ -80,6 +80,7 @@ RESULT_SCHEMA_VERSION = 1
 _SOURCE_SIGNATURE = None
 _SOURCE_HASHES = None
 _READ_CACHE = {}
+_RESULT_CACHE = {}
 
 
 def _status_manifest_path():
@@ -244,10 +245,20 @@ def result_contract(capital, scenario):
     series are returned together so a caller cannot silently compare different
     start dates or unrelated benchmarks.
     """
+    registry_path = HERE/'experiments.json'
     payload = read(capital, scenario)
+    result_path = STORE/f'{capital}-{scenario}.json'
+    result_stat = result_path.stat()
+    registry_hash = digest(registry_path) if registry_path.is_file() else None
+    cache_key = (
+        capital, scenario, result_stat.st_ino, result_stat.st_mtime_ns, result_stat.st_size,
+        registry_hash, tuple(sorted(payload.get('sources', {}).items())),
+    )
+    cached = _RESULT_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
     days = list(payload['days'])
     registry = {}
-    registry_path = HERE/'experiments.json'
     if registry_path.is_file():
         registry = {
             item['id']: item for item in
@@ -308,7 +319,7 @@ def result_contract(capital, scenario):
                 'benchmark_nav': benchmark_nav,
             },
         })
-    return {
+    result = {
         'schema_version': RESULT_SCHEMA_VERSION,
         'contract': 'strategy-results-v1',
         'capital': capital,
@@ -321,6 +332,8 @@ def result_contract(capital, scenario):
         'future_returns_recorded': False,
         'broker_order_submitted': False,
     }
+    _RESULT_CACHE[cache_key] = result
+    return result
 
 
 def sources():
@@ -442,10 +455,12 @@ def references(hashes):
 
 
 def build(force=False):
+    global _RESULT_CACHE
     hashes = sources()
     if not force and _read_status_manifest(hashes) is not None:
         print('性能缓存已是当前版本，跳过全量重放；如需强制重建请使用 --rebuild')
         return False
+    _RESULT_CACHE = {}
     checks = references(hashes)
     calendar, panel, bars, flags, limits = lab.load()
     months = index_track.month_ends(calendar)
