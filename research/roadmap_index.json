@@ -365,7 +365,7 @@
       "id": "CN117",
       "family": "指数跟踪与交易机制",
       "title": "冻结趋势目标的三档资金订单级执行审计",
-      "verdict": "审计接口已实现，等待通过 runner 生成不可变 receipt",
+      "verdict": "不可变 runner receipt 已验证；执行审计完成，仍不是收益或上线证据",
       "finding": "公共 A 股撮合器可以复用到 CN82/CN83 的信号日到下一交易日审计；小资金的主要约束应以整手后的现金和目标偏差记录，不能用理论持仓数替代。",
       "source": "research/CN117.md",
       "methods": [
@@ -2840,7 +2840,7 @@
       "id": "CN118",
       "family": "指数跟踪与交易机制",
       "title": "CN-A1 全历史执行稳健性矩阵",
-      "verdict": "执行矩阵已固定，等待不可变 receipt",
+      "verdict": "不可变 runner receipt 已验证；全历史执行矩阵完成，仍不是收益或上线证据",
       "finding": "把 CN82/CN83 的执行审计扩展到全部可审计月末、三档资金、0.5x/1x/2x 费用和 1/2/3 个交易日延迟；只报告整手、限价、现金和未成交证据，不生成收益或准入结论。",
       "source": "research/CN118.md",
       "methods": [

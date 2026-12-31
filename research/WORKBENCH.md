@@ -19,7 +19,7 @@
 | 层级 | 状态 | 含义 |
 |---|---|---|
 | 研究基建 M0 | complete | 数据快照、实验注册、资金档执行、证据登记和 Dashboard 已连接 |
-| 研究工厂 M1 | active | `experiment_runner` 已有 fail-closed、hash、幂等和失败 manifest；等待首个真实实验声明与订单级审计接入 |
+| 研究工厂 M1 | active | `experiment_runner` 已有 fail-closed、hash、幂等和失败 manifest；CN117/CN118 已完成不可变订单级 receipt，继续完善执行容量审计 |
 | Route A | active | ETF/指数/风险预算候选已冻结；CN14 保留旧轮动对照，CN83 使用独立前瞻协议 |
 | Route B | blocked | 股票身份、`available_at`、经济证券连续性、公司行为和持有人权益证据未闭环 |
 | 组件适配 | active | PyPortfolioOpt 复用；Qlib/QuantDinger 只借鉴架构；不绕过 FTShare 和 A 股撮合 |
