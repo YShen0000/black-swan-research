@@ -643,6 +643,11 @@
       "date": "2026-12-31",
       "change": "修复 runner run_id 绑定当前 HEAD 导致控制面文档更新重复执行的问题。",
       "decision": "run fingerprint 绑定显式 source_commit、runner 声明和冻结输入；代码 release 仍需重新 pin，控制面文档不再制造新 run。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "在幂等 runner release 72847d066a4f4dde15c7ad11eae0cbe2430ec84f 重跑 CN117，并验证新 receipt。",
+      "decision": "将 CN117-ac3361211b7aa054 设为 canonical，manifest SHA-256 为 81ffee1d37d913359e4ee169896ffbbde7f4a6ab55303c06198ab53e7f685f15；旧 receipt 保留。该结果仅是 execution-only 审计，future_returns_recorded=false、promoted=false。"
     }
   ]
 }

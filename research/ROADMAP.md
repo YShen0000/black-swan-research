@@ -220,6 +220,11 @@
 - **修复**：run fingerprint 现在绑定实验声明中的显式 `source_commit` pin、冻结输入和 runner 参数；增加跨控制面后代的稳定性测试，并将 active runner 实验 pin 到 release `7bda9f4...`。
 - **边界**：代码/执行器版本变化仍必须重新 pin 和重新验证；只改控制面文档不会重复执行。历史旧格式 receipt 保留，不被覆盖。
 
+## 2026-12-31 增量复盘：CN117 幂等修复后的 canonical receipt
+- **事实**：CN117 在 runner release `72847d066a4f4dde15c7ad11eae0cbe2430ec84f` 生成并通过 `experiment_runner verify` 的新 receipt：`research/runs/CN117/CN117-ac3361211b7aa054/run_manifest.json`，manifest SHA-256 为 `81ffee1d37d913359e4ee169896ffbbde7f4a6ab55303c06198ab53e7f685f15`。
+- **决定**：将该 receipt 设为 CN117 canonical；旧 receipt 不删除、不覆盖。三档资金仍无未成交，执行后现金约 `57.37% / 44.83% / 34.35%`，CN83 在该信号日保持全现金。
+- **边界**：这是整手执行与现金审计，不是股票收益、alpha、前瞻样本或上线资格；`future_returns_recorded=false`、`promoted=false` 保持不变。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。
