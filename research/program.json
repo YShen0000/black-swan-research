@@ -668,6 +668,11 @@
       "date": "2026-12-31",
       "change": "按 CN117 依赖补齐 CN118 全历史 execution matrix receipt。",
       "decision": "CN118-a610cd153ad3c4ce 通过 verify，包含 5,778 个情景和 23,166 条订单行；结果只用于整手、guard、limit 和资金容量审计，不生成未来收益或上线结论。"
+    },
+    {
+      "date": "2026-12-31",
+      "change": "按 CN118 依赖补齐 CN120 retry execution receipt。",
+      "decision": "CN120-68a1b92fb34e9783 通过 verify；retry-3 降低平均 final gap 但增加费用，结果仍只用于执行组件审计，不生成收益或上线结论。"
     }
   ]
 }

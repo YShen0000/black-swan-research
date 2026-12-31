@@ -244,6 +244,11 @@
 - **诊断**：订单行中 `19,842` 条 filled、`1,413` 条 below-lot、`1,278` 条 guard、`579` 条 partial、`54` 条 limit；这说明资金规模与整手/执行保护仍是主要约束。
 - **边界**：CN118 仍是执行可行性诊断，不生成未来收益、benchmark、alpha 或上线许可。
 
+## 2026-12-31 增量复盘：CN120 retry execution receipt
+- **事实**：CN120 已在 CN118 之后按固定 `0/1/2/3` retry horizon 完成，`107` 个信号、`23,112` 个情景行和 `134,079` 条订单行；canonical receipt 为 `research/runs/CN120/CN120-68a1b92fb34e9783/run_manifest.json`，manifest SHA-256 为 `634004847e61665efc019df1bfe00fdbd8aed8558498a7e20d826998f4f0b0f2`。
+- **诊断**：retry-3 相比 retry-0 的平均 final gap 从 `37.78` 降至 `15.18` lots，平均 fill rate 从 `94.70%` 升至 `96.26%`，平均 fees 从 `215.91` 升至 `240.92`；效果是执行成本换完成度。
+- **边界**：CN120 仍是 execution-only 组件审计，不产生收益、alpha 或上线结论。
+
 ## 如何查路线
 
 - 看当前分支：本页方向地图。
